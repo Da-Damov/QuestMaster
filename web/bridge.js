@@ -66,7 +66,57 @@
     ua: navigator.userAgent
   });
 
-  /* 4. Внешние ссылки не должны уводить из приложения. */
+  /* 4. Доступ к папке проекта: импорт и запись XML обратно в выбранную папку. */
+  if (T) {
+    const dirSep = root => (root.includes('\\') && !root.includes('/') ? '\\' : '/');
+    const absPath = (root, rel) => root.replace(/[\\/]+$/, '') + dirSep(root) +
+      String(rel).split('/').filter(Boolean).join(dirSep(root));
+
+    const pickImportFolder = async () => {
+      if (!T?.dialog?.open || !T?.fs?.readDir || !T?.fs?.readTextFile) return null;
+      const selected = await T.dialog.open({
+        directory: true, multiple: false, recursive: true,
+        title: 'Импорт проекта: выбери папку с квестами'
+      });
+      if (selected === null || selected === undefined || selected === '') return null;
+      const root = typeof selected === 'string' ? selected : (selected.path || selected.file || '');
+      if (!root) return null;
+      const sep = dirSep(root);
+      const clean = root.replace(/[\\/]+$/, '');
+      const name = clean.split(/[\\/]/).filter(Boolean).pop() || 'Импортированный проект';
+      const entries = [];
+      const walk = async (abs, segs) => {
+        const items = await T.fs.readDir(abs);
+        for (const it of items || []) {
+          const nm = it.name || String(it.path || '').split(/[\\/]/).filter(Boolean).pop();
+          if (!nm) continue;
+          const isDir = it.isDirectory === true || (it.isDirectory === undefined && Array.isArray(it.children));
+          const child = abs.replace(/[\\/]+$/, '') + sep + nm;
+          if (isDir) await walk(child, [...segs, nm]);
+          else if (/\.xml$/i.test(nm)) {
+            try { entries.push({ segments: [...segs, nm], text: await T.fs.readTextFile(child) }); } catch (e) {}
+          }
+        }
+      };
+      await walk(root, []);
+      return { name, entries, dir: root };
+    };
+
+    const saveProjectFolder = async (dir, files, dirs, stale) => {
+      if (!dir || !T?.fs?.writeFile || !T?.fs?.mkdir) throw new Error('fs unavailable');
+      for (const d of dirs || []) await T.fs.mkdir(absPath(dir, d), { recursive: true });
+      const enc = new TextEncoder();
+      for (const f of files || []) await T.fs.writeFile(absPath(dir, f.path), enc.encode(f.text));
+      if (T.fs.remove) for (const s of stale || []) {
+        try { await T.fs.remove(absPath(dir, s)); } catch (e) {}
+      }
+      return true;
+    };
+
+    window.QF = Object.assign(window.QF || {}, { pickImportFolder, saveProjectFolder });
+  }
+
+  /* 5. Внешние ссылки не должны уводить из приложения. */
   document.addEventListener('click', e => {
     const a = e.target.closest?.('a[href^="http"]');
     if (a && !a.download) { e.preventDefault(); T?.shell?.open?.(a.href) ?? window.open(a.href, '_blank'); }

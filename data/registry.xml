@@ -30,7 +30,7 @@
     <attr key="id" ru="ID шага" type="text" required="true"/>
     <allowed>intro desc finish consume rewards option item recipe row label</allowed>
   </tag>
-  <tag name="option" ru="Опция" category="option" family="node" kind="c">
+  <tag name="option" ru="Опция" category="option" family="node" kind="c" hasinside="true">
     <description>Кнопка (to+text) или авто-опция (auto+check). Кнопок ≤4 на шаг; авто-опции без лимита, ниже кнопок.</description>
     <attr key="to" ru="Переход (кнопка)" type="step"/>
     <attr key="text" ru="Текст кнопки" type="text"/>
