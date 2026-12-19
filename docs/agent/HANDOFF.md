@@ -1,6 +1,6 @@
 # HANDOFF
 
-Обновлён: фаза 1 (карточки, группа 2/3). Ветка `slop`, базовый коммит кода
+Обновлён: фаза 1 (карточки, группа 2/3 завершена). Ветка `slop`, базовый коммит кода
 `674f028`.
 
 ## Сделано
@@ -13,11 +13,12 @@
   `xml-import` (все ≤150 строк).
 - Фаза 1, группа 2: карточки `step-tree`, `block-editor`, `text-editor`,
   `ui-core` (все ≤150 строк).
+- Фаза 1, группа 3: карточки `tauri-bridge`, `mobile-ui`,
+  `project-storage` (все ≤150 строк).
 - Reference/scripts/data/web не изменялись; `dist/` не коммитился.
 
 ## Дальше
 
-- Фаза 1, группа 3: карточки `tauri-bridge`, `mobile-ui`, `project-storage`.
 - Фаза 2: `PROTOCOL.md`, `AGENTS.md` (раздел НАВИГАЦИЯ), скиллы в
   `.opencode/skills/` (bugfix, feature, map-refresh, smoke, resume),
   `scripts/agent-check-anchors.sh`, коммит.
