@@ -9,6 +9,12 @@ mkdir -p dist
 python3 - "$SRC" <<'PY'
 import json, re, sys, pathlib
 
+try:
+    sys.stdout.reconfigure(encoding='utf-8', errors='backslashreplace')
+    sys.stderr.reconfigure(encoding='utf-8', errors='backslashreplace')
+except Exception:
+    pass
+
 src = pathlib.Path(sys.argv[1])
 html = src.read_text(encoding='utf-8')
 D = pathlib.Path('data')
@@ -32,12 +38,12 @@ if reg.exists():
     m = re.search(r'/\*QF-REGISTRY-BEGIN\*/[\s\S]*?/\*QF-REGISTRY-END\*/', html)
     if m:
         html = html[:m.start()] + '/*QF-REGISTRY-BEGIN*/\n' + new + '\n/*QF-REGISTRY-END*/' + html[m.end():]
-        print('  ✓ REGISTRY_XML (маркеры)')
+        print('  [ok] REGISTRY_XML (маркеры)')
     else:
         html2 = re.sub(r'const REGISTRY_XML=`[\s\S]*?`;', lambda _: new, html, count=1)
         assert html2 != html, 'REGISTRY_XML не найден и маркеров нет'
         html = html2
-        print('  ✓ REGISTRY_XML (regex-фолбэк)')
+        print('  [ok] REGISTRY_XML (regex-фолбэк)')
 
 # ── словари ──
 consts = {}
@@ -73,21 +79,21 @@ if m:
             keep[mm.group(1)] = ln.strip()
     lines = [f'const {k}={v};' for k, v in consts.items()] + list(keep.values())
     html = html[:m.start()] + '/*QF-DATA-BEGIN*/\n' + '\n'.join(lines) + '\n/*QF-DATA-END*/' + html[m.end():]
-    msg = '  ✓ словари (маркеры): ' + ', '.join(consts)
+    msg = '  [ok] словари (маркеры): ' + ', '.join(consts)
     if keep: msg += ' | без словаря оставлены как в HTML: ' + ', '.join(keep)
     print(msg)
 else:
     for k, v in consts.items():
         pat = re.compile(r'^const %s=.*?;$' % re.escape(k), re.M)
         if not pat.search(html):
-            print(f'  ! константа {k} не найдена и маркеров нет — пропуск')
+            print(f'  [!] константа {k} не найдена и маркеров нет — пропуск')
             continue
         html = pat.sub(lambda mm: f'const {k}={v};', html, count=1)
-    print('  ✓ словари (regex-фолбэк): ' + ', '.join(consts))
+    print('  [ok] словари (regex-фолбэк): ' + ', '.join(consts))
 
 html = html.replace('</body>', '<script src="./bridge.js"></script>\n</body>')
 pathlib.Path('dist/index.html').write_text(html, encoding='utf-8')
-print('dist/index.html ←', src.name)
+print('dist/index.html <-', src.name)
 PY
 
 cp web/bridge.js dist/bridge.js

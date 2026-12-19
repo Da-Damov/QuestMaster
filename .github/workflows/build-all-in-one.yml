@@ -257,6 +257,21 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+
+      - name: Tauri CLI (cargo subcommand для Gradle)
+        run: |
+          # Gradle RustPlugin (gen/android/buildSrc) вызывает `cargo tauri android ...`.
+          # npm-пакет @tauri-apps/cli ставит `tauri`, но не cargo-subcommand `cargo-tauri`.
+          if ! cargo tauri --version >/dev/null 2>&1; then
+            mkdir -p ~/.cargo/bin
+            cat > ~/.cargo/bin/cargo-tauri <<'SH'
+          #!/usr/bin/env bash
+          if [ "${1:-}" = "tauri" ]; then shift; fi
+          exec tauri "$@"
+          SH
+            chmod +x ~/.cargo/bin/cargo-tauri
+          fi
+          cargo tauri --version
       - uses: actions/cache@v4
         with:
           path: |
