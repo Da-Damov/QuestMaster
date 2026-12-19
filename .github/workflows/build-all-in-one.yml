@@ -1,0 +1,380 @@
+name: build
+
+on:
+  schedule:
+    - cron: '0 2 * * *'          # 02:00 UTC = 05:00 МСК
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Платформа'
+        type: choice
+        default: all
+        options: [all, linux, windows, android]
+      publish:
+        description: 'Публиковать релиз'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+      publish: ${{ steps.check.outputs.publish }}
+      linux: ${{ steps.check.outputs.linux }}
+      windows: ${{ steps.check.outputs.windows }}
+      android: ${{ steps.check.outputs.android }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          INPUT_PLATFORM: ${{ github.event.inputs.platform }}
+          INPUT_PUBLISH: ${{ github.event.inputs.publish }}
+        run: |
+          set -euo pipefail
+          run=true
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            prev=$(gh run list --repo "$GH_REPO" --workflow "$GITHUB_WORKFLOW" \
+                   --event schedule --status success --limit 1 \
+                   --json headSha --jq '.[0].headSha // ""')
+            if [ -n "$prev" ] && [ "$prev" = "$GITHUB_SHA" ]; then
+              run=false
+              echo "Нет новых коммитов с прошлой успешной ночной сборки — пропуск."
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "$INPUT_PUBLISH" = "true" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          p="${INPUT_PLATFORM:-all}"
+          for x in linux windows android; do
+            if [ "$p" = "all" ] || [ "$p" = "$x" ]; then
+              echo "$x=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$x=false" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
+  linux:
+    needs: gate
+    if: needs.gate.outputs.run == 'true' && needs.gate.outputs.linux == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Системные зависимости Tauri v2
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf libfuse2 rpm
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Tauri CLI
+        run: npm i -g '@tauri-apps/cli@^2'
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - id: meta
+        run: |
+          slug=$(node -p "(require('./src-tauri/tauri.conf.json').productName||'app').replace(/\s+/g,'-')")
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
+
+      - name: Подготовка веб-ассетов
+        run: bash scripts/prepare-web.sh
+
+      - name: Сборка
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: |
+          set -euo pipefail
+          tauri build --bundles deb,rpm,appimage || tauri build --bundles deb,rpm
+
+          s="${{ steps.meta.outputs.slug }}"
+          mkdir -p dist
+          for f in src-tauri/target/release/bundle/deb/*.deb;      do [ -e "$f" ] && cp "$f" "dist/$s-linux-x64.deb"; done
+          for f in src-tauri/target/release/bundle/rpm/*.rpm;      do [ -e "$f" ] && cp "$f" "dist/$s-linux-x64.rpm"; done
+          for f in src-tauri/target/release/bundle/appimage/*.AppImage; do [ -e "$f" ] && cp "$f" "dist/$s-linux-x64.AppImage"; done
+
+          bin=$(find src-tauri/target/release -maxdepth 1 -type f -executable ! -name '*.d' ! -name '*.so' -print -quit)
+          [ -n "$bin" ] && cp "$bin" "dist/$s-linux-x64"
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*
+          retention-days: 7
+          if-no-files-found: error
+
+  windows:
+    needs: gate
+    if: needs.gate.outputs.run == 'true' && needs.gate.outputs.windows == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Tauri CLI
+        run: npm i -g '@tauri-apps/cli@^2'
+
+      - name: NSIS
+        shell: pwsh
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis -y --no-progress
+            "${env:ProgramFiles(x86)}\NSIS" | Out-File -FilePath $env:GITHUB_PATH -Append
+          }
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - id: meta
+        run: |
+          slug=$(node -p "(require('./src-tauri/tauri.conf.json').productName||'app').replace(/\s+/g,'-')")
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
+
+      - name: Подготовка веб-ассетов
+        run: bash scripts/prepare-web.sh
+
+      - name: Сборка lite + complex + portable
+        shell: pwsh
+        run: |
+          $s = "${{ steps.meta.outputs.slug }}"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          foreach ($v in 'lite','complex') {
+            Remove-Item -Recurse -Force src-tauri/target/release/bundle/nsis -ErrorAction SilentlyContinue
+            tauri build --bundles nsis --config "src-tauri/tauri.windows-$v.conf.json"
+            if ($LASTEXITCODE -ne 0) { throw "Сборка $v упала" }
+            $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+            if (-not $setup) { throw "NSIS-установщик для $v не найден" }
+            Copy-Item $setup.FullName "dist/$s-windows-x64-$v-setup.exe"
+          }
+          $exe = Get-ChildItem src-tauri/target/release/*.exe | Select-Object -First 1
+          if (-not $exe) { throw "exe не найден" }
+          Compress-Archive -Path $exe.FullName -DestinationPath "dist/$s-windows-x64-portable.zip" -Force
+          Get-ChildItem dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*
+          retention-days: 7
+          if-no-files-found: error
+
+  android:
+    needs: gate
+    if: needs.gate.outputs.run == 'true' && needs.gate.outputs.android == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Проект и ключ
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          [ -d src-tauri/gen/android ] || { echo "::error::нет src-tauri/gen/android — выполни 'cargo tauri android init' и закоммить"; exit 1; }
+          ks="$RUNNER_TEMP/qf.keystore"
+          alias="${KS_ALIAS:-questforge}"
+          if [ -n "${KS_B64:-}" ]; then
+            [ -n "${KS_PASS:-}" ] || { echo "::error::пустой секрет ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+            printf '%s' "$KS_B64" | base64 -d > "$ks"
+            chmod 600 "$ks"
+            pass="$KS_PASS"
+          else
+            echo "⚠ ANDROID_KEYSTORE_BASE64 не задан — создаю debug keystore"
+            pass="android"
+            keytool -genkey -v -keystore "$ks" -storetype PKCS12 -storepass "$pass" -keypass "$pass" \
+              -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=QuestForge,OU=Debug,O=QuestForge,L=Debug,S=Debug,C=RU"
+          fi
+          echo "KS_PASS=$pass" >> "$GITHUB_ENV"
+          echo "KS_ALIAS=$alias" >> "$GITHUB_ENV"
+
+      - name: Android NDK
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:=/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          ndk=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1 || true)
+          [ -n "$ndk" ] || { echo "::error::NDK не найден на раннере"; exit 1; }
+          echo "NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "NDK: $ndk"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Tauri CLI
+        run: npm i -g '@tauri-apps/cli@^2'
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Tauri CLI (cargo subcommand для Gradle)
+        run: |
+          # Gradle RustPlugin (gen/android/buildSrc) вызывает `cargo tauri android ...`.
+          # npm-пакет @tauri-apps/cli ставит `tauri`, но не cargo-subcommand `cargo-tauri`.
+          if ! cargo tauri --version >/dev/null 2>&1; then
+            mkdir -p ~/.cargo/bin
+            cat > ~/.cargo/bin/cargo-tauri <<'SH'
+          #!/usr/bin/env bash
+          if [ "${1:-}" = "tauri" ]; then shift; fi
+          exec tauri "$@"
+          SH
+            chmod +x ~/.cargo/bin/cargo-tauri
+          fi
+          cargo tauri --version
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('src-tauri/gen/android/**/*.gradle*') }}
+
+      - id: meta
+        run: |
+          slug=$(node -p "(require('./src-tauri/tauri.conf.json').productName||'app').replace(/\s+/g,'-')")
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
+
+      - name: Подготовка веб-ассетов
+        env:
+          QF_TARGET: android
+        run: bash scripts/prepare-web.sh
+
+      - name: Сборка x86-fat и arm-fat + подпись
+        env:
+          QF_TARGET: android
+        run: |
+          set -euo pipefail
+          s="${{ steps.meta.outputs.slug }}"
+          alias="${KS_ALIAS:-questforge}"
+          ks="$RUNNER_TEMP/qf.keystore"
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -1 || true)
+          [ -n "$bt" ] || { echo "::error::build-tools не найден в $ANDROID_HOME"; exit 1; }
+          mkdir -p dist
+
+          build_family() {
+            fam="$1"; targets="$2"; abis="$3"
+            echo "::group::Android $fam ($targets)"
+            rm -rf src-tauri/gen/android/app/src/main/jniLibs \
+                   src-tauri/gen/android/app/build/outputs/apk
+            QF_TARGET=android tauri android build --apk --target $targets
+
+            dir=src-tauri/gen/android/app/build/outputs/apk/universal/release
+            apk=$(find "$dir" -name '*.apk' -print -quit)
+            [ -n "$apk" ] || { echo "::error::$fam: APK не найден"; exit 1; }
+
+            python3 - "$apk" $abis <<'PY'
+          import sys, zipfile
+          apk, expected = sys.argv[1], set(sys.argv[2:])
+          with zipfile.ZipFile(apk) as z:
+              actual = {n.split('/')[1] for n in z.namelist()
+                        if n.startswith('lib/') and len(n.split('/')) > 2}
+          if actual != expected:
+              sys.exit(f"ABI mismatch в {apk}: {sorted(actual)} != {sorted(expected)}")
+          PY
+
+            "$bt/zipalign" -f 4 "$apk" "$RUNNER_TEMP/aligned-$fam.apk"
+            "$bt/apksigner" sign --ks "$ks" --ks-key-alias "$alias" \
+              --ks-pass env:KS_PASS --out "dist/$s-android-$fam.apk" "$RUNNER_TEMP/aligned-$fam.apk"
+            rm -f "$RUNNER_TEMP/aligned-$fam.apk"
+            echo "::endgroup::"
+          }
+
+          build_family x86 "i686 x86_64"    "x86 x86_64"
+          build_family arm "armv7 aarch64"  "armeabi-v7a arm64-v8a"
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*
+          retention-days: 7
+          if-no-files-found: error
+
+  release:
+    needs: [gate, linux, windows, android]
+    if: >-
+      ${{ !cancelled() && needs.gate.outputs.run == 'true' && needs.gate.outputs.publish == 'true'
+          && (needs.linux.result == 'success' || needs.windows.result == 'success' || needs.android.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Публикация nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ver=$(node -p "require('./src-tauri/tauri.conf.json').version || ''")
+          [ -n "$ver" ] || ver=$(sed -n 's/^version *= *"\(.*\)"/\1/p' src-tauri/Cargo.toml | head -n1)
+          stamp=$(date -u +'%Y-%m-%d %H:%M UTC')
+
+          gh release delete nightly --yes --cleanup-tag || true
+          gh release create nightly dist/* \
+            --target "$GITHUB_SHA" \
+            --title "Nightly $stamp" \
+            --notes "Версия: ${ver:-неизвестно}
+          Коммит: $GITHUB_SHA
+          Собрано: $stamp
+
+          Linux: .deb / .rpm / .AppImage / бинарник
+          Windows: lite (без WebView2), complex (WebView2 внутри), portable
+          Android: x86 (32+64), arm (32+64) — подписаны"
