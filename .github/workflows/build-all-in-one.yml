@@ -88,34 +88,15 @@ jobs:
       - name: Системные зависимости Tauri v2
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
-            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev rpm
-
-      - id: pm
-        run: |
-          if [ -f pnpm-lock.yaml ]; then m=pnpm
-          elif [ -f yarn.lock ]; then m=yarn
-          elif [ -f bun.lockb ] || [ -f bun.lock ]; then m=bun
-          else m=npm; fi
-          echo "manager=$m" >> "$GITHUB_OUTPUT"
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf libfuse2 rpm
 
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - uses: oven-sh/setup-bun@v2
-        if: steps.pm.outputs.manager == 'bun'
-
-      - name: Зависимости фронтенда + Tauri CLI
-        run: |
-          set -euo pipefail
-          case "${{ steps.pm.outputs.manager }}" in
-            npm)  if [ -f package-lock.json ]; then npm ci; else npm install; fi ;;
-            pnpm) npm i -g pnpm && pnpm install --no-frozen-lockfile ;;
-            yarn) npm i -g yarn && yarn install ;;
-            bun)  bun install ;;
-          esac
-          npm i -g '@tauri-apps/cli@^2'
+      - name: Tauri CLI
+        run: npm i -g '@tauri-apps/cli@^2'
 
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -126,6 +107,9 @@ jobs:
         run: |
           slug=$(node -p "(require('./src-tauri/tauri.conf.json').productName||'app').replace(/\s+/g,'-')")
           echo "slug=$slug" >> "$GITHUB_OUTPUT"
+
+      - name: Подготовка веб-ассетов
+        run: bash scripts/prepare-web.sh
 
       - name: Сборка
         env:
@@ -159,31 +143,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - id: pm
-        run: |
-          if [ -f pnpm-lock.yaml ]; then m=pnpm
-          elif [ -f yarn.lock ]; then m=yarn
-          elif [ -f bun.lockb ] || [ -f bun.lock ]; then m=bun
-          else m=npm; fi
-          echo "manager=$m" >> "$GITHUB_OUTPUT"
-
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - uses: oven-sh/setup-bun@v2
-        if: steps.pm.outputs.manager == 'bun'
-
-      - name: Зависимости фронтенда + Tauri CLI
-        run: |
-          set -euo pipefail
-          case "${{ steps.pm.outputs.manager }}" in
-            npm)  if [ -f package-lock.json ]; then npm ci; else npm install; fi ;;
-            pnpm) npm i -g pnpm && pnpm install --no-frozen-lockfile ;;
-            yarn) npm i -g yarn && yarn install ;;
-            bun)  bun install ;;
-          esac
-          npm i -g '@tauri-apps/cli@^2'
+      - name: Tauri CLI
+        run: npm i -g '@tauri-apps/cli@^2'
 
       - name: NSIS
         shell: pwsh
@@ -203,6 +168,9 @@ jobs:
           slug=$(node -p "(require('./src-tauri/tauri.conf.json').productName||'app').replace(/\s+/g,'-')")
           echo "slug=$slug" >> "$GITHUB_OUTPUT"
 
+      - name: Подготовка веб-ассетов
+        run: bash scripts/prepare-web.sh
+
       - name: Сборка lite + complex + portable
         shell: pwsh
         run: |
@@ -213,6 +181,7 @@ jobs:
             tauri build --bundles nsis --config "src-tauri/tauri.windows-$v.conf.json"
             if ($LASTEXITCODE -ne 0) { throw "Сборка $v упала" }
             $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+            if (-not $setup) { throw "NSIS-установщик для $v не найден" }
             Copy-Item $setup.FullName "dist/$s-windows-x64-$v-setup.exe"
           }
           $exe = Get-ChildItem src-tauri/target/release/*.exe | Select-Object -First 1
@@ -235,22 +204,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Проверка проекта и ключа
-        env:
-          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: |
-          set -euo pipefail
-          [ -d src-tauri/gen/android ] || { echo "::error::нет src-tauri/gen/android — выполни 'cargo tauri android init' и закоммить"; exit 1; }
-          [ -n "$KS_B64" ]  || { echo "::error::пустой секрет ANDROID_KEYSTORE_BASE64"; exit 1; }
-          [ -n "$KS_PASS" ] || { echo "::error::пустой секрет ANDROID_KEYSTORE_PASSWORD"; exit 1; }
-          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/qf.keystore"
-          chmod 600 "$RUNNER_TEMP/qf.keystore"
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Проект и ключ
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          [ -d src-tauri/gen/android ] || { echo "::error::нет src-tauri/gen/android — выполни 'cargo tauri android init' и закоммить"; exit 1; }
+          ks="$RUNNER_TEMP/qf.keystore"
+          alias="${KS_ALIAS:-questforge}"
+          if [ -n "${KS_B64:-}" ]; then
+            [ -n "${KS_PASS:-}" ] || { echo "::error::пустой секрет ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+            printf '%s' "$KS_B64" | base64 -d > "$ks"
+            chmod 600 "$ks"
+            pass="$KS_PASS"
+          else
+            echo "⚠ ANDROID_KEYSTORE_BASE64 не задан — создаю debug keystore"
+            pass="android"
+            keytool -genkey -v -keystore "$ks" -storetype PKCS12 -storepass "$pass" -keypass "$pass" \
+              -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=QuestForge,OU=Debug,O=QuestForge,L=Debug,S=Debug,C=RU"
+          fi
+          echo "KS_PASS=$pass" >> "$GITHUB_ENV"
+          echo "KS_ALIAS=$alias" >> "$GITHUB_ENV"
 
       - name: Android NDK
         run: |
@@ -262,31 +244,12 @@ jobs:
           echo "NDK_HOME=$ndk" >> "$GITHUB_ENV"
           echo "NDK: $ndk"
 
-      - id: pm
-        run: |
-          if [ -f pnpm-lock.yaml ]; then m=pnpm
-          elif [ -f yarn.lock ]; then m=yarn
-          elif [ -f bun.lockb ] || [ -f bun.lock ]; then m=bun
-          else m=npm; fi
-          echo "manager=$m" >> "$GITHUB_OUTPUT"
-
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - uses: oven-sh/setup-bun@v2
-        if: steps.pm.outputs.manager == 'bun'
-
-      - name: Зависимости фронтенда + Tauri CLI
-        run: |
-          set -euo pipefail
-          case "${{ steps.pm.outputs.manager }}" in
-            npm)  if [ -f package-lock.json ]; then npm ci; else npm install; fi ;;
-            pnpm) npm i -g pnpm && pnpm install --no-frozen-lockfile ;;
-            yarn) npm i -g yarn && yarn install ;;
-            bun)  bun install ;;
-          esac
-          npm i -g '@tauri-apps/cli@^2'
+      - name: Tauri CLI
+        run: npm i -g '@tauri-apps/cli@^2'
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -306,16 +269,21 @@ jobs:
           slug=$(node -p "(require('./src-tauri/tauri.conf.json').productName||'app').replace(/\s+/g,'-')")
           echo "slug=$slug" >> "$GITHUB_OUTPUT"
 
+      - name: Подготовка веб-ассетов
+        env:
+          QF_TARGET: android
+        run: bash scripts/prepare-web.sh
+
       - name: Сборка x86-fat и arm-fat + подпись
         env:
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          QF_TARGET: android
         run: |
           set -euo pipefail
           s="${{ steps.meta.outputs.slug }}"
           alias="${KS_ALIAS:-questforge}"
           ks="$RUNNER_TEMP/qf.keystore"
-          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -1 || true)
+          [ -n "$bt" ] || { echo "::error::build-tools не найден в $ANDROID_HOME"; exit 1; }
           mkdir -p dist
 
           build_family() {

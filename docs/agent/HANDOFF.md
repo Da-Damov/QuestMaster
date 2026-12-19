@@ -22,6 +22,13 @@
   `git diff --check` — OK; `git diff -- reference/` содержит только
   предсуществующие правки (2 строки по файлу).
 - Reference/scripts/data/web не изменялись; `dist/` не коммитился.
+- CI (`.github/workflows/build-all-in-one.yml`): шаги npm/pnpm/yarn/bun
+  удалены (в проекте нет `package.json` — только глобальный Tauri CLI);
+  Linux: добавлены `libgtk-3-dev`, `patchelf`, `libfuse2` (AppImage);
+  добавлен шаг «Подготовка веб-ассетов» (`bash scripts/prepare-web.sh`),
+  для Android с `QF_TARGET=android`;
+  Android: при отсутствии секретов `ANDROID_KEYSTORE_BASE64` генерируется
+  debug keystore через `keytool`; проверка build-tools.
 
 ## Дальше
 
