@@ -1,27 +1,27 @@
 # HANDOFF
 
-Обновлён: фаза 0 (разведка). Ветка `slop`, базовый коммит кода `674f028`.
+Обновлён: фаза 1 (карточки, группа 1/3). Ветка `slop`, базовый коммит кода
+`674f028`.
 
 ## Сделано
 
-- Проведена точечная разведка репозитория без чтения `reference/*.html` целиком.
-- Создан `docs/agent/RECON.md`: инвентаризация файлов, маркеры сборки, карта
-  подсистем с якорями и диапазонами, таблица `data-act`↔`case`, экспорт/импорт,
-  `window.QF`/`__TAURI__` и фолбэки, mobile-специфика, отличия desktop/mobile,
-  гипотезы и вопросы.
-- Проверено: `.gitignore` уже содержит `dist/`. Reference/scripts/data/web не
-  изменялись.
+- Фаза 0: `docs/agent/RECON.md` — инвентаризация, маркеры сборки, карта
+  подсистем, таблица `data-act`↔`case`, `window.QF`/`__TAURI__`, отличия
+  desktop/mobile, вопросы.
+- Фаза 1, группа 1: `docs/agent/INDEX.md` (51 строка), `docs/agent/DOMAIN.md`
+  (161 строка), карточки `build-pipeline`, `registry-dicts`, `xml-export`,
+  `xml-import` (все ≤150 строк).
+- Reference/scripts/data/web не изменялись; `dist/` не коммитился.
 
 ## Дальше
 
-- Фаза 1: `docs/agent/INDEX.md`, `docs/agent/DOMAIN.md`, карточки
-  `docs/agent/cards/*.md` (build-pipeline, registry-dicts, xml-export,
-  xml-import, step-tree, block-editor, text-editor, tauri-bridge, mobile-ui,
-  ui-core, project-storage), коммиты по группам.
-- Фаза 2: `PROTOCOL.md`, обновление `AGENTS.md` (раздел НАВИГАЦИЯ),
-  скиллы в `.opencode/skills/` (bugfix, feature, map-refresh, smoke, resume),
+- Фаза 1, группа 2: карточки `step-tree`, `block-editor`, `text-editor`,
+  `ui-core`.
+- Фаза 1, группа 3: карточки `tauri-bridge`, `mobile-ui`, `project-storage`.
+- Фаза 2: `PROTOCOL.md`, `AGENTS.md` (раздел НАВИГАЦИЯ), скиллы в
+  `.opencode/skills/` (bugfix, feature, map-refresh, smoke, resume),
   `scripts/agent-check-anchors.sh`, коммит.
-- Фаза 3: проверка якорей, лимитов, пустого diff reference, финальный HANDOFF
+- Фаза 3: проверка якорей, лимитов, `git diff -- reference/`, финальный HANDOFF
   и смоук (попросить пользователя).
 
 ## Ключевые якоря
