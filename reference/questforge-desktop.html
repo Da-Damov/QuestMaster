@@ -347,9 +347,6 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 <section id="canvasWrap">
 <div id="ctools">
 <div class="crumb" id="crumb"></div>
-<select data-inp="tpl" style="width:auto;font-size:12px;padding:6px 8px" title="Шаблонный шаг">
-<option value="">Шаблон…</option><option value="killstep">Убийство</option><option value="collectstep">Сбор</option><option value="removestep">Передача</option><option value="craftstep">Крафт</option><option value="consumestep">Поедание</option>
-</select>
 <div class="row" style="gap:4px">
 <button class="ibtn" data-act="zoom-out">−</button>
 <span class="mono" id="zoomLbl" style="font-size:11px;color:var(--dim);width:38px;text-align:center">100%</span>
@@ -501,14 +498,21 @@ function applyVisibleEdit(raw,oldVis,newVis){if(oldVis===newVis)return raw;
 let p=0;const lim=Math.min(oldVis.length,newVis.length);while(p<lim&&oldVis[p]===newVis[p])p++;
 let suf=0;while(suf<oldVis.length-p&&suf<newVis.length-p&&oldVis[oldVis.length-1-suf]===newVis[newVis.length-1-suf])suf++;
 return replaceVisible(raw,p,oldVis.length-suf,newVis.slice(p,newVis.length-suf))}
-function wrapVisibleColor(raw,s,e,hex){const {tokens,visLen}=textTokens(raw);s=Math.max(0,Math.min(s,visLen));e=Math.max(s,Math.min(e,visLen));
-if(s===e)return replaceVisible(raw,s,e,`[${hex}]текст[-]`);
-const first=tokens.findIndex(x=>(x.t==="c"||x.t==="n")&&x.vi===s),last=tokens.findIndex(x=>(x.t==="c"||x.t==="n")&&x.vi===e-1);
-if(first<0||last<first)return replaceVisible(raw,s,e,`[${hex}]текст[-]`);
-const prefix=tokens.slice(0,first),selected=tokens.slice(first,last+1),suffix=tokens.slice(last+1);
-const stackPre=stackAt(prefix,prefix.length),stackEnd=stackAt(tokens,last+1);
-const chars=selected.filter(x=>x.t==="c"||x.t==="n").map(x=>x.ch).join("");
-return tokensRaw(prefix)+`[${hex}]`+chars+`[-]`+stackDiff(stackPre,stackEnd)+tokensRaw(suffix)}
+function visibleUnits(raw){const s=String(raw??""),units=[],re=/\\n|\[([0-9a-fA-F]{6}|-)\]/g,stack=[];let last=0,m;
+const top=()=>stack.length?stack[stack.length-1]:null;
+const pushStr=str=>{for(let i=0;i<str.length;i++)units.push({raw:str[i],color:top()})};
+while((m=re.exec(s))){if(m.index>last)pushStr(s.slice(last,m.index));
+if(m[0]==="\\n")units.push({raw:"\\n",color:top()});
+else if(m[1]==="-")stack.pop();else stack.push(m[1].toUpperCase());last=re.lastIndex}
+if(last<s.length)pushStr(s.slice(last));return units}
+function serializeUnits(units){let out="",cur=null;
+for(const u of units){if(u.color!==cur){if(cur!==null)out+="[-]";if(u.color!==null)out+=`[${u.color}]`;cur=u.color}out+=u.raw}
+if(cur!==null)out+="[-]";return out}
+function wrapVisibleColor(raw,s,e,hex){const units=visibleUnits(raw),len=units.length,H=String(hex||"").replace(/^#/,"").toUpperCase();
+s=Math.max(0,Math.min(s,len));e=Math.max(s,Math.min(e,len));
+if(s===e){const ins="текст".split("").map(ch=>({raw:ch,color:H}));units.splice(s,0,...ins)}
+else for(let i=s;i<e;i++)units[i].color=H;
+return serializeUnits(units)}
 const clone=o=>JSON.parse(JSON.stringify(o));
 const B=(tag,attrs={},children=[],text="")=>({id:uid(),tag,attrs,children,text});
 const F=(name,children=[])=>({id:uid(),type:"folder",name,children});
@@ -517,6 +521,13 @@ const LS="questforge_v5";
 let S,view="home",undoStack=[],redoStack=[],sel=null,selIds=new Set(),dragCtx=null,confirmFn=null,promptFn=null,toastN=0,saveT=null,folderSaveChain=Promise.resolve(),folderSaveGen=0,hovEl=null,lastDeleted=null,renameQ=null,suppressClick=false,marquee=null,cpDrag=null;
 let _aqHas=false,_aqCache=null;
 const ui={rtab:"pal",pcat:"all",pq:"",tq:"",tsort:"manual",hq:"",hsort:"recent",zoom:1,folded:[],colB:[],expB:[],regTag:"kill",regTab:"tags",exportDst:"pc",pick:"#FFAA00",hsv:hexToHsv("#FFAA00"),cpick:false,syms:false};
+let lastTa=null;
+document.addEventListener("focusin",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("tafront"))lastTa=t;else if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))lastTa=null});
+function captureTextFocus(){const el=lastTa&&document.body.contains(lastTa)?lastTa:(document.activeElement&&document.activeElement.classList.contains("tafront")?document.activeElement:null);
+if(!el)return null;return{tafront:el.dataset.tafront,raw:el.dataset.raw??"",value:el.value,s:el.selectionStart,e:el.selectionEnd,st:el.scrollTop,sl:el.scrollLeft}}
+function restoreTextFocus(snap){if(!snap)return;const el=$$(".tafront").find(x=>x.dataset.tafront===snap.tafront);if(!el)return;
+if((el.dataset.raw??"")!==snap.raw||el.value!==snap.value)return;
+el.focus({preventScroll:true});const max=el.value.length;el.setSelectionRange(Math.min(snap.s,max),Math.min(snap.e,max));el.scrollTop=snap.st;el.scrollLeft=snap.sl}
 function setSel(id){sel=id?{type:"block",id}:null;selIds=new Set(id?[id]:[])}
 function clearSel(){sel=null;selIds.clear()}
 function syncCanvasSel(){$$("#canvas .blk").forEach(b=>b.classList.toggle("sel",selIds.has(b.dataset.uid)));const hat=document.querySelector("#canvas .hat");if(hat)hat.classList.toggle("selected",!!(sel&&sel.type==="quest"))}
@@ -853,7 +864,7 @@ if(!q.title.trim())add("error","Пустой title квеста",q,null);
 if(!q.file.endsWith(".xml"))add("error","Имя файла должно заканчиваться на .xml",q,null);
 if(fileCounts.get(q.file)>1)add("error","Дубликат имени файла в проекте",q,null);
 if(!ids.includes("#start"))add("error","Нет обязательного шага #start",q,null);
-if(!ids.includes("#end"))add("error","Нет обязательного шага #end",q,null);
+if(!ids.includes("#end")&&!ids.includes("#end_dark_side"))add("error","Нет шага-концовки: нужен #end или #end_dark_side",q,null);
 if(new Set(ids).size!==ids.length)add("error","Дубликаты id шагов",q,null);
 if(q.gate&&q.gate.quest&&!titles.has(q.gate.quest))add("warn",`Гейт ссылается на неизвестный квест «${q.gate.quest}» (регистр важен)`,q,null);
 let hasKill=false;walkBlk(q.steps,n=>{if(n.tag==="kill")hasKill=true});
@@ -928,12 +939,13 @@ case"image":return`${a.atlas||"GUI"} · ${a.sprite||"…"}`;
 case"click":case"window":return a.id||"…";case"condition":return a.type||"Сенсор";
 default:if(d.text)return(n.text||"").slice(0,46);const f=d.attrs[0];return f?(a[f.k]||""):""}}
 function ctlHTML(n){const sys=n.tag==="step"&&SYS_STEPS.includes(n.attrs.id);
-return`<span class="bctl"><button data-act="b-up" data-id="${n.id}" title="Выше">↑</button><button data-act="b-down" data-id="${n.id}" title="Ниже">↓</button><button data-act="b-dup" data-id="${n.id}" title="Дублировать" ${sys?"disabled":""}>⧉</button><button data-act="b-del" data-id="${n.id}" title="Удалить" ${sys?"disabled":""}>✕</button></span>`}
+return`<span class="bctl"><button data-act="b-up" data-id="${n.id}" title="Выше">↑</button><button data-act="b-down" data-id="${n.id}" title="Ниже">↓</button><button data-act="b-dup" data-id="${n.id}" title="Дублировать" ${sys?"disabled":""}>⧉</button><button data-act="b-del" data-id="${n.id}" title="Удалить">✕</button></span>`}
+function sumText(n,max){const raw=String(sum(n)??""),u=visibleUnits(raw);return paintText(max&&u.length>max?serializeUnits(u.slice(0,max)):raw)}
 function label(n){const d=TAGS[n.tag];let ru=d.ru,icon=d.fam==="cond"?hexIco:"";
 if(n.tag==="option"){if(n.attrs.auto!==undefined){ru="Авто-опция";icon='<span class="optico">⚡</span>'}else ru="Кнопка"}
 let sm="";
 if(!d.text){const a=n.attrs;
-sm=n.tag==="option"?(a.auto!==undefined?`→ ${esc(a.auto||"…")}${a.check?` · ${esc(a.check)}с`:""}`:`«${paintText(a.text||"")}» → ${esc(a.to||"…")}`):esc(sum(n))}
+sm=n.tag==="option"?(a.auto!==undefined?`→ ${esc(a.auto||"…")}${a.check?` · ${esc(a.check)}с`:""}`:`«${paintText(a.text||"")}» → ${esc(a.to||"…")}`):sumText(n)}
 return`<span class="bname">${icon}${esc(ru)}</span>${sm?`<span class="bsum">${sm}</span>`:""}`}
 function blkHTML(n,flatTop=false){const d=TAGS[n.tag];if(!d)return"";
 const kids=n.children||[];
@@ -1022,7 +1034,7 @@ function renderPalette(){const aq=activeQuest(),qs=aq?aq.steps:[],sf=sel&&sel.ty
 const chips=[`<button data-act="pcat" data-cat="all" class="${cat==="all"?"on":""}">Все</button>`]+ALL_CATS.map(k=>{const[ru,c]=catInfo(k);return`<button data-act="pcat" data-cat="${k}" class="${cat===k?"on":""}" style="--ac:${c}">${ru}</button>`}).join("");
 let ctx="Выбери блок на холсте — палитра подскажет, куда вставится новый. Ctrl+клик или рамка ЛКМ по пустому месту — несколько блоков.";
 if(selIds.size>1)ctx=`Выбрано <b>${selIds.size}</b> блоков — перетащи любой из них, чтобы перенести все.`;
-else if(sel&&sel.type==="block"){if(sf)ctx=`Контекст: <b>${esc(TAGS[sf.node.tag].ru)}</b> ${esc(sum(sf.node)).slice(0,40)}`}
+else if(sel&&sel.type==="block"){if(sf)ctx=`Контекст: <b>${esc(TAGS[sf.node.tag].ru)}</b> ${sumText(sf.node,40)}`}
 else if(sel&&sel.type==="quest")ctx="Контекст: <b>квест</b> — новые шаги встанут перед #end.";
 const cards=PALETTE.map((e,i)=>{const d=TAGS[e.tag];if(cat!=="all"&&d.cat!==cat)return"";
 const ru=e.ru||d.ru;if(srch&&!(ru+" "+e.tag).toLowerCase().includes(srch))return"";
@@ -1106,16 +1118,17 @@ const sys=n.tag==="step"&&SYS_STEPS.includes(n.attrs.id);
 return`<div class="insp" style="--c:${tagColor(n.tag)}"><div class="insp-head"><span class="dot"></span><b>${esc(d.ru)}</b><span class="mono">&lt;${n.tag}&gt;</span></div>
 <div class="insp-desc">${esc(d.desc)}</div>${fields}${textEd}
 ${n.tag==="step"&&!sys?`<div class="fhint">Правила id: snake_case, латиница, суффикс _step. При переименовании ссылки to/auto обновятся автоматически.</div>`:""}
-<div class="ins-actions"><button class="btn" data-act="b-up" data-id="${n.id}">↑ Выше</button><button class="btn" data-act="b-down" data-id="${n.id}">↓ Ниже</button><button class="btn" data-act="b-dup" data-id="${n.id}" ${sys?"disabled":""}>⧉ Дубликат</button><button class="btn danger" data-act="b-del" data-id="${n.id}" ${sys?"disabled":""}>✕ Удалить</button></div></div>`}
+<div class="ins-actions"><button class="btn" data-act="b-up" data-id="${n.id}">↑ Выше</button><button class="btn" data-act="b-down" data-id="${n.id}">↓ Ниже</button><button class="btn" data-act="b-dup" data-id="${n.id}" ${sys?"disabled":""}>⧉ Дубликат</button><button class="btn danger" data-act="b-del" data-id="${n.id}">✕ Удалить</button></div></div>`}
 function problemsHTML(){const P=validate();
 return P.length?P.map(p=>`<div class="prob ${p.sev}" data-act="prob-goto" data-q="${p.q}" data-uid="${p.uid||""}"><span class="pd"></span><span class="pm">${esc(p.msg)}<small>${esc(p.file)}</small></span></div>`).join(""):`<div class="allok">✓ Ошибок нет — квесты готовы к экспорту</div>`}
 function xmlTabHTML(){const q=activeQuest();
 return q?`<div class="xmlbar"><button class="btn" data-act="copy-xml">⧉ Копировать</button><button class="btn" data-act="export-xml">⇩ Скачать .xml</button></div><pre class="xml">${hlXML(questXML(q))}</pre>`:`<div class="rootdrop">Открой квест — здесь появится его XML в реальном времени.</div>`}
 function renderRight(){const t=ui.rtab;$$("#rtabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
-const body=$("#rightBody"),st=body.scrollTop;
+const body=$("#rightBody"),st=body.scrollTop,snap=captureTextFocus();
 body.innerHTML=t==="pal"?renderPalette():t==="ins"?inspectorHTML():t==="xml"?xmlTabHTML():problemsHTML();
 body.scrollTop=st;
-if(t==="ins"&&ui.cpick)refreshPicker()}
+if(t==="ins"&&ui.cpick)refreshPicker();
+restoreTextFocus(snap)}
 /* HOME */
 function fmtDate(ts){if(!ts)return"—";const d=new Date(ts);return d.toLocaleDateString("ru-RU",{day:"numeric",month:"short"})+" · "+d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}
 function countFolders(tree){let n=0;for(const x of tree)if(x.type==="folder"){n++;n+=countFolders(x.children)}return n}
@@ -1229,11 +1242,10 @@ commit(()=>{t.arr.splice(t.idx,0,node);setSel(node.id);ui.rtab="ins"});
 requestAnimationFrame(()=>document.querySelector(`#canvas [data-uid="${node.id}"]`)?.scrollIntoView({block:"center",behavior:"smooth"}));
 toast("Добавлено: "+(e.ru||TAGS[e.tag].ru))}
 function delBlk(id){const q=activeQuest();const f=findBlk(q.steps,id);if(!f)return;
-if(f.node.tag==="step"&&SYS_STEPS.includes(f.node.attrs.id)){toast("Системный шаг удалить нельзя");return}
 commit(()=>{f.arr.splice(f.idx,1);selIds.delete(id);if(sel&&sel.id===id)sel=selIds.size?{type:"block",id:[...selIds].pop()}:null});
 toast("Блок удалён","Отменить",undo)}
-function deleteSelected(){const q=activeQuest();if(!q)return;const tops=topSelected().filter(id=>{const f=findBlk(q.steps,id);return!(f.node.tag==="step"&&SYS_STEPS.includes(f.node.attrs.id))});
-if(!tops.length){toast("Системные шаги удалить нельзя");return}
+function deleteSelected(){const q=activeQuest();if(!q)return;const tops=topSelected();
+if(!tops.length)return;
 const n=tops.length;
 commit(()=>{for(const id of tops){const f=findBlk(q.steps,id);if(f)f.arr.splice(f.idx,1)}clearSel()});
 toast(`Удалено блоков: ${n}`,"Отменить",undo)}
@@ -1289,8 +1301,8 @@ case"b-col":{const q=activeQuest(),n=q&&findBlk(q.steps,d.id)?.node;
 if(n&&n.tag==="option"&&n.attrs.auto===undefined){const i=ui.expB.indexOf(d.id);i<0?ui.expB.push(d.id):ui.expB.splice(i,1)}
 else{const i=ui.colB.indexOf(d.id);i<0?ui.colB.push(d.id):ui.colB.splice(i,1)}
 renderCanvas();break}
-case"cp-toggle":ui.cpick=!ui.cpick;renderRight();break;
-case"toggle-syms":ui.syms=!!el.checked;renderCanvas();renderRight();break;
+case"cp-toggle":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)lastTa=ta;ui.cpick=!ui.cpick;renderRight();break;}
+case"toggle-syms":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)lastTa=ta;ui.syms=!!el.checked;renderCanvas();renderRight();break;}
 case"cp-pre":setPick(d.hex);break;
 case"zoom-in":ui.zoom=Math.min(1.4,+(ui.zoom+0.1).toFixed(2));renderCanvas();break;
 case"zoom-out":ui.zoom=Math.max(0.7,+(ui.zoom-0.1).toFixed(2));renderCanvas();break;
@@ -1361,7 +1373,6 @@ if(t.dataset.cphex){let v=t.value.trim();if(v&&!v.startsWith("#"))v="#"+v;
 if(/^#[0-9a-fA-F]{6}$/.test(v)){setPick(v.toUpperCase())}else{t.value=ui.pick;toast("Нужен HEX вида #FFAA00")}return}
 if(t.dataset.inp==="hsort"){ui.hsort=t.value;renderHome();return}
 if(t.dataset.inp==="tsort"){ui.tsort=t.value;renderTree();return}
-if(t.dataset.inp==="tpl"){if(t.value){const i=PALETTE.findIndex(p=>p.tag===t.value&&!p.sys);if(i>=0)insertPal(i);t.value=""}return}
 if(t.dataset.qkey){const q=activeQuest();if(!q)return;const k=t.dataset.qkey;const v=t.type==="checkbox"?t.checked:(k==="title"&&t.dataset.raw!==undefined?t.dataset.raw:t.value);
 if(k==="title"){const old=q.title;if(old===v)return;commit(()=>{q.title=v;renameQuestRefs(old,v)});return}
 if(k==="file"){let f=v.trim();if(f&&!f.endsWith(".xml"))f+=".xml";
