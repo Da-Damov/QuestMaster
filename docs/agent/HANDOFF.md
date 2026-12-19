@@ -1,7 +1,6 @@
 # HANDOFF
 
-Обновлён: фаза 1 (карточки, группа 2/3 завершена). Ветка `slop`, базовый коммит кода
-`674f028`.
+Обновлён: фаза 2 подготовка. Ветка `slop`, базовый коммит кода `674f028`.
 
 ## Сделано
 
@@ -11,18 +10,18 @@
 - Фаза 1, группа 1: `docs/agent/INDEX.md` (51 строка), `docs/agent/DOMAIN.md`
   (161 строка), карточки `build-pipeline`, `registry-dicts`, `xml-export`,
   `xml-import` (все ≤150 строк).
-- Фаза 1, группа 2: карточки `step-tree`, `block-editor`, `text-editor`,
-  `ui-core` (все ≤150 строк).
-- Фаза 1, группа 3: карточки `tauri-bridge`, `mobile-ui`,
-  `project-storage` (все ≤150 строк).
+- Фаза 1, группа 2: карточки `step-tree`, `block-editor`, `text-editor`, `ui-core`
+  (все ≤150 строк).
+- Фаза 1, группа 3: карточки `tauri-bridge`, `mobile-ui`, `project-storage`
+  (все ≤150 строк).
+- Фаза 2 подготовка: `docs/agent/PROTOCOL.md`; скиллы `.opencode/skills/*/SKILL.md`
+  (bugfix, feature, map-refresh, smoke, resume); `scripts/agent-check-anchors.sh`;
+  раздел «НАВИГАЦИЯ» в `AGENTS.md`.
 - Reference/scripts/data/web не изменялись; `dist/` не коммитился.
 
 ## Дальше
 
-- Фаза 2: `PROTOCOL.md`, `AGENTS.md` (раздел НАВИГАЦИЯ), скиллы в
-  `.opencode/skills/` (bugfix, feature, map-refresh, smoke, resume),
-  `scripts/agent-check-anchors.sh`, коммит.
-- Фаза 3: проверка якорей, лимитов, `git diff -- reference/`, финальный HANDOFF
+- Фаза 3: проверка якорей и лимитов, `git diff -- reference/`, финальный HANDOFF
   и смоук (попросить пользователя).
 
 ## Ключевые якоря
@@ -49,7 +48,7 @@
   не правилась.
 - `reference/questforge-desktop.html` имеет пустой `REGISTRY_XML` и при прямом
   открытии в браузере падает в оверлей «Реестр тегов не загружен…»; рабочий
-  файл — `dist/index.html` после `prepare-web.sh`.
+  файл — `dist/index.html` после `scripts/prepare-web.sh`.
 - `case"add-step"` есть в обоих файлах, но `data-act="add-step"` не найден.
 - В рабочем дереве были незакоммиченные правки `AGENTS.md` и `reference/*.html`
   (по 1 строке) — не наши, сохранялись как есть.
