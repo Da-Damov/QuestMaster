@@ -1,538 +1,397 @@
-name: Build All Platforms
+name: build
 
 on:
-  push:
-    branches: [main, slop]
-    tags: ['v*']
   schedule:
-    - cron: '0 2 * * *'
+    - cron: '0 2 * * *'          # 02:00 UTC = 05:00 МСК
   workflow_dispatch:
     inputs:
-      version:
-        description: 'Version override (optional)'
-        required: false
-        default: ''
+      platform:
+        description: 'Платформа'
+        type: choice
+        default: all
+        options: [all, linux, windows, android]
+      publish:
+        description: 'Публиковать релиз'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') }}
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
 
 env:
-  CARGO_TERM_COLOR: always
-  RUST_BACKTRACE: 1
-  NODE_VERSION: 22
-  NDK_VERSION: 27.2.12479018
-  ANDROID_BUILD_TOOLS: 34.0.0
-  ANDROID_PLATFORM: android-34
+  NODE_VERSION: '22'
 
 jobs:
-  version:
-    name: Determine Version
+  gate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
-      version: ${{ steps.ver.outputs.version }}
-      is_prerelease: ${{ steps.ver.outputs.is_prerelease }}
-      is_tagged: ${{ steps.ver.outputs.is_tagged }}
+      run: ${{ steps.check.outputs.run }}
+      publish: ${{ steps.check.outputs.publish }}
+      linux: ${{ steps.check.outputs.linux }}
+      windows: ${{ steps.check.outputs.windows }}
+      android: ${{ steps.check.outputs.android }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          # Schedule приходит на default branch — нам нужен slop
-          ref: ${{ github.event_name == 'schedule' && 'slop' || github.ref }}
-      - id: ver
-        shell: bash
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          INPUT_PLATFORM: ${{ github.event.inputs.platform }}
+          INPUT_PUBLISH: ${{ github.event.inputs.publish }}
         run: |
           set -euo pipefail
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            V="${GITHUB_REF#refs/tags/v}"
-            IS_PRE="false"
-            [[ "$V" == *"-"* ]] && IS_PRE="true"
-            IS_TAGGED="true"
-          elif [[ -n "${{ github.event.inputs.version }}" ]]; then
-            V="${{ github.event.inputs.version }}"
-            IS_PRE="true"
-            IS_TAGGED="false"
-          else
-            V="nightly-$(git rev-parse --short HEAD)-$(date -u +%Y%m%d-%H%M%S)"
-            IS_PRE="true"
-            IS_TAGGED="false"
+          run=true
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            prev=$(gh run list --repo "$GH_REPO" --workflow "$GITHUB_WORKFLOW" \
+                   --event schedule --status success --limit 1 \
+                   --json headSha --jq '.[0].headSha // ""')
+            if [ -n "$prev" ] && [ "$prev" = "$GITHUB_SHA" ]; then
+              run=false
+              echo "Нет новых коммитов с прошлой успешной ночной сборки — пропуск."
+            fi
           fi
-          echo "version=$V" >> "$GITHUB_OUTPUT"
-          echo "is_prerelease=$IS_PRE" >> "$GITHUB_OUTPUT"
-          echo "is_tagged=$IS_TAGGED" >> "$GITHUB_OUTPUT"
-          echo "→ version=$V, prerelease=$IS_PRE, tagged=$IS_TAGGED"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
 
-  # ──────────────────────────────── LINUX ────────────────────────────────
-  build-linux:
-    name: Linux (deb/rpm/appimage/bin)
-    needs: version
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "$INPUT_PUBLISH" = "true" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          p="${INPUT_PLATFORM:-all}"
+          for x in linux windows android; do
+            if [ "$p" = "all" ] || [ "$p" = "$x" ]; then
+              echo "$x=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$x=false" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
+  linux:
+    needs: gate
+    if: needs.gate.outputs.run == 'true' && needs.gate.outputs.linux == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'schedule' && 'slop' || github.ref }}
 
-      - name: Install system deps (incl. FUSE for AppImage + rpm)
+      - name: Системные зависимости Tauri v2
         run: |
-          sudo apt-get update -y
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
-            librsvg2-dev build-essential curl wget file libxdo-dev \
-            libssl-dev patchelf rpm libfuse2
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev rpm
 
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - id: pm
+        run: |
+          if [ -f pnpm-lock.yaml ]; then m=pnpm
+          elif [ -f yarn.lock ]; then m=yarn
+          elif [ -f bun.lockb ] || [ -f bun.lock ]; then m=bun
+          else m=npm; fi
+          echo "manager=$m" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Install Tauri CLI
-        run: cargo install tauri-cli --version "^2" --locked
+      - uses: oven-sh/setup-bun@v2
+        if: steps.pm.outputs.manager == 'bun'
 
-      - name: Prepare web assets
-        run: bash scripts/prepare-web.sh
-
-      - name: Build Linux bundles
-        run: cargo tauri build --bundles deb,rpm,appimage --verbose
-
-      - name: Locate Linux binary
-        id: bin
+      - name: Зависимости фронтенда + Tauri CLI
         run: |
-          BIN=$(find src-tauri/target/release -maxdepth 1 -type f -executable \
-                ! -name '*.so' ! -name '*.so.*' ! -path '*/bundle/*' \
-                ! -path '*/build/*' ! -path '*/deps/*' \
-                | head -1)
-          [[ -n "$BIN" ]] || { echo "binary not found"; exit 1; }
-          echo "path=$BIN" >> "$GITHUB_OUTPUT"
-          echo "binary: $BIN ($(du -h "$BIN" | cut -f1))"
+          set -euo pipefail
+          case "${{ steps.pm.outputs.manager }}" in
+            npm)  if [ -f package-lock.json ]; then npm ci; else npm install; fi ;;
+            pnpm) npm i -g pnpm && pnpm install --no-frozen-lockfile ;;
+            yarn) npm i -g yarn && yarn install ;;
+            bun)  bun install ;;
+          esac
+          npm i -g '@tauri-apps/cli@^2'
 
-      - name: Upload DEB
-        uses: actions/upload-artifact@v4
-        with:
-          name: QuestForge-${{ needs.version.outputs.version }}-linux-deb
-          path: src-tauri/target/release/bundle/deb/*.deb
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload RPM
-        uses: actions/upload-artifact@v4
-        with:
-          name: QuestForge-${{ needs.version.outputs.version }}-linux-rpm
-          path: src-tauri/target/release/bundle/rpm/*.rpm
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload AppImage
-        uses: actions/upload-artifact@v4
-        with:
-          name: QuestForge-${{ needs.version.outputs.version }}-linux-appimage
-          path: src-tauri/target/release/bundle/appimage/*.AppImage
-          if-no-files-found: warn
-          retention-days: 30
-
-      - name: Upload binary
-        uses: actions/upload-artifact@v4
-        with:
-          name: QuestForge-${{ needs.version.outputs.version }}-linux-bin
-          path: ${{ steps.bin.outputs.path }}
-          if-no-files-found: error
-          retention-days: 30
-
-  # ──────────────────────────────── WINDOWS NSIS ────────────────────────────────
-  build-windows:
-    name: Windows (NSIS с WebView2)
-    needs: version
-    runs-on: windows-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'schedule' && 'slop' || github.ref }}
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-pc-windows-msvc
       - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          workspaces: src-tauri
 
-      - name: Install Tauri CLI
-        shell: bash
-        run: cargo install tauri-cli --version "^2" --locked
+      - id: meta
+        run: |
+          slug=$(node -p "(require('./src-tauri/tauri.conf.json').productName||'app').replace(/\s+/g,'-')")
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
 
-      - name: Prepare web assets
-        shell: bash
-        run: bash scripts/prepare-web.sh
+      - name: Сборка
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: |
+          set -euo pipefail
+          tauri build --bundles deb,rpm,appimage || tauri build --bundles deb,rpm
 
-      - name: Build Windows (NSIS)
-        shell: bash
-        run: cargo tauri build --bundles nsis
+          s="${{ steps.meta.outputs.slug }}"
+          mkdir -p dist
+          for f in src-tauri/target/release/bundle/deb/*.deb;      do [ -e "$f" ] && cp "$f" "dist/$s-linux-x64.deb"; done
+          for f in src-tauri/target/release/bundle/rpm/*.rpm;      do [ -e "$f" ] && cp "$f" "dist/$s-linux-x64.rpm"; done
+          for f in src-tauri/target/release/bundle/appimage/*.AppImage; do [ -e "$f" ] && cp "$f" "dist/$s-linux-x64.AppImage"; done
+
+          bin=$(find src-tauri/target/release -maxdepth 1 -type f -executable ! -name '*.d' ! -name '*.so' -print -quit)
+          [ -n "$bin" ] && cp "$bin" "dist/$s-linux-x64"
+          ls -lh dist
 
       - uses: actions/upload-artifact@v4
         with:
-          name: QuestForge-${{ needs.version.outputs.version }}-windows-setup
-          path: src-tauri/target/release/bundle/nsis/*.exe
+          name: linux
+          path: dist/*
+          retention-days: 7
           if-no-files-found: error
-          retention-days: 30
 
-  # ──────────────────────────────── WINDOWS MINIMAL (NSIS без WebView2) ────────────────────────────────
-  build-windows-minimal:
-    name: Windows (NSIS Minimal, без WebView2)
-    needs: version
+  windows:
+    needs: gate
+    if: needs.gate.outputs.run == 'true' && needs.gate.outputs.windows == 'true'
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'schedule' && 'slop' || github.ref }}
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-pc-windows-msvc
-      - uses: Swatinem/rust-cache@v2
+
+      - id: pm
+        run: |
+          if [ -f pnpm-lock.yaml ]; then m=pnpm
+          elif [ -f yarn.lock ]; then m=yarn
+          elif [ -f bun.lockb ] || [ -f bun.lock ]; then m=bun
+          else m=npm; fi
+          echo "manager=$m" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Install Tauri CLI
-        shell: bash
-        run: cargo install tauri-cli --version "^2" --locked
+      - uses: oven-sh/setup-bun@v2
+        if: steps.pm.outputs.manager == 'bun'
 
-      - name: Prepare web assets
-        shell: bash
-        run: bash scripts/prepare-web.sh
-
-      - name: Create minimal config (skip WebView2 install)
-        shell: bash
+      - name: Зависимости фронтенда + Tauri CLI
         run: |
-          cat > tauri.minimal.conf.json <<'EOF'
-          {
-            "bundle": {
-              "windows": {
-                "webviewInstallMode": {
-                  "type": "skip"
-                }
-              }
-            }
-          }
-          EOF
+          set -euo pipefail
+          case "${{ steps.pm.outputs.manager }}" in
+            npm)  if [ -f package-lock.json ]; then npm ci; else npm install; fi ;;
+            pnpm) npm i -g pnpm && pnpm install --no-frozen-lockfile ;;
+            yarn) npm i -g yarn && yarn install ;;
+            bun)  bun install ;;
+          esac
+          npm i -g '@tauri-apps/cli@^2'
 
-      - name: Build Windows (NSIS Minimal)
-        shell: bash
-        run: cargo tauri build --bundles nsis --config ./tauri.minimal.conf.json
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: QuestForge-${{ needs.version.outputs.version }}-windows-minimal
-          path: src-tauri/target/release/bundle/nsis/*.exe
-          if-no-files-found: error
-          retention-days: 30
-
-  # ──────────────────────────────── WINDOWS PORTABLE ────────────────────────────────
-  build-windows-portable:
-    name: Windows (Portable ZIP)
-    needs: version
-    runs-on: windows-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'schedule' && 'slop' || github.ref }}
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-pc-windows-msvc
-      - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Install Tauri CLI
-        shell: bash
-        run: cargo install tauri-cli --version "^2" --locked
-
-      - name: Prepare web assets
-        shell: bash
-        run: bash scripts/prepare-web.sh
-
-      - name: Build Windows (no bundle — only exe)
-        shell: bash
-        run: cargo tauri build --no-bundle
-
-      - name: Locate binary
-        id: bin
-        shell: bash
-        run: |
-          BIN=$(find src-tauri/target/release -maxdepth 1 -type f -name '*.exe' \
-                ! -path '*/deps/*' ! -path '*/build/*' | head -1)
-          [[ -n "$BIN" ]] || { echo "exe not found"; exit 1; }
-          echo "path=$BIN" >> "$GITHUB_OUTPUT"
-          echo "exe: $BIN"
-
-      - name: Create portable zip
+      - name: NSIS
         shell: pwsh
         run: |
-          $bin = "${{ steps.bin.outputs.path }}"
-          $outDir = "release"
-          New-Item -ItemType Directory -Path $outDir -Force | Out-Null
-          Copy-Item $bin "$outDir/"
-          $zipName = "QuestForge-${{ needs.version.outputs.version }}-windows-portable.zip"
-          Compress-Archive -Path "$outDir/*" -DestinationPath $zipName -Force
-          Write-Host "Created: $zipName"
-          Get-ChildItem $zipName | Select-Object Name, Length
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis -y --no-progress
+            "${env:ProgramFiles(x86)}\NSIS" | Out-File -FilePath $env:GITHUB_PATH -Append
+          }
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - id: meta
+        run: |
+          slug=$(node -p "(require('./src-tauri/tauri.conf.json').productName||'app').replace(/\s+/g,'-')")
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
+
+      - name: Сборка lite + complex + portable
+        shell: pwsh
+        run: |
+          $s = "${{ steps.meta.outputs.slug }}"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          foreach ($v in 'lite','complex') {
+            Remove-Item -Recurse -Force src-tauri/target/release/bundle/nsis -ErrorAction SilentlyContinue
+            tauri build --bundles nsis --config "src-tauri/tauri.windows-$v.conf.json"
+            if ($LASTEXITCODE -ne 0) { throw "Сборка $v упала" }
+            $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+            Copy-Item $setup.FullName "dist/$s-windows-x64-$v-setup.exe"
+          }
+          $exe = Get-ChildItem src-tauri/target/release/*.exe | Select-Object -First 1
+          if (-not $exe) { throw "exe не найден" }
+          Compress-Archive -Path $exe.FullName -DestinationPath "dist/$s-windows-x64-portable.zip" -Force
+          Get-ChildItem dist
 
       - uses: actions/upload-artifact@v4
         with:
-          name: QuestForge-${{ needs.version.outputs.version }}-windows-portable
-          path: QuestForge-${{ needs.version.outputs.version }}-windows-portable.zip
+          name: windows
+          path: dist/*
+          retention-days: 7
           if-no-files-found: error
-          retention-days: 30
 
-  # ──────────────────────────────── ANDROID ARM ────────────────────────────────
-  build-android-arm:
-    name: Android ARM (v7a+arm64, signed APK)
-    needs: version
+  android:
+    needs: gate
+    if: needs.gate.outputs.run == 'true' && needs.gate.outputs.android == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'schedule' && 'slop' || github.ref }}
+
+      - name: Проверка проекта и ключа
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -d src-tauri/gen/android ] || { echo "::error::нет src-tauri/gen/android — выполни 'cargo tauri android init' и закоммить"; exit 1; }
+          [ -n "$KS_B64" ]  || { echo "::error::пустой секрет ANDROID_KEYSTORE_BASE64"; exit 1; }
+          [ -n "$KS_PASS" ] || { echo "::error::пустой секрет ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/qf.keystore"
+          chmod 600 "$RUNNER_TEMP/qf.keystore"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,armv7-linux-androideabi
-      - uses: Swatinem/rust-cache@v2
+          java-version: '17'
+
+      - name: Android NDK
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:=/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          ndk=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1 || true)
+          [ -n "$ndk" ] || { echo "::error::NDK не найден на раннере"; exit 1; }
+          echo "NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "NDK: $ndk"
+
+      - id: pm
+        run: |
+          if [ -f pnpm-lock.yaml ]; then m=pnpm
+          elif [ -f yarn.lock ]; then m=yarn
+          elif [ -f bun.lockb ] || [ -f bun.lock ]; then m=bun
+          else m=npm; fi
+          echo "manager=$m" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Install Android SDK
-        run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
-            "ndk;${NDK_VERSION}" "build-tools;${ANDROID_BUILD_TOOLS}" "platforms;${ANDROID_PLATFORM}"
-          echo "NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+      - uses: oven-sh/setup-bun@v2
+        if: steps.pm.outputs.manager == 'bun'
 
-      - name: Install Tauri CLI
-        run: cargo install tauri-cli --version "^2" --locked
-
-      - name: Prepare web assets (mobile)
-        run: bash scripts/prepare-web.sh
-
-      - name: Init Android project
-        run: |
-          [ -d src-tauri/gen/android ] || cargo tauri android init
-
-      - name: Build ARM APK
-        run: cargo tauri android build --apk --target aarch64 --target armv7
-
-      - name: Inspect outputs (before sign)
-        if: always()
-        run: |
-          echo "=== APK tree ==="
-          find src-tauri/gen/android/app/build/outputs -type f -name '*.apk' || echo 'NO APKs'
-          ls -laR src-tauri/gen/android/app/build/outputs/apk/ 2>/dev/null || true
-
-      - name: Sign APK (production keystore OR auto-generated debug)
+      - name: Зависимости фронтенда + Tauri CLI
         run: |
           set -euo pipefail
-          BT=$(ls -d ${ANDROID_HOME}/build-tools/* | sort -V | tail -1)
-          KEYSTORE=$RUNNER_TEMP/signing.keystore
-          if [[ -n "${ANDROID_KS_BASE64:-}" ]]; then
-            echo "Using production keystore from secrets"
-            echo "$ANDROID_KS_BASE64" | base64 -d > "$KEYSTORE"
-            KS_ARGS=(--ks "$KEYSTORE" --ks-key-alias "$ANDROID_KS_ALIAS"
-                     --ks-pass "pass:$ANDROID_KS_PASS"
-                     --key-pass "pass:$ANDROID_KS_KEY_PASS")
-          else
-            echo "⚠ ANDROID_KEYSTORE_BASE64 не задан — использую авто-сгенерированный debug keystore"
-            keytool -genkey -v -keystore "$KEYSTORE" -storepass android \
-              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
-              -validity 10000 -dname "CN=Debug,OU=Debug,O=Debug,L=Debug,S=Debug,C=US" 2>/dev/null
-            KS_ARGS=(--ks "$KEYSTORE" --ks-key-alias androiddebugkey
-                     --ks-pass pass:android --key-pass pass:android)
-          fi
+          case "${{ steps.pm.outputs.manager }}" in
+            npm)  if [ -f package-lock.json ]; then npm ci; else npm install; fi ;;
+            pnpm) npm i -g pnpm && pnpm install --no-frozen-lockfile ;;
+            yarn) npm i -g yarn && yarn install ;;
+            bun)  bun install ;;
+          esac
+          npm i -g '@tauri-apps/cli@^2'
 
-          mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs -type f -name '*.apk')
-          [[ ${#apks[@]} -gt 0 ]] || { echo "No APK to sign"; exit 1; }
-          for apk in "${apks[@]}"; do
-            echo "→ align & sign: $apk"
-            "$BT/zipalign" -f -p 4 "$apk" "${apk}.aligned"
-            "$BT/apksigner" sign "${KS_ARGS[@]}" \
-              --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-              --out "${apk}.signed" "${apk}.aligned"
-            "$BT/apksigner" verify --verbose "${apk}.signed"
-            mv "${apk}.signed" "$apk"
-            rm -f "${apk}.aligned"
-          done
-          rm -f "$KEYSTORE"
-        env:
-          ANDROID_KS_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KS_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
-
-      - name: Upload ARM APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: QuestForge-${{ needs.version.outputs.version }}-android-arm
-          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
-          if-no-files-found: error
-          retention-days: 30
-
-  # ──────────────────────────────── ANDROID x86 ────────────────────────────────
-  build-android-x86:
-    name: Android x86 (x86+x64, signed APK)
-    needs: version
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'schedule' && 'slop' || github.ref }}
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: i686-linux-android,x86_64-linux-android
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
       - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          workspaces: src-tauri
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('src-tauri/gen/android/**/*.gradle*') }}
 
-      - name: Install Android SDK
+      - id: meta
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
-            "ndk;${NDK_VERSION}" "build-tools;${ANDROID_BUILD_TOOLS}" "platforms;${ANDROID_PLATFORM}"
-          echo "NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          slug=$(node -p "(require('./src-tauri/tauri.conf.json').productName||'app').replace(/\s+/g,'-')")
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
 
-      - name: Install Tauri CLI
-        run: cargo install tauri-cli --version "^2" --locked
-
-      - name: Prepare web assets (mobile)
-        run: bash scripts/prepare-web.sh
-
-      - name: Init Android project
-        run: |
-          [ -d src-tauri/gen/android ] || cargo tauri android init
-
-      - name: Build x86 APK
-        run: cargo tauri android build --apk --target i686 --target x86_64
-
-      - name: Inspect outputs (before sign)
-        if: always()
-        run: |
-          echo "=== APK tree ==="
-          find src-tauri/gen/android/app/build/outputs -type f -name '*.apk' || echo 'NO APKs'
-          ls -laR src-tauri/gen/android/app/build/outputs/apk/ 2>/dev/null || true
-
-      - name: Sign APK (production keystore OR auto-generated debug)
+      - name: Сборка x86-fat и arm-fat + подпись
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          BT=$(ls -d ${ANDROID_HOME}/build-tools/* | sort -V | tail -1)
-          KEYSTORE=$RUNNER_TEMP/signing.keystore
-          if [[ -n "${ANDROID_KS_BASE64:-}" ]]; then
-            echo "Using production keystore from secrets"
-            echo "$ANDROID_KS_BASE64" | base64 -d > "$KEYSTORE"
-            KS_ARGS=(--ks "$KEYSTORE" --ks-key-alias "$ANDROID_KS_ALIAS"
-                     --ks-pass "pass:$ANDROID_KS_PASS"
-                     --key-pass "pass:$ANDROID_KS_KEY_PASS")
-          else
-            echo "⚠ ANDROID_KEYSTORE_BASE64 не задан — использую авто-сгенерированный debug keystore"
-            keytool -genkey -v -keystore "$KEYSTORE" -storepass android \
-              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
-              -validity 10000 -dname "CN=Debug,OU=Debug,O=Debug,L=Debug,S=Debug,C=US" 2>/dev/null
-            KS_ARGS=(--ks "$KEYSTORE" --ks-key-alias androiddebugkey
-                     --ks-pass pass:android --key-pass pass:android)
-          fi
+          s="${{ steps.meta.outputs.slug }}"
+          alias="${KS_ALIAS:-questforge}"
+          ks="$RUNNER_TEMP/qf.keystore"
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir -p dist
 
-          mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs -type f -name '*.apk')
-          [[ ${#apks[@]} -gt 0 ]] || { echo "No APK to sign"; exit 1; }
-          for apk in "${apks[@]}"; do
-            echo "→ align & sign: $apk"
-            "$BT/zipalign" -f -p 4 "$apk" "${apk}.aligned"
-            "$BT/apksigner" sign "${KS_ARGS[@]}" \
-              --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-              --out "${apk}.signed" "${apk}.aligned"
-            "$BT/apksigner" verify --verbose "${apk}.signed"
-            mv "${apk}.signed" "$apk"
-            rm -f "${apk}.aligned"
-          done
-          rm -f "$KEYSTORE"
-        env:
-          ANDROID_KS_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KS_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          build_family() {
+            fam="$1"; targets="$2"; abis="$3"
+            echo "::group::Android $fam ($targets)"
+            rm -rf src-tauri/gen/android/app/src/main/jniLibs \
+                   src-tauri/gen/android/app/build/outputs/apk
+            QF_TARGET=android tauri android build --apk --target $targets
 
-      - name: Upload x86 APK
-        uses: actions/upload-artifact@v4
+            dir=src-tauri/gen/android/app/build/outputs/apk/universal/release
+            apk=$(find "$dir" -name '*.apk' -print -quit)
+            [ -n "$apk" ] || { echo "::error::$fam: APK не найден"; exit 1; }
+
+            python3 - "$apk" $abis <<'PY'
+          import sys, zipfile
+          apk, expected = sys.argv[1], set(sys.argv[2:])
+          with zipfile.ZipFile(apk) as z:
+              actual = {n.split('/')[1] for n in z.namelist()
+                        if n.startswith('lib/') and len(n.split('/')) > 2}
+          if actual != expected:
+              sys.exit(f"ABI mismatch в {apk}: {sorted(actual)} != {sorted(expected)}")
+          PY
+
+            "$bt/zipalign" -f 4 "$apk" "$RUNNER_TEMP/aligned-$fam.apk"
+            "$bt/apksigner" sign --ks "$ks" --ks-key-alias "$alias" \
+              --ks-pass env:KS_PASS --out "dist/$s-android-$fam.apk" "$RUNNER_TEMP/aligned-$fam.apk"
+            rm -f "$RUNNER_TEMP/aligned-$fam.apk"
+            echo "::endgroup::"
+          }
+
+          build_family x86 "i686 x86_64"    "x86 x86_64"
+          build_family arm "armv7 aarch64"  "armeabi-v7a arm64-v8a"
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
         with:
-          name: QuestForge-${{ needs.version.outputs.version }}-android-x86
-          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          name: android
+          path: dist/*
+          retention-days: 7
           if-no-files-found: error
-          retention-days: 30
 
-  # ──────────────────────────────── RELEASE ────────────────────────────────
   release:
-    name: Create GitHub Release
-    if: |
-      github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'schedule' ||
-      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
-    needs: [version, build-linux, build-windows, build-windows-minimal, build-windows-portable, build-android-arm, build-android-x86]
+    needs: [gate, linux, windows, android]
+    if: >-
+      ${{ !cancelled() && needs.gate.outputs.run == 'true' && needs.gate.outputs.publish == 'true'
+          && (needs.linux.result == 'success' || needs.windows.result == 'success' || needs.android.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
       - uses: actions/download-artifact@v4
         with:
-          path: artifacts
+          path: dist
           merge-multiple: true
 
-      - name: Flatten & checksum
+      - name: Публикация nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p release
-          find artifacts -type f \( \
-            -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \
-            -o -name '*.exe' -o -name '*.apk' -o -name '*.zip' \
-          \) -exec cp -v {} release/ \;
-          # Linux binary without extension — copy by size (>10MB) from artifacts
-          find artifacts -type f -size +10M \
-            ! -name '*.deb' ! -name '*.rpm' ! -name '*.AppImage' \
-            ! -name '*.exe' ! -name '*.apk' ! -name '*.zip' \
-            -exec cp -v {} release/QuestForge-linux-x64 \; || true
-          cd release
-          sha256sum * > SHA256SUMS.txt
-          ls -lh
+          set -euo pipefail
+          ver=$(node -p "require('./src-tauri/tauri.conf.json').version || ''")
+          [ -n "$ver" ] || ver=$(sed -n 's/^version *= *"\(.*\)"/\1/p' src-tauri/Cargo.toml | head -n1)
+          stamp=$(date -u +'%Y-%m-%d %H:%M UTC')
 
-      - name: Determine release tag & name
-        id: rel
-        run: |
-          V="${{ needs.version.outputs.version }}"
-          if [[ "${{ needs.version.outputs.is_tagged }}" == "true" ]]; then
-            echo "tag=v$V" >> "$GITHUB_OUTPUT"
-            echo "name=Release $V" >> "$GITHUB_OUTPUT"
-          else
-            echo "tag=nightly-$V" >> "$GITHUB_OUTPUT"
-            echo "name=Nightly $V" >> "$GITHUB_OUTPUT"
-          fi
+          gh release delete nightly --yes --cleanup-tag || true
+          gh release create nightly dist/* \
+            --target "$GITHUB_SHA" \
+            --title "Nightly $stamp" \
+            --notes "Версия: ${ver:-неизвестно}
+          Коммит: $GITHUB_SHA
+          Собрано: $stamp
 
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.rel.outputs.tag }}
-          name: ${{ steps.rel.outputs.name }}
-          target_commitish: ${{ github.event_name == 'schedule' && 'slop' || github.sha }}
-          files: release/*
-          generate_release_notes: ${{ needs.version.outputs.is_tagged == 'true' }}
-          draft: false
-          prerelease: ${{ needs.version.outputs.is_prerelease == 'true' }}
+          Linux: .deb / .rpm / .AppImage / бинарник
+          Windows: lite (без WebView2), complex (WebView2 внутри), portable
+          Android: x86 (32+64), arm (32+64) — подписаны"

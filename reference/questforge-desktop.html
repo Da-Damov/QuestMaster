@@ -992,7 +992,7 @@ const path=questPath(q.id);
 $("#crumb").innerHTML=`<span>${esc(proj().name)}</span> ▸ ${path.map(esc).join(" ▸ ")}${path.length?" ▸":""} <b class="mono">${esc(q.file)}</b>`;
 const chips=[`<span class="chip">${esc(npcRu(q.npc))}</span>`,`<span class="chip mono">${esc(q.file)}</span>`,`<span class="chip">${q.steps.length} шагов</span>`];
 if(q.daily)chips.push(`<span class="chip hot">daily</span>`);
-if(q.gate&&q.gate.quest)chips.push(`<span class="chip hot">после «${esc(q.gate.quest)}»</span>`);
+if(q.gate&&q.gate.quest)chips.push(`<span class="chip hot">после «${paintText(q.gate.quest)}»</span>`);
 cv.innerHTML=`<div class="hat${sel&&sel.type==="quest"?" selected":""}" data-act="quest-props"><h2>${paintText(q.title)}</h2><div class="meta">${chips.join("")}</div></div>`
 +q.steps.map(s=>blkHTML(s)).join("")
 +`<div class="canvas-tail"></div>`;
