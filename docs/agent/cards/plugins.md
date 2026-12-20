@@ -43,12 +43,16 @@ grep -n 'parsePluginManifest\|rebuildPluginIndex\|syncPluginTags\|rebuildPalette
   `description`, `quests[]`, атрибуты блока (`key`, `ru`, `type`, `required`,
   `default`, `options`).
 - Установленные плагины хранятся в `localStorage["questforge_plugins_v1"]`
-  (`PLUGIN_STORE_KEY`): манифест, questFiles, dir/source/folder. Проект хранит
-  ссылки `p.plugins=[{name,version,exportQuests}]` (`ensureProjectPlugins`,
-  `setProjectPlugin` при вставке блока; `setProjectPluginExport` — выбор экспорта).
-- Диалог «Плагины проекта» (`openPlugins`): показывает установленные плагины,
-  отметку использования в текущем проекте (`countPluginUsage`/`projectUsesPlugin`),
-  позволяет добавить/убрать плагин из проекта (`plugin-proj-add/remove`).
+  (`PLUGIN_STORE_KEY`): манифест, questFiles, dir/source/folder, `global`.
+  Проект хранит локальные refs `p.plugins=[{name,version,exportQuests}]`
+  (`ensureProjectPlugins`, `setProjectPlugin`) и состояние глобальных:
+  `p.disabledGlobalPlugins`, `p.enabledGlobalPlugins`, `p.globalSeen`.
+- «Глобальные плагины» (`openPlugins`, кнопка в главном меню): импорт/удаление,
+  переключение глобальности (`plugin-toggle-global`). Импорт из этого окна
+  помечает плагин глобальным (`pluginImportTarget.mode="global"`).
+- «Настройки проекта» (`openProjectSettings`): имя проекта, вкл/выкл глобальных
+  плагинов для проекта (`isGlobalPluginActiveForProject`/`setGlobalPluginActiveForProject`),
+  добавление/удаление/вкл локальных плагинов (`proj-lplug-*`, `plugin-import-local`).
 - Блоки плагинов регистрируются в `TAGS` как `@<плагин>/<блок>` с
   `plug:{plugin,block,version,expand}`, `base` (из `PLUGIN_CAT_BASE`) и
   `attrs` (из манифеста). `rebuildPluginIndex()` → `syncPluginTags()` →
@@ -60,9 +64,9 @@ grep -n 'parsePluginManifest\|rebuildPluginIndex\|syncPluginTags\|rebuildPalette
   вызывает `pluginExpandNode`, который подставляет `{ключ}` в `expand`
   (`pluginEscXml`). Ошибки/незаполненные required дают `<!-- QF: ... -->`
   и диагностику; при ошибках экспорта показывается confirm «Скачать с пометками».
-- Экспорт проекта (ZIP/папка): `exportFiles()` добавляет квесты используемых
-  плагинов в `_plugins/<имя-плагина>/...` (если `exportQuests!==false`).
-  Диалог экспорта даёт переключатель на плагин (`export-plugin-toggle`).
+- Экспорт проекта (ZIP/папка): `exportFiles()` добавляет квесты активных
+  (локальных/глобальных) плагинов в `_plugins/<имя-плагина>/...` (если
+  `exportQuests!==false`). Диалог экспорта даёт переключатель (`export-plugin-toggle`).
   `syncProjectFolder` пишет те же файлы и удаляет устаревшие по `p.diskFiles`.
 - Удаление плагина помечает его теги `orphan` (узлы в проекте остаются и
   рисуются), палитра обновляется. Валидация учитывает отсутствие плагина/expand.
