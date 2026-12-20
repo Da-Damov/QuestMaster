@@ -49,6 +49,21 @@
   (`openRegistry`) скрывает плагинные теги. Удаление плагина помечает его
   теги `orphan` (узлы продолжают рисоваться, палитра обновляется).
 
+- Плагины, этап 3: разворачивание блоков при экспорте —
+  `pluginExpandNode` (подстановка `{ключ}` через `pluginEscXml`, отступы
+  `pluginIndentFragment`, маркеры `<!-- QF: ... -->` при незаполненных
+  обязательных атрибутах и ошибках), `pluginResolveBlock`,
+  `pluginValidateNode`, `pluginExportDiagHTML`/`pluginExportErrorText`/
+  `pluginLogExportDiag`, `_pluginExportDiag`. `nodeXML(n,dep,diag)` и
+  `questXML(q,diag)` принимают массив диагностики; `exportFiles` собирает
+  его по всем квестам; `openExport` показывает панель «Плагины при экспорте»;
+  `export-zip`/`export-xml` при ошибках (`expand` нет и т.п.) вызывают
+  `openConfirm` «Ошибка экспорта плагинов»; `syncProjectFolder` пишет
+  диагностику в `PLUGIN_DIAG`. Валидатор: warn на незаполненный обязательный
+  атрибут, error на отсутствие `expand`/плагина, warn на неизвестные
+  плейсхолдеры; `validatePluginManifest` предупреждает о неизвестных
+  плейсхолдерах.
+
 ## Дальше
 
 - Навигационная документация построена.
@@ -62,10 +77,10 @@
 - Скрипт desktop: 373–1608; mobile: 377–1814.
 - Реестр: `const TAGS={}` desktop:379 / mobile:642; парсер
   `querySelectorAll("attr,attribute")` desktop:384 / mobile:645.
-- Экспорт: `attrStr`/`nodeXML`/`questXML` desktop:658/666/677;
-  mobile:916/924/935.
+- Экспорт: `pluginExpandNode`/`nodeXML`/`questXML` desktop:994/1051/1062;
+  mobile:1252/1309/1320.
 - Импорт: `parseQuestXML` desktop:738 / mobile:996.
-- Валидатор: `validate` desktop:858 / mobile:1116.
+- Валидатор: `validate` desktop:1243 / mobile:1501.
 - Текст: `paintText` desktop:476 / mobile:737; `ui.syms` desktop:1305 /
   mobile:1572.
 - Делегация: click desktop:1278–1369 / mobile:1546–1643.

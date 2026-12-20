@@ -638,7 +638,8 @@ let expand="";
 if(!expandKey)errors.push(`Блок «${bname}»: не задано поле разворачивания (expand)`);
 else if(typeof rb[expandKey]!=="string")errors.push(`Блок «${bname}»: поле разворачивания ${expandKey} должно быть строкой`);
 else if(!rb[expandKey].trim())errors.push(`Блок «${bname}»: поле разворачивания пустое`);
-else expand=rb[expandKey];
+else{expand=rb[expandKey];const keys=new Set(attrs.map(a=>a.key)),seen=new Set(),re=/\{([^{}\s]+)\}/g;let m;
+while((m=re.exec(expand))){const k=m[1];if(keys.has(k)||seen.has(k))continue;seen.add(k);warnings.push(`Блок «${bname}»: плейсхолдер {${k}} не совпадает ни с одним атрибутом блока`)}}
 blocks.push({name:bname,ru,category,kind,description:bdesc,attrs,expand});
 });
 }
@@ -931,7 +932,9 @@ if(!ok)toast("Не удалось записать в папку проекта 
 function projectPaths(tree){const dirs=[],quests=[];(function walk(arr,segs){for(const n of arr){if(n.type==="folder"){const ns=[...segs,n.name];dirs.push(ns.join("/"));walk(n.children,ns)}else quests.push({path:[...segs,n.file].join("/"),node:n})}})(tree,[]);return{dirs,quests}}
 async function syncProjectFolder(p){
 const {dirs,quests}=projectPaths(p.tree);
-const files=quests.map(x=>({path:x.path,text:questXML(x.node)}));
+const diag=[];
+const files=quests.map(x=>({path:x.path,text:questXML(x.node,diag)}));
+pluginLogExportDiag(diag);
 const desired=new Set(files.map(f=>f.path));
 const stale=(p.diskFiles||[]).filter(x=>!desired.has(x));
 if(window.QF&&typeof window.QF.saveProjectFolder==="function"){
@@ -971,6 +974,71 @@ return out}
 const folderIco='<svg class="fic" viewBox="0 0 16 16"><path d="M1.5 3.5h5l1.5 2h6.5v7h-13z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 const fileIco='<svg class="fic" viewBox="0 0 16 16"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5z M9.5 1.5v3h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 const hexIco='<svg class="hexico" viewBox="0 0 12 12"><path d="M3 1h6l3 5-3 5H3L0 6z" fill="currentColor" opacity=".85"/></svg>';
+/* ══════════ ПЛАГИНЫ: РАЗВОРАЧИВАНИЕ ПРИ ЭКСПОРТЕ ══════════ */
+const _pluginExportDiag=[];
+function pluginEscXml(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;")}
+function pluginXmlComment(msg){return"<!-- QF: "+String(msg??"").replace(/[\r\n]+/g," ").replace(/-/g,"–")+" -->"}
+function pluginResolveBlock(n){const d=TAGS[n.tag],pd=d&&d.plug;
+const pname=String(n.plugin||(pd&&pd.plugin)||""),bname=String(n.pblock||(pd&&pd.block)||"");
+let hit=findPluginBlock(pname,bname);
+if(!hit){const p=PLUGINS.find(x=>x.name===pname),b=p&&p.blocks.find(x=>x.name===bname);if(p&&b)hit={plugin:p,block:b}}
+return{pluginName:pname,blockName:bname,plugin:hit?hit.plugin:null,block:hit?hit.block:null}}
+function pluginIndentFragment(text,pad){
+const lines=String(text??"").replace(/\r\n?/g,"\n").split("\n");
+while(lines.length&&!lines[0].trim())lines.shift();
+while(lines.length&&!lines[lines.length-1].trim())lines.pop();
+let min=Infinity;for(const l of lines){if(!l.trim())continue;const m=l.match(/^[ \t]*/)[0].length;if(m<min)min=m}
+if(!isFinite(min))min=0;
+return lines.map(l=>l.trim()?pad+l.slice(min):"").join("\n");
+}
+function pluginExpandNode(n,dep,diag){
+const pad="  ".repeat(dep);
+const {pluginName,blockName,plugin,block}=pluginResolveBlock(n);
+const note=(level,msg)=>{if(diag&&Array.isArray(diag))diag.push({level,plugin:pluginName,block:blockName,node:n.id,msg})};
+if(!plugin||!block){
+const msg=`Блок плагина «${pluginName||"?"}» / «${blockName||"?"}»: плагин не установлен или блок отсутствует в манифесте — развернуть при экспорте нельзя`;
+note("error",msg);return pad+pluginXmlComment("ОШИБКА: "+msg)}
+if(typeof block.expand!=="string"||!block.expand.trim()){
+const msg=`Блок плагина «${pluginName}» / «${blockName}»: в манифесте нет поля разворачивания (expand) — экспорт невозможен`;
+note("error",msg);return pad+pluginXmlComment("ОШИБКА: "+msg)}
+const attrs=n.attrs||{},defs=new Map((block.attrs||[]).map(a=>[a.key,a])),marks=[];
+for(const a of block.attrs||[]){if(a.required&&!String(attrs[a.key]??"").trim()){
+const msg=`Блок плагина «${pluginName}» / «${blockName}»: не заполнен обязательный атрибут «${a.key}» — подставлено пустое значение`;
+note("warn",msg);marks.push(pad+pluginXmlComment(msg))}}
+const seenWarn=new Set();
+let frag=pluginIndentFragment(block.expand,pad);
+frag=frag.replace(/\{([^{}\s]+)\}/g,(m,key)=>{
+if(defs.has(key)){const def=defs.get(key);let v=attrs[key];if(v===undefined||v===null)v=def.default??"";return pluginEscXml(v)}
+if(!seenWarn.has(key)){seenWarn.add(key);note("warn",`Блок плагина «${pluginName}» / «${blockName}»: в поле разворачивания неизвестный плейсхолдер {${key}} — подставлено пустое значение`)}
+return""});
+return(marks.length?marks.join("\n")+"\n":"")+frag;
+}
+function pluginValidateNode(d,n){
+const out=[];if(!d||!d.plug)return out;
+const hit=findPluginBlock(d.plug.plugin,d.plug.block),exp=hit&&hit.block&&hit.block.expand;
+if(!hit||!hit.block||typeof exp!=="string"||!exp.trim()){out.push({level:"error",msg:`Блок плагина «${d.plug.plugin}» / «${d.plug.block}» (${d.ru}): в манифесте нет поля разворачивания (expand) — экспорт невозможен`});return out}
+const keys=new Set((d.attrs||[]).map(a=>a.k)),seen=new Set(),re=/\{([^{}\s]+)\}/g;let m;
+while((m=re.exec(exp))){const k=m[1];if(keys.has(k)||seen.has(k))continue;seen.add(k);
+out.push({level:"warn",msg:`Блок плагина «${d.plug.plugin}» / «${d.plug.block}» (${d.ru}): плейсхолдер {${k}} не совпадает ни с одним атрибутом блока — будет подставлено пустое значение`})}
+return out}
+function pluginExportErrors(list){return(list||[]).filter(d=>d.level==="error")}
+function pluginExportErrorText(list){
+const errs=pluginExportErrors(list);if(!errs.length)return"";
+const shown=errs.slice(0,4).map(d=>"• "+d.msg);
+if(errs.length>4)shown.push(`…и ещё ${errs.length-4}`);
+return shown.join("\n");
+}
+function pluginExportDiagHTML(list){
+if(!list||!list.length)return"";
+const seen=new Set(),rows=[];
+for(const d of list){const k=d.level+"|"+(d.plugin||"")+"|"+(d.block||"")+"|"+d.msg;if(seen.has(k))continue;seen.add(k);
+rows.push(`<div class="plgdiag ${d.level}"><span>${d.level==="error"?"✕":"⚠"}</span><div><b>${esc((d.plugin||"Плагин")+(d.block?" / "+d.block:""))}</b><div>${esc(d.msg)}</div></div></div>`)}
+return `<div class="plgdiags"><h4>Плагины при экспорте</h4>${rows.join("")}</div>`;
+}
+function pluginLogExportDiag(list){
+for(const d of list||[]){if(PLUGIN_DIAG.some(x=>x.level===d.level&&x.plugin===(d.plugin||"")&&x.msg===d.msg))continue;
+pluginDiag(d.level,d.plugin||"Экспорт плагина",d.msg,"экспорт")}
+}
 /* ══════════ XML ══════════ */
 function attrStr(n){const d=TAGS[n.tag];if(!d||d.plug)return"";const a=n.attrs,out=[];const isAuto=a.auto!==undefined;
 for(const f of d.attrs){let v=a[f.k];if(v===undefined||v==="")continue;
@@ -980,9 +1048,9 @@ if(n.tag==="reward"){const m=a.mode||"exp";if(m==="exp"&&f.k!=="exp")continue;if
 if(n.tag==="color"&&a.name&&(f.k==="r"||f.k==="g"||f.k==="b"||f.k==="a"))continue;
 out.push(`${f.k}="${escA(v)}"`)}
 return out.length?" "+out.join(" "):""}
-function nodeXML(n,dep){const d=TAGS[n.tag];if(!d||d.plug)return"";const pad="  ".repeat(dep),at=attrStr(n);
+function nodeXML(n,dep,diag){const d=TAGS[n.tag];if(!d){if(n.plugin)return pluginExpandNode(n,dep,diag);return""}if(d.plug)return pluginExpandNode(n,dep,diag);const pad="  ".repeat(dep),at=attrStr(n);
 const sep=dep===1&&n.tag==="step"?"\n\n":"\n";
-const kids=(n.children||[]).map(c=>nodeXML(c,dep+1)).filter(Boolean).join(sep);
+const kids=(n.children||[]).map(c=>nodeXML(c,dep+1,diag)).filter(Boolean).join(sep);
 const txt=n.text||"";const tf=["intro","desc","finish"].includes(n.tag);
 if(d.text){
 if(tf&&txt&&!kids)return`${pad}<${n.tag}${at}>${esc(txt)}</${n.tag}>`;
@@ -991,11 +1059,11 @@ if(!inner)return`${pad}<${n.tag}${at}></${n.tag}>`;
 return`${pad}<${n.tag}${at}>\n${inner.split("\n").map(l=>l?"  ".repeat(dep+1)+l:l).join("\n")}\n${pad}</${n.tag}>`}
 if(!n.children||!n.children.length)return`${pad}<${n.tag}${at}/>`;
 return`${pad}<${n.tag}${at}>\n${kids}\n${pad}</${n.tag}>`}
-function questXML(q){let L=['<?xml version="1.0" encoding="UTF-8"?>',`<quest npc="${escA(q.npc)}" title="${escA(q.title)}">`];
+function questXML(q,diag){const out=diag||_pluginExportDiag;if(!diag)out.length=0;let L=['<?xml version="1.0" encoding="UTF-8"?>',`<quest npc="${escA(q.npc)}" title="${escA(q.title)}">`];
 if(q.gate&&(q.gate.quest||q.gate.step))L.push(`  <complete${q.gate.quest?` quest="${escA(q.gate.quest)}"`:""}${q.gate.step?` step="${escA(q.gate.step)}"`:""}/>`);
 if(q.daily)L.push("  <daily/>");
 L.push("");
-L.push(q.steps.map(s=>nodeXML(s,1)).join("\n\n"));
+L.push(q.steps.map(s=>nodeXML(s,1,out)).join("\n\n"));
 L.push("</quest>");return L.join("\n")}
 function hlXML(src){let out="",i=0;
 while(i<src.length){
@@ -1186,10 +1254,10 @@ if(new Set(ids).size!==ids.length)add("error","Дубликаты id шагов"
 if(q.gate&&q.gate.quest&&!titles.has(q.gate.quest))add("warn",`Гейт ссылается на неизвестный квест «${q.gate.quest}» (регистр важен)`,q,null);
 let hasKill=false;walkBlk(q.steps,n=>{if(n.tag==="kill")hasKill=true});
 walkBlk(q.steps,n=>{const d=TAGS[n.tag];
-if(!d){add("error",`Неизвестный тег <${n.tag}> — нет в реестре`,q,n.id);return}
+if(!d){if(n.plugin)add("error",`Блок плагина «${n.plugin}» / «${n.pblock||"?"}» (${n.tag}): плагин не установлен — экспорт невозможен`,q,n.id);else add("error",`Неизвестный тег <${n.tag}> — нет в реестре`,q,n.id);return}
 if(d.plug){if(d.orphan)add("error",`Блок плагина «${d.plug.plugin}» (${d.ru}): плагин не установлен`,q,n.id);
-else add("warn",`Блок плагина «${d.plug.plugin}» (${d.ru}): экспорт блоков плагинов пока не разворачивает их в XML`,q,n.id);
-for(const a of d.attrs)if(a.req&&!String(n.attrs[a.k]??"").trim())add("error",`Блок плагина «${d.ru}»: не заполнен обязательный атрибут «${a.k}»`,q,n.id);return}
+else for(const x of pluginValidateNode(d,n))add(x.level,x.msg,q,n.id);
+for(const a of d.attrs)if(a.req&&!String(n.attrs[a.k]??"").trim())add("warn",`Блок плагина «${d.ru}»: не заполнен обязательный атрибут «${a.k}» — при экспорте будет подставлено пустое значение`,q,n.id);return}
 for(const a of d.attrs)if(a.req&&!String(n.attrs[a.k]??"").trim())add("error",`<${n.tag}>: не заполнен обязательный атрибут «${a.k}»`,q,n.id);
 for(const c of n.children){if(TPL_COND[n.tag]&&COND.includes(c.tag))continue;if(!d.allow.includes(c.tag))add("error",`<${c.tag}> не может быть внутри <${n.tag}> (см. allowed в реестре)`,q,c.id)}
 });
@@ -1496,7 +1564,7 @@ renderTree();renderCanvas();renderRight()}
 function openModal(html,wide){$("#modalRoot").innerHTML=`<div class="scrim" data-act="modal-close"></div><div class="dialog${wide?" wide":""}"><button class="dlg-x" data-act="modal-close">✕</button>${html}</div>`;$("#modalRoot").hidden=false;const i=$("#modalInput");if(i){i.focus();i.select()}}
 function closeModal(){$("#modalRoot").hidden=true;$("#modalRoot").innerHTML="";confirmFn=promptFn=null;renameQ=null}
 function openPrompt(title,val,ok,fn){promptFn=fn;openModal(`<h3>${esc(title)}</h3><input id="modalInput" value="${escA(val)}"><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="prompt-ok">${esc(ok)}</button></div>`)}
-function openConfirm(title,text,ok,fn){confirmFn=fn;openModal(`<h3>${esc(title)}</h3><p style="color:var(--dim);font-size:13px">${esc(text)}</p><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn danger" data-act="confirm-ok">${esc(ok)}</button></div>`)}
+function openConfirm(title,text,ok,fn){confirmFn=fn;openModal(`<h3>${esc(title)}</h3><p style="color:var(--dim);font-size:13px">${esc(text).replace(/\n/g,"<br>")}</p><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn danger" data-act="confirm-ok">${esc(ok)}</button></div>`)}
 function openQuestRename(id){const f=findTree(id);if(!f||f.node.type!=="quest")return;renameQ=f.node;
 openModal(`<h3>✎ Переименовать квест</h3>
 <div class="field"><label>Название (title) <span class="req">*</span></label><input id="ri-title" value="${escA(renameQ.title)}"></div>
@@ -1591,7 +1659,7 @@ function openMoveTree(id){const f=findTree(id);if(!f)return;const n=f.node;const
 (function walk(arr,dep){for(const x of arr)if(x.type==="folder"){if(x.id!==n.id&&!(n.type==="folder"&&findIn([n],x.id)))opts.push({id:x.id,label:x.name,depth:dep});walk(x.children,dep+1)}})(proj().tree,1);
 openModal(`<h3>⤴ Переместить «${esc(n.name||n.title)}»</h3><div class="movelist">${opts.map(o=>`<button data-act="move-pick" data-node="${n.id}" data-target="${o.id}" style="padding-left:${11+o.depth*16}px">📁 ${esc(o.label)}</button>`).join("")}</div>`)}
 /* ЭКСПОРТ */
-function exportFiles(){const files=[];(function walk(arr,path){for(const n of arr){if(n.type==="folder"){const p=path+n.name+"/";files.push({path:p,data:""});walk(n.children,p)}else files.push({path:path+n.file,data:questXML(n)})}})(proj().tree,"");return files}
+function exportFiles(){const files=[];const diag=_pluginExportDiag;diag.length=0;(function walk(arr,path){for(const n of arr){if(n.type==="folder"){const p=path+n.name+"/";files.push({path:p,data:""});walk(n.children,p)}else files.push({path:path+n.file,data:questXML(n,diag)})}})(proj().tree,"");return files}
 function exportDstPath(){return ui.exportDst==="android"?"Android/data/com.mindblocks.blocks/files/Quests":"Документы/Cube Story/Quests"}
 function openExport(){const files=exportFiles();const xmls=files.filter(f=>!f.path.endsWith("/"));
 const dstBtns=`${["pc","android"].map(x=>`<button data-act="export-dst" data-dst="${x}" class="${ui.exportDst===x?"on":""}">${x==="pc"?"ПК":"Android"}</button>`).join("")}`;
@@ -1600,6 +1668,7 @@ openModal(`<h3>⇩ Экспорт проекта «${esc(proj().name)}»</h3>
 <p style="font-size:12.5px;color:var(--dim)">ZIP повторяет дерево папок 1:1. Распакуй содержимое в <span class="mono">${exportDstPath()}</span> и перезайди в мир.</p>
 <pre class="xml exptree">${esc(proj().name+"/\n"+files.map(f=>"  "+f.path).join("\n"))}</pre>
 <p style="font-size:12px;color:var(--dim)">${xmls.length} XML · ${files.length-xmls.length} папок</p>
+${pluginExportDiagHTML(_pluginExportDiag)}
 <div class="dfoot"><button class="btn" data-act="export-xml" ${activeQuest()?"":"disabled"}>⇩ XML текущего квеста</button><button class="btn primary" data-act="export-zip">⇩ Скачать ZIP проекта</button></div>`,true)}
 /* СОБЫТИЯ */
 document.addEventListener("click",e=>{
@@ -1666,8 +1735,15 @@ case"copy-xml":{const q=activeQuest();if(!q)break;const x=questXML(q);
 (navigator.clipboard?navigator.clipboard.writeText(x):Promise.reject()).then(()=>toast("XML скопирован")).catch(()=>{const t=document.createElement("textarea");t.value=x;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();toast("XML скопирован")});break}
 case"export":openExport();break;
 case"export-zip":{const files=exportFiles();if(!files.length){toast("Проект пуст — нечего экспортировать");break}
-download(safeName(proj().name)+".zip",zipStore(files));toast("ZIP скачан — распакуй в "+exportDstPath());break}
-case"export-xml":{const q=activeQuest();if(!q)break;download(q.file,new Blob([questXML(q)],{type:"application/xml"}));toast(q.file+" скачан");break}
+const errTxt=pluginExportErrorText(_pluginExportDiag);
+const go=()=>{download(safeName(proj().name)+".zip",zipStore(files));toast("ZIP скачан — распакуй в "+exportDstPath())};
+if(errTxt){openConfirm("Ошибка экспорта плагинов",errTxt+"\n\nЭкспорт будет содержать пометки об ошибках в местах блоков.","Скачать с пометками",go);break}
+go();break}
+case"export-xml":{const q=activeQuest();if(!q)break;const diag=[];const x=questXML(q,diag);
+const errTxt=pluginExportErrorText(diag);
+const go=()=>{download(q.file,new Blob([x],{type:"application/xml"}));toast(q.file+" скачан")};
+if(errTxt){openConfirm("Ошибка экспорта плагинов",errTxt+"\n\nXML будет содержать пометки об ошибках в местах блоков.","Скачать с пометками",go);break}
+go();break}
 case"prob-goto":{S.qid=d.q;d.uid?setSel(d.uid):(sel={type:"quest"},selIds.clear());ui.rtab="ins";save();renderAll();
 requestAnimationFrame(()=>{const t=d.uid?document.querySelector(`#canvas [data-uid="${d.uid}"]`):document.querySelector(".hat");t?.scrollIntoView({block:"center",behavior:"smooth"})});break}
 case"proj-open":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;S.pid=p.id;const qs=allQuests(p.tree);S.qid=qs[0]?.q.id||null;clearSel();undoStack=[];redoStack=[];view="editor";save();renderAll();break}

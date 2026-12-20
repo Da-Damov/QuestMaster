@@ -92,6 +92,26 @@ sed -n '658,717p' reference/questforge-desktop.html
 - В mobile `copy-xml`/`export-xml` вызываются из панели XML/шторки; в desktop
   также из вкладки XML и инспектора.
 
+## Плагины при экспорте (этап 3)
+
+- `nodeXML(n,dep,diag)` при `TAGS[n.tag].plug` (или наличии `n.plugin` при
+  отсутствующем теге) вызывает `pluginExpandNode(n,dep,diag)`.
+- `pluginExpandNode` берёт блок из `findPluginBlock(plugin,pblock)`, форматирует
+  многострочный `expand` через `pluginIndentFragment`, заменяет `{ключ}` на
+  значение из `n.attrs` (или `default`, иначе `""`) через `pluginEscXml`
+  (`& < > " '`). Неизвестные плейсхолдеры → warning, пустая строка.
+- Не заполнен `required`-атрибут → warning в `validate` и перед фрагментом
+  комментарий `<!-- QF: ... -->`, значение `""`. Нет плагина/блока/`expand` →
+  error в диагностике и комментарий `<!-- QF: ОШИБКА: ... -->` на месте блока.
+- Диагностика: `_pluginExportDiag`; `questXML(q,diag)` пишет в переданный
+  массив (без аргумента — сбрасывает глобальный), `exportFiles()` собирает по
+  всем квестам, `openExport` показывает `pluginExportDiagHTML`.
+- `export-zip`/`export-xml` при `pluginExportErrorText` показывают
+  `openConfirm("Ошибка экспорта плагинов", ...)` с кнопкой «Скачать с
+  пометками»; `syncProjectFolder` логирует диагностику в `PLUGIN_DIAG`.
+- `validatePluginManifest` предупреждает о плейсхолдерах, не совпадающих с
+  атрибутами блока.
+
 ## Локальный смоук-чек
 
 1. Открыть `dist/index.html`, создать/открыть квест с шагами.
