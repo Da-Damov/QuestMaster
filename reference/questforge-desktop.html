@@ -953,6 +953,7 @@ function normalizeSettings(){
   if(typeof S.dragHoldMs!=="number"||S.dragHoldMs<150||S.dragHoldMs>2000) S.dragHoldMs=320;
   if(typeof S.openQuestOnCreate!=="boolean") S.openQuestOnCreate=true;
   if(typeof S.showMoveButtons!=="boolean") S.showMoveButtons=false;
+  if(typeof S.showBlockMoveButton!=="boolean") S.showBlockMoveButton=false;
 }
 async function restoreCustomFonts(){
   const list=loadCustomFonts();
@@ -965,6 +966,7 @@ function openSettings(){
   const isLight=S.theme==='light';
   const openCreate=!!S.openQuestOnCreate;
   const showMove=!!S.showMoveButtons;
+  const showBlockMove=!!S.showBlockMoveButton;
   openModal(`<h3>Настройки</h3>
   <div class="frow" style="margin-top:10px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Глобальные настройки</b></div>
   <div class="frow"><label>Шрифт</label>
@@ -989,6 +991,8 @@ function openSettings(){
   <div class="frow" style="margin-top:12px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Проекты</b></div>
   <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-open-create" ${openCreate?"checked":""} style="width:auto"> Открывать квест сразу после создания</label></div>
   <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-show-move" ${showMove?"checked":""} style="width:auto"> Показывать кнопку «Переместить» у папок/квестов</label></div>
+  <div class="frow" style="margin-top:12px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Холст</b></div>
+  <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-show-block-move" ${showBlockMove?"checked":""} style="width:auto"> Показывать кнопку «Переместить» у блоков</label></div>
   <div class="modalActions" style="margin-top:22px"><button class="btn primary" data-act="modal-close">Готово</button></div>`, 520);
   S.settingsSeen=true; try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 }
@@ -1989,6 +1993,7 @@ document.addEventListener("input",e=>{
  if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-move"){S.showMoveButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-block-move"){S.showBlockMoveButton=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
 });
 document.addEventListener("change",e=>{
 const _t=e.target;

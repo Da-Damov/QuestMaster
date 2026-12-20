@@ -1214,6 +1214,7 @@ function normalizeSettings(){
   if(typeof S.dragHoldMs!=="number"||S.dragHoldMs<150||S.dragHoldMs>2000) S.dragHoldMs=320;
   if(typeof S.openQuestOnCreate!=="boolean") S.openQuestOnCreate=true;
   if(typeof S.showMoveButtons!=="boolean") S.showMoveButtons=false;
+  if(typeof S.showBlockMoveButton!=="boolean") S.showBlockMoveButton=false;
 }
 async function restoreCustomFonts(){
   const list=loadCustomFonts();
@@ -1226,6 +1227,7 @@ function openSettings(){
   const isLight=S.theme==='light';
   const openCreate=!!S.openQuestOnCreate;
   const showMove=!!S.showMoveButtons;
+  const showBlockMove=!!S.showBlockMoveButton;
   openModal(`<h3>Настройки</h3>
   <div class="frow" style="margin-top:10px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Глобальные настройки</b></div>
   <div class="frow"><label>Шрифт</label>
@@ -1250,6 +1252,8 @@ function openSettings(){
   <div class="frow" style="margin-top:12px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Проекты</b></div>
   <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-open-create" ${openCreate?"checked":""} style="width:auto"> Открывать квест сразу после создания</label></div>
   <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-show-move" ${showMove?"checked":""} style="width:auto"> Показывать кнопку «Переместить» у папок/квестов</label></div>
+  <div class="frow" style="margin-top:12px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Холст</b></div>
+  <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-show-block-move" ${showBlockMove?"checked":""} style="width:auto"> Показывать кнопку «Переместить» у блоков</label></div>
   <div class="modalActions" style="margin-top:22px"><button class="btn primary" data-act="modal-close">Готово</button></div>`, 520);
   S.settingsSeen=true; try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 }
@@ -1816,7 +1820,7 @@ function renderSelbar(){const bar=$("#selbar");
   <button class="btn" data-act="sheet-open"> Свойства</button>
   <button class="btn" data-act="b-up" data-id="${n.id}">↑</button>
   <button class="btn" data-act="b-down" data-id="${n.id}">↓</button>
-  <button class="btn" data-act="blk-move" data-id="${n.id}"></button>
+  ${S.showBlockMoveButton?`<button class="btn" data-act="blk-move" data-id="${n.id}"></button>`:""}
   <button class="btn" data-act="b-dup" data-id="${n.id}" ${sys?"disabled":""}></button>
   <button class="btn danger" data-act="b-del" data-id="${n.id}"></button>`}
 /* TREE */
@@ -1938,7 +1942,7 @@ function inspectorHTML(){const q=activeQuest();
   <div class="insp-desc">${esc(d.desc)}</div>${fields}${textEd}
   ${pd?`<div class="fhint">Блок плагина «${esc(pd.plugin)}» v${esc(pd.version||"?")} · ${esc(pd.block)}. Размещается как &lt;${esc(d.base)}&gt;, при экспорте разворачивается в игровой код.${pd.expand?`<details class="plgcode"><summary>Фрагмент разворачивания</summary><pre class="xml">${esc(pd.expand)}</pre></details>`:""}</div>`:""}
   ${n.tag==="step"&&!sys?`<div class="fhint">id: snake_case, суффикс _step. Ссылки to/auto обновятся автоматически.</div>`:""}
-  <div class="ins-actions"><button class="btn" data-act="b-up" data-id="${n.id}">↑ Выше</button><button class="btn" data-act="b-down" data-id="${n.id}">↓ Ниже</button><button class="btn" data-act="blk-move" data-id="${n.id}"> Переместить</button><button class="btn" data-act="b-dup" data-id="${n.id}" ${sys?"disabled":""}> Дубликат</button><button class="btn danger" data-act="b-del" data-id="${n.id}"> Удалить</button></div></div>`}
+  <div class="ins-actions"><button class="btn" data-act="b-up" data-id="${n.id}">↑ Выше</button><button class="btn" data-act="b-down" data-id="${n.id}">↓ Ниже</button>${S.showBlockMoveButton?`<button class="btn" data-act="blk-move" data-id="${n.id}"> Переместить</button>`:""}<button class="btn" data-act="b-dup" data-id="${n.id}" ${sys?"disabled":""}> Дубликат</button><button class="btn danger" data-act="b-del" data-id="${n.id}"> Удалить</button></div></div>`}
 function problemsHTML(){const P=validate();
  return P.length?P.map(p=>`<div class="prob ${p.sev}" data-act="prob-goto" data-q="${p.q}" data-uid="${p.uid||""}"><span class="pd"></span><span class="pm">${esc(p.msg)}<small>${esc(p.file)}</small></span></div>`).join(""):`<div class="allok"> Ошибок нет — квесты готовы к экспорту</div>`}
 function xmlTabHTML(){const q=activeQuest();
@@ -2266,6 +2270,7 @@ document.addEventListener("input",e=>{
  if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-move"){S.showMoveButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-block-move"){S.showBlockMoveButton=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
 });
 document.addEventListener("change",e=>{
 const _t=e.target;
