@@ -29,6 +29,12 @@
   для Android с `QF_TARGET=android`;
   Android: при отсутствии секретов `ANDROID_KEYSTORE_BASE64` генерируется
   debug keystore через `keytool`; проверка build-tools.
+- Плагины, этап 1: `parsePluginManifest`/`validatePluginManifest`,
+  `loadPluginsFromEntries`, `loadPluginRegistry`/`savePluginStorage`,
+  `openPlugins`, `importPluginsFromFolder` в обоих `reference/*.html`;
+  `web/bridge.js` — `pickPluginsFolder`/`readPluginsDir`.
+  Проекты хранят `p.plugins` (`{name,version}`), установленные плагины —
+  в `localStorage["questforge_plugins_v1"]`.
 
 ## Дальше
 

@@ -102,6 +102,49 @@
       return { name, entries, dir: root };
     };
 
+    const readPluginTree = async root => {
+      if (!root || !T?.fs?.readDir || !T?.fs?.readTextFile) return [];
+      const sep = dirSep(root);
+      const entries = [];
+      const walk = async (abs, segs) => {
+        const items = await T.fs.readDir(abs);
+        for (const it of items || []) {
+          const nm = it.name || String(it.path || '').split(/[\\/]/).filter(Boolean).pop();
+          if (!nm || nm.startsWith('.')) continue;
+          const isDir = it.isDirectory === true || (it.isDirectory === undefined && Array.isArray(it.children));
+          const child = abs.replace(/[\\/]+$/, '') + sep + nm;
+          if (isDir) await walk(child, [...segs, nm]);
+          else if (/\.(json|xml)$/i.test(nm)) {
+            try { entries.push({ segments: [...segs, nm], text: await T.fs.readTextFile(child) }); } catch (e) {}
+          }
+        }
+      };
+      await walk(root, []);
+      return entries;
+    };
+
+    const pickPluginsFolder = async () => {
+      if (!T?.dialog?.open || !T?.fs?.readDir || !T?.fs?.readTextFile) return null;
+      const selected = await T.dialog.open({
+        directory: true, multiple: false, recursive: true,
+        title: 'Импорт плагинов: выбери папку с плагинами'
+      });
+      if (selected === null || selected === undefined || selected === '') return null;
+      const root = typeof selected === 'string' ? selected : (selected.path || selected.file || '');
+      if (!root) return null;
+      const clean = root.replace(/[\\/]+$/, '');
+      const name = clean.split(/[\\/]/).filter(Boolean).pop() || 'Плагины';
+      return { name, dir: root, entries: await readPluginTree(root) };
+    };
+
+    const readPluginsDir = async dir => {
+      const root = String(dir || '');
+      if (!root || !T?.fs?.readDir || !T?.fs?.readTextFile) return null;
+      const clean = root.replace(/[\\/]+$/, '');
+      const name = clean.split(/[\\/]/).filter(Boolean).pop() || 'Плагины';
+      return { name, dir: root, entries: await readPluginTree(root) };
+    };
+
     const saveProjectFolder = async (dir, files, dirs, stale) => {
       if (!dir || !T?.fs?.writeFile || !T?.fs?.mkdir) throw new Error('fs unavailable');
       for (const d of dirs || []) await T.fs.mkdir(absPath(dir, d), { recursive: true });
@@ -113,7 +156,7 @@
       return true;
     };
 
-    window.QF = Object.assign(window.QF || {}, { pickImportFolder, saveProjectFolder });
+    window.QF = Object.assign(window.QF || {}, { pickImportFolder, saveProjectFolder, pickPluginsFolder, readPluginsDir });
   }
 
   /* 5. Внешние ссылки не должны уводить из приложения. */
