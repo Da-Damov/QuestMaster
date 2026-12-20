@@ -3,7 +3,7 @@
 Актуально на момент коммита `0e4e5e0`. Источники: `data/registry.xml`,
 `reference/questforge-desktop.html` (экспорт/импорт/валидатор),
 `reference/questforge-mobile.html` (те же правила) и `scripts/prepare-web.sh`.
-Отдельного `docs/guide-quest-xml.md` в репозитории **не обнаружено**.
+Краткий фактологичный гайд: `docs/guide-quest-xml.md`.
 
 ## 1. Что редактирует QuestForge
 

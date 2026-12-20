@@ -19,7 +19,7 @@
 | Mobile: selbar, шторка, тап, тач-драг, color-scheme | `cards/mobile-ui.md` | `grep -n 'selbar\|#sheet\|ui.sheet\|renderSelbar\|touchstart\|color-scheme' reference/questforge-mobile.html` |
 | UI-ядро: делегация `data-act`, модалки, тосты, CSS/clip-path | `cards/ui-core.md` | `grep -n 'document.addEventListener("click"\|openModal\|function toast\|clip-path\|\.btn{' reference/*.html` |
 | Проекты, модель узлов, undo/redo, сохранение, дерево проекта | `cards/project-storage.md` | `grep -n 'const LS=\|function seed\|function commit\|function undo\|function save\|function syncProjectFolder' reference/*.html` |
-| Формат XML-квестов игры: теги, атрибуты, шаблоны, авто-опции | `DOMAIN.md` | `grep -n '<tag name=\|<attr key=' data/registry.xml` |
+| Формат XML-квестов игры: теги, атрибуты, шаблоны, авто-опции | `DOMAIN.md`, `../guide-quest-xml.md` | `grep -n '<tag name=\|<attr key=' data/registry.xml` |
 | Протокол сессии, багфикс, фичи, смоук, resume | `PROTOCOL.md` | `sed -n '1,120p' docs/agent/PROTOCOL.md` |
 | Состояние передачи между сессиями | `HANDOFF.md` | `cat docs/agent/HANDOFF.md` |
 | Плейбуки (скиллы OpenCode V2) | `.opencode/skills/*/SKILL.md` | `ls .opencode/skills` |
