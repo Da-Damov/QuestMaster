@@ -111,6 +111,8 @@ sed -n '658,717p' reference/questforge-desktop.html
   пометками»; `syncProjectFolder` логирует диагностику в `PLUGIN_DIAG`.
 - `validatePluginManifest` предупреждает о плейсхолдерах, не совпадающих с
   атрибутами блока.
+- `validate` проверяет `allowed` контейнера по `pluginBaseTag(c.tag)` для
+  блоков плагинов (как при вставке/дропе), не показывая ложную ошибку.
 
 ## Локальный смоук-чек
 
