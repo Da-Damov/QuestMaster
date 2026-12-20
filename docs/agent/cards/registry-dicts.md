@@ -45,7 +45,10 @@ sed -n '1,261p' data/registry.xml
 - Если `TAGS` пуст — показывается оверлей «Реестр тегов не загружен…» и
   бросается `Error("QF: empty registry")`.
 - `buildPalette` строит палитру из `TAGS`; в mobile нет старых массивов
-  `PALETTE` с данными — только результат `buildPalette()`.
+  `PALETTE` с данными — только результат `buildPalette()`. `PALETTE` — `let`:
+  плагины пересобирают её через `rebuildPalette()` (`syncPluginTags()`).
+- Блоки плагинов добавляются в `TAGS` как `@<плагин>/<блок>` с полем `plug`
+  и `base`; удалённый плагин помечает их `orphan`. См. [plugins.md](plugins.md).
 - Спец-пресеты палитры: «Свой шаг» (`new_step`, desc + option `to:#close`);
   системные `#start`, `#end`, `#end_dark_side`; шаблоны `new_<tag>` с
   `intro/desc/finish`, `__cond`, `__rewards` (`reward exp 50`), кнопкой `#end`;

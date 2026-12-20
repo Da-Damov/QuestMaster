@@ -15,8 +15,8 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'window.QF\|__TAURI__\|pickImportFolder\|saveProjectFolder\|nativeSave' web/bridge.js reference/*.html
-sed -n '1,124p' web/bridge.js
+grep -n 'window.QF\|__TAURI__\|pickImportFolder\|saveProjectFolder\|pickPluginsFolder\|readPluginsDir\|nativeSave' web/bridge.js reference/*.html
+sed -n '1,170p' web/bridge.js
 sed -n '615,637p' reference/questforge-desktop.html
 sed -n '824,857p' reference/questforge-desktop.html
 ```
@@ -42,11 +42,13 @@ sed -n '824,857p' reference/questforge-desktop.html
 ## Инварианты
 
 - Мост активен только при `window.__TAURI__`; в браузере `window.QF` не создаётся.
-- `window.QF = {pickImportFolder, saveProjectFolder}` создаётся только в Tauri
-  (`web/bridge.js:116`).
+- `window.QF` создаётся только в Tauri (`web/bridge.js:116`) и экспортирует
+  `{pickImportFolder, saveProjectFolder, pickPluginsFolder, readPluginsDir}`.
 - `pickImportFolder` открывает папку рекурсивно, собирает только `.xml`,
   возвращает `{name, entries, dir}`; `saveProjectFolder` пишет XML и
   папки, создаёт отсутствующие директории, удаляет устаревшие файлы.
+- `pickPluginsFolder` / `readPluginsDir` читают папку плагинов (рекурсивно,
+  `.json/.xml`) и возвращают записи `{segments,text}` для импорта плагинов.
 - Импорт сначала пробует `window.QF.pickImportFolder()`, затем прямой
   `window.__TAURI__.dialog.open` + `fs.readDir/readTextFile`, затем
   браузерный `openImportInput` (`<input webkitdirectory>`).
@@ -77,6 +79,7 @@ sed -n '824,857p' reference/questforge-desktop.html
 - Проекты, save, undo: [project-storage.md](project-storage.md).
 - Импорт XML: [xml-import.md](xml-import.md).
 - Скачивание файлов вне Tauri: [xml-export.md](xml-export.md).
+- Плагины (импорт папки): [plugins.md](plugins.md).
 
 ## Типовая задача → куда править
 

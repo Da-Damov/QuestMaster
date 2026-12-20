@@ -72,6 +72,7 @@ sed -n '658,717p' reference/questforge-desktop.html
 - Разбор XML: [xml-import.md](xml-import.md).
 - Семантика тегов и правил: [DOMAIN.md](../DOMAIN.md).
 - Скачивание в Tauri/браузере: [tauri-bridge.md](tauri-bridge.md).
+- Плагины (expand/диагностика): [plugins.md](plugins.md).
 
 ## Типовая задача → куда править
 

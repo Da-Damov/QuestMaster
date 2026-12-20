@@ -103,6 +103,7 @@ sed -n '1171,1204p' reference/questforge-desktop.html
 | Новая кнопка/пункт меню | `data-act` в разметке/шаблоне + `case` в click-обработчике обоих HTML |
 | Новая тема/цвет | CSS-переменные `:root`/`[data-theme="light"]`, правило `theme` |
 | Модальное окно/подтверждение | `openModal`/`openPrompt`/`openConfirm` + соответствующие `data-act` |
+| Плагины (UI) | `data-act="plugins"/plugin-*` + `openPlugins()`/`pluginsHTML()` (см. [plugins.md](plugins.md)) |
 | Тосты/действие в тосте | `toast`, `toast-act` |
 | Шорткаты desktop | `keydown`-обработчик desktop |
 | Внешний вид нативных select | `color-scheme`, правила `select option` (не ломать тему) |

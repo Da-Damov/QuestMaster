@@ -42,6 +42,7 @@ sed -n '1370,1390p' reference/questforge-desktop.html
   `SPRITES[atlas||"GUI"]`), `step` (системные + id шагов квеста), `number`
   (`step="1"`), `decimal` (`inputmode="decimal"`), остальные — `input` с
   `list`/placeholder. Поля помечены `data-fkey` (имя атрибута) и `data-fuid`.
+  Для полей плагинов `select` строится из `options` манифеста (ввод ограничен).
 - Инспектор показывает: нет квеста → заглушку; несколько выбранных (desktop)
   → групповые действия `sel-dup`/`sel-del`/`sel-clear`; выбран квест → поля
   `data-qkey="title|file|npc|daily|gate.quest|gate.step"`; иначе — поля
@@ -83,6 +84,7 @@ sed -n '1370,1390p' reference/questforge-desktop.html
 - Валидатор и импорт: [xml-import.md](xml-import.md).
 - Экспорт: [xml-export.md](xml-export.md).
 - Mobile-панель: [mobile-ui.md](mobile-ui.md).
+- Плагины (поля/валидация): [plugins.md](plugins.md).
 
 ## Типовая задача → куда править
 

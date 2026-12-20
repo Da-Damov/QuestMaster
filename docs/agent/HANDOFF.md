@@ -1,34 +1,25 @@
 # HANDOFF
 
-Обновлён: фаза 3. Ветка `slop`, базовый коммит кода `674f028`.
+Обновлён: 2026-12-20. Ветка `slop`, базовый коммит кода `665e47d`.
 
 ## Сделано
 
 - Фаза 0: `docs/agent/RECON.md` — инвентаризация, маркеры сборки, карта
   подсистем, таблица `data-act`↔`case`, `window.QF`/`__TAURI__`, отличия
   desktop/mobile, вопросы.
-- Фаза 1, группа 1: `docs/agent/INDEX.md` (51 строка), `docs/agent/DOMAIN.md`
-  (161 строка), карточки `build-pipeline`, `registry-dicts`, `xml-export`,
-  `xml-import` (все ≤150 строк).
-- Фаза 1, группа 2: карточки `step-tree`, `block-editor`, `text-editor`, `ui-core`
-  (все ≤150 строк).
-- Фаза 1, группа 3: карточки `tauri-bridge`, `mobile-ui`, `project-storage`
-  (все ≤150 строк).
-- Фаза 2 подготовка: `docs/agent/PROTOCOL.md`; скиллы `.opencode/skills/*/SKILL.md`
+- Фаза 1: навигационные доки `docs/agent/INDEX.md`, `DOMAIN.md`, карточки
+  `build-pipeline`, `registry-dicts`, `xml-export`, `xml-import`,
+  `step-tree`, `block-editor`, `text-editor`, `ui-core`,
+  `tauri-bridge`, `mobile-ui`, `project-storage` (все ≤150 строк).
+- Фаза 2: `docs/agent/PROTOCOL.md`; скиллы `.opencode/skills/*/SKILL.md`
   (bugfix, feature, map-refresh, smoke, resume); `scripts/agent-check-anchors.sh`;
   раздел «НАВИГАЦИЯ» в `AGENTS.md`.
-- Фаза 3: `bash scripts/agent-check-anchors.sh` — OK; лимиты выполнены
-  (INDEX 51/100, DOMAIN 161/200, карточки ≤150, AGENTS 65/250);
-  `git diff --check` — OK; `git diff -- reference/` содержит только
-  предсуществующие правки (2 строки по файлу).
-- Reference/scripts/data/web не изменялись; `dist/` не коммитился.
-- CI (`.github/workflows/build-all-in-one.yml`): шаги npm/pnpm/yarn/bun
-  удалены (в проекте нет `package.json` — только глобальный Tauri CLI);
-  Linux: добавлены `libgtk-3-dev`, `patchelf`, `libfuse2` (AppImage);
-  добавлен шаг «Подготовка веб-ассетов» (`bash scripts/prepare-web.sh`),
-  для Android с `QF_TARGET=android`;
-  Android: при отсутствии секретов `ANDROID_KEYSTORE_BASE64` генерируется
-  debug keystore через `keytool`; проверка build-tools.
+- Фаза 3: проверка якорей/лимитов, `git diff --check` — OK.
+  Reference/scripts/data/web не менялись; `dist/` не коммитился.
+- CI (`.github/workflows/build-all-in-one.yml`): убраны npm/pnpm/yarn/bun
+  (нет `package.json`), Linux deps для Tauri/AppImage, подготовка веб-ассетов
+  (`scripts/prepare-web.sh`, для Android с `QF_TARGET=android`), debug keystore
+  для Android при отсутствии секретов.
 - Плагины, этап 1: `parsePluginManifest`/`validatePluginManifest`,
   `loadPluginsFromEntries`, `loadPluginRegistry`/`savePluginStorage`,
   `openPlugins`, `importPluginsFromFolder` в обоих `reference/*.html`;
@@ -38,50 +29,35 @@
 - Плагины, этап 2: блоки плагинов регистрируются в `TAGS` под тегом
   `@<плагин>/<блок>` (`syncPluginTags`, `rebuildPluginIndex` → `syncPluginTags`;
   `plug:{plugin,block,version,expand}`, `base`, `orphan`). `PALETTE` стала
-  `let` и пересобирается (`rebuildPalette`); `paletteCats` даёт категории
-  с блоками; карточка помечена `.pcard.plug`/`🧩 плагин`.
+  `let` и пересобирается (`rebuildPalette`); карточка помечена `.pcard.plug`.
   Размещение — по `base` из `PLUGIN_CAT_BASE` (`resolveTarget`,
-  `pluginBaseTag`, drop/touch-проверки). `makePresetNode` создаёт узел
-  `{tag, plugin, pblock, pver, attrs:<дефолты>}`; `insertPal`/drop пишут
-  использование в `setProjectPlugin`. Инспектор показывает описание, поля и
-  `<details>` с фрагментом разворачивания; `attrStr`/`nodeXML` пропускают
-  блоки плагинов (экспорт — этап 3), `validate` даёт warn/error, реестр
-  (`openRegistry`) скрывает плагинные теги. Удаление плагина помечает его
-  теги `orphan` (узлы продолжают рисоваться, палитра обновляется).
+  `pluginBaseTag`, drop/touch-проверки). `makePresetNode`/`insertPal`/drop
+  пишут использование в `setProjectPlugin`. Инспектор показывает описание,
+  поля и `<details>` разворачивания; `attrStr`/`nodeXML` пропускают блоки
+  плагинов; `validate` даёт warn/error; удаление плагина помечает теги `orphan`.
 
 - Плагины, этап 3: разворачивание блоков при экспорте —
   `pluginExpandNode` (подстановка `{ключ}` через `pluginEscXml`, отступы
-  `pluginIndentFragment`, маркеры `<!-- QF: ... -->` при незаполненных
-  обязательных атрибутах и ошибках), `pluginResolveBlock`,
-  `pluginValidateNode`, `pluginExportDiagHTML`/`pluginExportErrorText`/
-  `pluginLogExportDiag`, `_pluginExportDiag`. `nodeXML(n,dep,diag)` и
-  `questXML(q,diag)` принимают массив диагностики; `exportFiles` собирает
-  его по всем квестам; `openExport` показывает панель «Плагины при экспорте»;
-  `export-zip`/`export-xml` при ошибках (`expand` нет и т.п.) вызывают
-  `openConfirm` «Ошибка экспорта плагинов»; `syncProjectFolder` пишет
-  диагностику в `PLUGIN_DIAG`. Валидатор: error на незаполненный обязательный
-  атрибут (этап 4), error на отсутствие `expand`/плагина, warn на неизвестные
-  плейсхолдеры; `validatePluginManifest` предупреждает о неизвестных
-  плейсхолдерах. Проверка `allowed` в `validate` учитывает базовый тег
-  плагинного блока (`pluginBaseTag`), поэтому вставка в контейнеры не даёт
-  ложную ошибку.
-- Плагины, этап 4: валидатор для блоков плагинов —
-  `pluginValidateNode` проверяет обязательные атрибуты манифеста (error),
-  значения числовых/дробных полей и значения select по `options` манифеста
-  (warn), а также значения ссылок на сущности (mob/npc/item/recipe/color/
-  ui/step/quest/sprite) по спискам программ (`pluginEntityRefBad`,
-  только когда списки загружены). В `pluginExpandNode` для подстанованных
-  плейсхолдеров проверяется значение сущности (`pluginHasQuests`,
+  `pluginIndentFragment`, маркеры `<!-- QF: ... -->`), `pluginResolveBlock`,
+  `pluginValidateNode`, диагностика `_pluginExportDiag`.
+  `nodeXML(n,dep,diag)`/`questXML(q,diag)` принимают диагностику; `exportFiles`
+  собирает по всем квестам; `openExport` показывает панель «Плагины при экспорте»;
+  `export-zip`/`export-xml` при ошибках вызывают confirm «Ошибка экспорта плагинов»;
+  `syncProjectFolder` пишет диагностику в `PLUGIN_DIAG`. `allowed` в `validate`
+  учитывает `pluginBaseTag`.
+- Плагины, этап 4: `pluginValidateNode` проверяет обязательные атрибуты (error),
+  числа/select/ссылки на сущности (warn, по спискам при наличии).
+  Подстановка в `expand` тоже проверяет ссылки (`pluginHasQuests`,
   `pluginKnownStepIds`, `pluginKnownQuestTitles`, `pluginKnownSpriteNames`).
-  Все сообщения для блоков плагинов содержат имя плагина и имя блока.
-  Ввод для атрибутов select ограничен вариантами манифеста (select в
-  инспекторе). Оба `reference/*.html`.
+  Сообщения содержат имя плагина и блока; select в инспекторе ограничен options.
+- Документация: добавлена карточка `docs/agent/cards/plugins.md`, обновлены
+  `INDEX.md`/`HANDOFF.md` (актуализация под плагины).
 
 ## Дальше
 
-- Навигационная документация построена.
-- Типовые следующие задачи: багфикс/фича по карточкам, обновление карты
-  при изменении кода, ручной смоук.
+- Типовые задачи: багфикс/фича по карточкам, обновление карты при изменении
+  кода, ручной смоук. Для плагинов — см. `docs/agent/cards/plugins.md`.
+- При изменении якорей/подсистем обновлять карточку + `INDEX.md`/`HANDOFF.md`.
 
 ## Ключевые якоря
 
@@ -90,6 +66,10 @@
 - Скрипт desktop: 373–1608; mobile: 377–1814.
 - Реестр: `const TAGS={}` desktop:379 / mobile:642; парсер
   `querySelectorAll("attr,attribute")` desktop:384 / mobile:645.
+- Плагины: `parsePluginManifest` desktop:659, `syncPluginTags` 687,
+  `loadPluginRegistry` 703, `openPlugins` 760, `pluginExpandNode` 994,
+  `pluginValidateNode` 1034; мост `pickPluginsFolder/readPluginsDir`
+  `web/bridge.js:126/140`.
 - Экспорт: `pluginExpandNode`/`nodeXML`/`questXML` desktop:994/1051/1062;
   mobile:1252/1309/1320.
 - Импорт: `parseQuestXML` desktop:738 / mobile:996.

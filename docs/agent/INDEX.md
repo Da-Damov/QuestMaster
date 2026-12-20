@@ -9,6 +9,7 @@
 |---|---|---|
 | Сборка `dist/`, зоны QF, маппинг словарей, `</body>` | `cards/build-pipeline.md` | `grep -n 'QF-REGISTRY-BEGIN\|QF-REGISTRY-END\|QF-DATA-BEGIN\|QF-DATA-END\|</body>' reference/*.html scripts/prepare-web.sh` |
 | Реестр тегов, `<attr>`/`<attribute>`, справочники, палитра | `cards/registry-dicts.md` | `grep -n 'REGISTRY_XML\|querySelectorAll("attr,attribute")\|const TAGS\|buildPalette\|QF-DATA' reference/*.html` |
+| Плагины: манифест, установка, блоки в палитре, экспорт expand | `cards/plugins.md` | `grep -n 'parsePluginManifest\|syncPluginTags\|pluginExpandNode\|openPlugins\|PLUGIN_STORE_KEY' reference/questforge-desktop.html` |
 | Экспорт квеста, `questXML/nodeXML/attrStr`, пустые строки | `cards/xml-export.md` | `grep -n 'function attrStr\|function nodeXML\|function questXML\|function zipStore\|function download' reference/*.html` |
 | Импорт XML, парсер, валидатор, тексты ошибок | `cards/xml-import.md` | `grep -n 'function parseQuestXML\|function cleanWrappedXMLText\|function validate' reference/*.html` |
 | Дерево шагов, палитра, DnD, уникальность системных шагов | `cards/step-tree.md` | `grep -n 'SYS_STEPS\|uniqStepId\|function resolveTarget\|function insertPal\|dragstart\|touchstart' reference/*.html` |
@@ -28,6 +29,7 @@
 
 - `cards/build-pipeline.md` — `scripts/prepare-web.sh`, зоны `QF-*`, `dist/`.
 - `cards/registry-dicts.md` — `data/registry.xml`, парсер `TAGS`, словари.
+- `cards/plugins.md` — манифест, установка, блоки `@plugin/block`, экспорт `expand`.
 - `cards/xml-export.md` — `attrStr`, `nodeXML`, `questXML`, ZIP/скачивание.
 - `cards/xml-import.md` — `parseQuestXML`, `buildImportedProject`, `validate`.
 - `cards/step-tree.md` — палитра, добавление/удаление/дубли/перемещение, DnD.

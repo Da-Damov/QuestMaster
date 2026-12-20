@@ -62,6 +62,9 @@ sed -n '1596,1608p' reference/questforge-desktop.html
   открыт в папке — синхронизируется с ней.
 - Проект: `{id, name, tree, modified, dir?, diskFiles?}`; папка и квест имеют
   свои id; квест содержит `file`, `title`, `npc`, `daily`, `gate`, `steps`.
+  Использованные плагины проекта: `p.plugins=[{name,version}]`
+  (`ensureProjectPlugins`/`setProjectPlugin`); сами плагины хранятся отдельно
+  в `localStorage["questforge_plugins_v1"]`.
 - При удалении/переименовании id ссылок (`to`, `auto`, `complete/@quest`,
   `start/@quest`) обновляются через `renameQuestRefs`/`uniqStepId`/`cloneIds`.
 
@@ -80,6 +83,7 @@ sed -n '1596,1608p' reference/questforge-desktop.html
 - Импорт/сохранение XML: [xml-import.md](xml-import.md),
   [xml-export.md](xml-export.md).
 - UI домашний экран и проекты: [ui-core.md](ui-core.md).
+- Плагины (хранилище/refs): [plugins.md](plugins.md).
 
 ## Типовая задача → куда править
 
