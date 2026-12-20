@@ -1225,7 +1225,6 @@ function openSettings(){
       <select id="setFontSel" data-act="settings-font" style="flex:1;min-width:180px">${opts}</select>
     </div>
     <div style="margin-top:8px"><span data-act="settings-add-font" style="color:var(--acc);cursor:pointer;font-size:13px">+ Добавить шрифт</span></div>
-    <div style="margin-top:6px;color:var(--muted);font-size:12px">Nerd Fonts подходят для кодинга и отображения иконок. Свои шрифты загружаются из локального файла (.woff2/.ttf/.otf).</div>
   </div>
   <div class="frow"><label>Тема</label>
     <div style="display:flex;align-items:center;gap:12px;margin-top:4px">
@@ -1234,7 +1233,7 @@ function openSettings(){
       <span style="font-size:13px;color:var(${isLight?'--tx':'--muted'})">Светлая</span>
     </div>
   </div>
-  <div class="modalActions"><button class="btn primary" data-act="modal-close">Готово</button></div>`, 520);
+  <div class="modalActions" style="margin-top:22px"><button class="btn primary" data-act="modal-close">Готово</button></div>`, 520);
   S.settingsSeen=true; try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 }
 function pickCustomFont(){
