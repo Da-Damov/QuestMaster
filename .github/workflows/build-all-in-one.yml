@@ -371,13 +371,18 @@ jobs:
           stamp=$(date -u +'%Y-%m-%d %H:%M UTC')
 
           mkdir -p release
-          # Веб-версия: переименованный index.html
-          if [ -f dist/index.html ]; then cp dist/index.html release/web-version.html; fi
+          # Веб-версия: html + шрифты (zip) и одиночный html
+          if [ -f dist/index.html ]; then
+            cp dist/index.html release/web-version.html
+            if [ -d dist/fonts ]; then
+              (cd dist && zip -q -r ../release/web-version.zip index.html fonts)
+            fi
+          fi
           # Только артефакты сборок (без служебных/веб-файлов)
           for f in dist/*; do
             base=$(basename "$f")
             case "$base" in
-              index.html|bridge.js|bridge.json|*.idsig) continue ;;
+              index.html|bridge.js|bridge.json|*.idsig|fonts) continue ;;
               *) cp "$f" release/ ;;
             esac
           done
