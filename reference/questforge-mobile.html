@@ -27,8 +27,8 @@
 *::-webkit-scrollbar-thumb{background:var(--line);border-radius:7px;border:2px solid var(--sf)}
 *::-webkit-scrollbar-thumb:hover{background:var(--acc)}
 ::selection{background:var(--acc);color:var(--accTx)}
-html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-body{font:14px/1.45 var(--app-font);background:var(--bg);color:var(--tx);min-height:100%;touch-action:manipulation}
+html,body{height:100%;width:100%;overflow:hidden;overscroll-behavior:none}
+body{font:14px/1.45 var(--app-font);background:var(--bg);color:var(--tx);min-height:100%;max-width:100%;overflow-x:hidden;touch-action:manipulation}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 input,select,textarea{font:inherit;color:var(--tx);background:var(--sf3);border:1px solid var(--line);border-radius:9px;padding:9px 11px;outline:none;width:100%;font-size:15px;color-scheme:inherit}
 select option,select optgroup{background-color:var(--sf3);color:var(--tx)}
@@ -50,7 +50,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 .devtag{font-size:9px;font-weight:800;letter-spacing:.8px;background:var(--sf3);border:1px solid var(--line);color:var(--dim);border-radius:5px;padding:1px 5px}
 svg.logo{width:24px;height:24px;flex:none}
 /* HOME */
-#home{height:100%;overflow-y:auto}
+#home{height:100%;width:100%;max-width:100%;overflow-x:hidden;overflow-y:auto}
 .homeWrap{padding:max(calc(18px + env(safe-area-inset-top)), 34px) 14px calc(28px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
 .homeHead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .homeHead h1{font-size:21px;font-weight:800}
@@ -72,14 +72,14 @@ svg.logo{width:24px;height:24px;flex:none}
 .pacts .ibtn{width:38px;height:38px}
 .newCard{border:1.5px dashed var(--line);border-radius:13px;display:flex;align-items:center;justify-content:center;gap:9px;min-height:64px;color:var(--acc);font-weight:800;font-size:14px}
 /* EDITOR */
-#app{height:100%;display:grid;grid-template-rows:auto 1fr auto}
-#top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--sf);border-bottom:1px solid var(--line);padding-top:max(calc(8px + env(safe-area-inset-top)), 28px);z-index:30}
+#app{height:100%;width:100%;max-width:100%;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto}
+#top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--sf);border-bottom:1px solid var(--line);padding-top:max(calc(8px + env(safe-area-inset-top)), 28px);z-index:30;max-width:100%;overflow:hidden}
 #projLabel{font-weight:700;font-size:13px;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#saveInd{font-size:10.5px;color:var(--dim);display:flex;align-items:center;gap:5px;white-space:nowrap}
+#saveInd{font-size:10.5px;color:var(--dim);display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
 #saveInd::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok)}
 #saveInd.busy::before{background:var(--warn)}
-#stage{min-height:0;position:relative}
-.tabpane{position:absolute;inset:0;display:flex;flex-direction:column;min-height:0}
+#stage{min-height:0;min-width:0;position:relative;overflow:hidden}
+.tabpane{position:absolute;inset:0;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
 .phead{padding:10px 12px 8px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px;background:var(--sf)}
 .ptitle{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--dim);text-transform:uppercase;display:flex;align-items:center;gap:8px}
 .pbody{flex:1;overflow-y:auto;padding:10px 12px calc(16px + env(safe-area-inset-bottom));min-height:0;background:var(--sf)}
@@ -256,7 +256,7 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 .prob.error{--pc:var(--err)}.prob.warn{--pc:var(--warn)}.prob.info{--pc:var(--info)}
 .allok{background:var(--sf2);border:1px solid var(--ok);border-radius:10px;padding:16px;text-align:center;color:var(--ok);font-weight:800}
 /* NAV */
-#mnav{display:flex;background:var(--sf);border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom));z-index:30}
+#mnav{display:flex;background:var(--sf);border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom));z-index:30;max-width:100%;overflow:hidden}
 #mnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:10px;font-weight:800;color:var(--dim);border-radius:9px;position:relative;min-height:50px}
 #mnav button .i{font-size:17px;line-height:1}
 #mnav button.on{color:var(--tx)}
@@ -2422,9 +2422,11 @@ function updateTouchDrop(x,y){
   if(pf.node.id===touchDrag.id||isDesc(touchDrag.id,pf.node.id)){touchDrag.plan=null;dropLine.hidden=true;return}
   const blkEl=document.querySelector(`#canvas [data-uid="${pf.node.id}"]`);
   const br=blkEl?blkEl.getBoundingClientRect():null;
+  const mr=zone.getBoundingClientRect();
   const edge=14;
   const nearEdge=br&&(pf.node.children.length>0)&&(y<br.top+edge||y>br.bottom-edge);
-  if(canNestPayload(touchDrag,pf.node,q) && !nearEdge){
+  const indentOk=x>(mr.left+32);
+  if(canNestPayload(touchDrag,pf.node,q) && !nearEdge && indentOk){
    touchDrag.plan={arr:pf.node.children,idx:pf.node.children.length,parentUid:pf.node.id};
    zone.classList.add("drop-inside");dropLine.hidden=true;return}
   /* не внутрь: трактуем как до/после самого контейнера */
