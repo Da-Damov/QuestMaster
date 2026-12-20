@@ -100,9 +100,15 @@ sed -n '658,717p' reference/questforge-desktop.html
   многострочный `expand` через `pluginIndentFragment`, заменяет `{ключ}` на
   значение из `n.attrs` (или `default`, иначе `""`) через `pluginEscXml`
   (`& < > " '`). Неизвестные плейсхолдеры → warning, пустая строка.
-- Не заполнен `required`-атрибут → warning в `validate` и перед фрагментом
-  комментарий `<!-- QF: ... -->`, значение `""`. Нет плагина/блока/`expand` →
+- Не заполнен `required`-атрибут → error в `pluginValidateNode`
+  (валидатор), а в экспорте — warning перед фрагментом комментарий
+  `<!-- QF: ... -->`, значение `""`. Нет плагина/блока/`expand` →
   error в диагностике и комментарий `<!-- QF: ОШИБКА: ... -->` на месте блока.
+- Значения числовых/дробных атрибутов должны быть числами, значения
+  select — из `options` манифеста; нарушения → warn. Значения ссылок на
+  сущности (mob/npc/item/recipe/color/ui/step/quest/sprite) проверяются
+  по спискам программ (`pluginEntityRefBad`), в т.ч. для значений,
+  подставляемых в `expand`.
 - Диагностика: `_pluginExportDiag`; `questXML(q,diag)` пишет в переданный
   массив (без аргумента — сбрасывает глобальный), `exportFiles()` собирает по
   всем квестам, `openExport` показывает `pluginExportDiagHTML`.

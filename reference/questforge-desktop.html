@@ -1005,21 +1005,54 @@ const attrs=n.attrs||{},defs=new Map((block.attrs||[]).map(a=>[a.key,a])),marks=
 for(const a of block.attrs||[]){if(a.required&&!String(attrs[a.key]??"").trim()){
 const msg=`Блок плагина «${pluginName}» / «${blockName}»: не заполнен обязательный атрибут «${a.key}» — подставлено пустое значение`;
 note("warn",msg);marks.push(pad+pluginXmlComment(msg))}}
-const seenWarn=new Set();
+const seenWarn=new Set(),seenEntWarn=new Set();
 let frag=pluginIndentFragment(block.expand,pad);
 frag=frag.replace(/\{([^{}\s]+)\}/g,(m,key)=>{
-if(defs.has(key)){const def=defs.get(key);let v=attrs[key];if(v===undefined||v===null)v=def.default??"";return pluginEscXml(v)}
+if(defs.has(key)){const def=defs.get(key);let v=attrs[key];if(v===undefined||v===null)v=def.default??"";if(!seenEntWarn.has(key)){const bad=pluginEntityRefBad(def.type,v);if(bad){seenEntWarn.add(key);note("warn",`Блок плагина «${pluginName}» / «${blockName}»: в поле разворачивания ссылка на сущность не существует — ${bad}`)}}return pluginEscXml(v)}
 if(!seenWarn.has(key)){seenWarn.add(key);note("warn",`Блок плагина «${pluginName}» / «${blockName}»: в поле разворачивания неизвестный плейсхолдер {${key}} — подставлено пустое значение`)}
 return""});
 return(marks.length?marks.join("\n")+"\n":"")+frag;
 }
+function pluginHasQuests(){const p=proj();return !!(p&&p.tree&&allQuests(p.tree).length)}
+function pluginKnownStepIds(){const ids=new Set(SYS_STEPS);if(!pluginHasQuests())return ids;const p=proj();for(const f of allQuests(p.tree))for(const s of f.q.steps)ids.add(s.attrs.id);return ids}
+function pluginKnownQuestTitles(){if(!pluginHasQuests())return new Set();const t=new Set();for(const f of allQuests(proj().tree))t.add(f.q.title);return t}
+function pluginKnownSpriteNames(){const s=new Set();for(const k in SPRITES){const l=SPRITES[k];if(Array.isArray(l))for(const x of l)s.add(x)}return s}
+function pluginEntityRefBad(pt,v){
+if(v===undefined||v===null||String(v).trim()==="")return null;
+const s=String(v);
+if(pt==="mob"){if(MOBS.length&&!MOBS.includes(s))return`моб «${s}» отсутствует в списке MOBS`}
+else if(pt==="item"){if(ITEMS.length&&!ITEMS.includes(s))return`предмет «${s}» отсутствует в списке ITEMS`}
+else if(pt==="recipe"){if(RECIPES.length&&!RECIPES.includes(s))return`рецепт «${s}» отсутствует в списке RECIPES`}
+else if(pt==="color"){if(COLORS.length&&!COLORS.includes(s))return`цвет «${s}» отсутствует в списке COLORS`}
+else if(pt==="ui"){if(UIIDS.length&&!UIIDS.includes(s))return`ui-идентификатор «${s}» отсутствует в списке UIIDS`}
+else if(pt==="npc"){if(NPC.length&&!NPC.some(x=>x&&x[0]===s))return`NPC «${s}» отсутствует в списке NPC`}
+else if(pt==="step"){if(pluginHasQuests()&&!pluginKnownStepIds().has(s))return`шаг «${s}» отсутствует в списке шагов`}
+else if(pt==="quest"){if(pluginHasQuests()&&!pluginKnownQuestTitles().has(s))return`квест «${s}» отсутствует в списке квестов`}
+else if(pt==="sprite"){const sn=pluginKnownSpriteNames();if(sn.size&&!sn.has(s))return`спрайт «${s}» отсутствует в списке спрайтов`}
+return null
+}
 function pluginValidateNode(d,n){
 const out=[];if(!d||!d.plug)return out;
+const pluginName=String(d.plug.plugin||"?");
+const blockName=String(d.plug.block||"?");
+const where=`Блок плагина «${pluginName}» / «${blockName}»`;
 const hit=findPluginBlock(d.plug.plugin,d.plug.block),exp=hit&&hit.block&&hit.block.expand;
-if(!hit||!hit.block||typeof exp!=="string"||!exp.trim()){out.push({level:"error",msg:`Блок плагина «${d.plug.plugin}» / «${d.plug.block}» (${d.ru}): в манифесте нет поля разворачивания (expand) — экспорт невозможен`});return out}
+if(!hit||!hit.block||typeof exp!=="string"||!exp.trim()){out.push({level:"error",msg:`Блок плагина «${pluginName}» / «${blockName}» (${d.ru}): в манифесте нет поля разворачивания (expand) — экспорт невозможен`})}
+const attrs=n.attrs||{};
+for(const a of d.attrs||[]){
+const v=attrs[a.k];
+if(a.req&&(!v||String(v).trim()==="")){out.push({level:"error",msg:`${where}: не заполнен обязательный атрибут «${a.k}»`});continue}
+if(v===undefined||v===null||String(v)==="")continue;
+const s=String(v);
+if((a.t==="number"||a.t==="decimal")&&s.trim()!==""&&isNaN(Number(s)))out.push({level:"warn",msg:`${where}: атрибут «${a.k}» должен быть числом, получено «${s}»`});
+if(a.t==="select"&&a.opts&&a.opts.length&&!a.opts.includes(s))out.push({level:"warn",msg:`${where}: значение «${s}» отсутствует в options манифеста для атрибута «${a.k}»`});
+if(a.pt){const bad=pluginEntityRefBad(a.pt,s);if(bad)out.push({level:"warn",msg:`${where}: атрибут «${a.k}» — потенциально несуществующая ссылка: ${bad}`})}
+}
+if(typeof exp==="string"){
 const keys=new Set((d.attrs||[]).map(a=>a.k)),seen=new Set(),re=/\{([^{}\s]+)\}/g;let m;
 while((m=re.exec(exp))){const k=m[1];if(keys.has(k)||seen.has(k))continue;seen.add(k);
-out.push({level:"warn",msg:`Блок плагина «${d.plug.plugin}» / «${d.plug.block}» (${d.ru}): плейсхолдер {${k}} не совпадает ни с одним атрибутом блока — будет подставлено пустое значение`})}
+out.push({level:"warn",msg:`Блок плагина «${pluginName}» / «${blockName}» (${d.ru}): плейсхолдер {${k}} не совпадает ни с одним атрибутом блока — будет подставлено пустое значение`})}
+}
 return out}
 function pluginExportErrors(list){return(list||[]).filter(d=>d.level==="error")}
 function pluginExportErrorText(list){
@@ -1255,9 +1288,8 @@ if(q.gate&&q.gate.quest&&!titles.has(q.gate.quest))add("warn",`Гейт ссыл
 let hasKill=false;walkBlk(q.steps,n=>{if(n.tag==="kill")hasKill=true});
 walkBlk(q.steps,n=>{const d=TAGS[n.tag];
 if(!d){if(n.plugin)add("error",`Блок плагина «${n.plugin}» / «${n.pblock||"?"}» (${n.tag}): плагин не установлен — экспорт невозможен`,q,n.id);else add("error",`Неизвестный тег <${n.tag}> — нет в реестре`,q,n.id);return}
-if(d.plug){if(d.orphan)add("error",`Блок плагина «${d.plug.plugin}» (${d.ru}): плагин не установлен`,q,n.id);
-else for(const x of pluginValidateNode(d,n))add(x.level,x.msg,q,n.id);
-for(const a of d.attrs)if(a.req&&!String(n.attrs[a.k]??"").trim())add("warn",`Блок плагина «${d.ru}»: не заполнен обязательный атрибут «${a.k}» — при экспорте будет подставлено пустое значение`,q,n.id);return}
+if(d.plug){if(d.orphan)add("error",`Блок плагина «${d.plug.plugin}» / «${d.plug.block}» (${d.ru}): плагин не установлен`,q,n.id);
+else for(const x of pluginValidateNode(d,n))add(x.level,x.msg,q,n.id);return}
 for(const a of d.attrs)if(a.req&&!String(n.attrs[a.k]??"").trim())add("error",`<${n.tag}>: не заполнен обязательный атрибут «${a.k}»`,q,n.id);
 for(const c of n.children){if(TPL_COND[n.tag]&&COND.includes(c.tag))continue;const ct=pluginBaseTag(c.tag);if(!d.allow.includes(c.tag)&&!d.allow.includes(ct))add("error",`<${c.tag}> не может быть внутри <${n.tag}> (см. allowed в реестре)`,q,c.id)}
 });
