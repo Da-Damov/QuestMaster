@@ -293,7 +293,7 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 .dialog ol li{margin-bottom:5px}
 .dialog ol b{color:var(--tx)}
 .dialog .field{margin-bottom:11px}
-.dialog .dfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.dialog .dfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:22px}
 .dlg-x{position:absolute;top:12px;right:12px;width:28px;height:28px;border-radius:7px;color:var(--dim)}
 .dlg-x:hover{background:var(--sf2);color:var(--tx)}
 .movelist{max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:3px}
@@ -350,8 +350,6 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 <div class="spacer"></div>
 <button class="ibtn" data-act="settings" title="Настройки"></button>
 <button class="btn" data-act="plugins" title="Глобальные плагины"> Глобальные плагины</button>
-<button class="btn" data-act="proj-import" title="Импортировать папку с квестами">⤓ Импорт проекта</button>
-<button class="btn primary" data-act="proj-new">＋ Новый проект</button>
 </div>
 <div id="projGrid"></div>
 </div>
@@ -1758,8 +1756,8 @@ return`<div class="pcardP">
 <button class="ibtn" data-act="proj-dup" data-id="${p.id}" title="Дублировать"></button>
 <button class="ibtn" data-act="proj-del" data-id="${p.id}" title="Удалить"></button></div>
 </div></div>`}).join("");
-g.innerHTML=cards+`<button class="newCard" data-act="proj-new-choice"><span class="plus">＋</span>Новый проект</button>`;
-if(!list.length&&hq)g.innerHTML=`<div class="rootdrop" style="grid-column:1/-1">Ничего не найдено по «${esc(ui.hq)}»</div>`+`<button class="newCard" data-act="proj-new-choice"><span class="plus">＋</span>Новый проект</button>`}
+g.innerHTML=`<button class="newCard" data-act="proj-new-choice"><span class="plus">＋</span>Новый проект</button>`+cards;
+if(!list.length&&hq)g.innerHTML=`<button class="newCard" data-act="proj-new-choice"><span class="plus">＋</span>Новый проект</button><div class="rootdrop" style="grid-column:1/-1">Ничего не найдено по «${esc(ui.hq)}»</div>`}
 function renderAll(){_valCache=null;_aqHas=false;document.documentElement.dataset.theme=S.theme;
 $("#home").hidden=view!=="home";$("#app").hidden=view!=="editor";
 if(view==="home"){renderHome();return}
