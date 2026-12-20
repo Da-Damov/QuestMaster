@@ -103,3 +103,6 @@ print('dist/index.html <-', src.name)
 PY
 
 cp web/bridge.js dist/bridge.js
+rm -rf dist/fonts
+cp -r reference/fonts dist/fonts
+printf '  [ok] fonts -> dist/fonts\n'
