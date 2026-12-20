@@ -2100,6 +2100,14 @@ function payloadSteps(ctx){const q=activeQuest();if(!q)return false;
 if(ctx.type==="pal"){const e=PALETTE[ctx.i];return STEP_TAGS.includes(e.tag)}
 const ids=ctx.type==="multi"?ctx.uids:[ctx.uid];
 return ids.length>0&&ids.every(id=>{const f=findBlk(q.steps,id);return f&&STEP_TAGS.includes(f.node.tag)})}
+function canNestPayload(ctx,parentNode,q){
+ if(!parentNode) return false;
+ const allow=TAGS[parentNode.tag]?.allow||[]; if(!allow.length) return false;
+ const tags=[];
+ if(ctx.type==="pal"){const e=PALETTE[ctx.i]; if(!e) return false; tags.push(pluginBaseTag(e.tag));}
+ else{const ids=ctx.type==="multi"?ctx.uids:[ctx.uid]; for(const id of ids){const f=findBlk(q.steps,id); if(!f) return false; tags.push(pluginBaseTag(f.node.tag));}}
+ return tags.length>0 && tags.every(t=>!STEP_TAGS.includes(t) && allow.includes(t));
+}
 /* единый расчёт цели: шаги (включая #end/#end_dark_side) ставятся между шагами в любом месте */
 function updateDrop(x,y){
 const q=activeQuest();if(!q||!dragCtx)return;
@@ -2120,8 +2128,27 @@ if(!zone)return; /* в промежутках держим прошлый пла
 const zd=zone.dataset.drop;
 if(zd==="body"){
 const pf=findBlk(q.steps,zone.dataset.parent);if(!pf)return;
-dragCtx.plan={arr:pf.node.children,idx:pf.node.children.length,parentUid:pf.node.id};
-zone.classList.add("drop-inside");hideLine();return}
+const blkEl=document.querySelector(`#canvas [data-uid="${pf.node.id}"]`);
+const br=blkEl?blkEl.getBoundingClientRect():null;
+const edge=14;
+const nearEdge=br&&(pf.node.children.length>0)&&(y<br.top+edge||y>br.bottom-edge);
+if(canNestPayload(dragCtx,pf.node,q) && !nearEdge){
+ dragCtx.plan={arr:pf.node.children,idx:pf.node.children.length,parentUid:pf.node.id};
+ zone.classList.add("drop-inside");hideLine();return;
+}
+/* не внутрь: трактуем как до/после самого контейнера */
+const tf=pf;
+const r2=(blkEl||zone).getBoundingClientRect();const boundary=r2.top+r2.height/2;
+let after;
+if(dragCtx.lastKey===tf.node.id&&Math.abs(y-boundary)<5)after=dragCtx.lastAfter;
+else after=y>=boundary;
+dragCtx.lastKey=tf.node.id;dragCtx.lastAfter=after;
+const idx=tf.idx+(after?1:0);
+const parentUid=tf.parent&&tf.parent.type!=="quest"?tf.parent.id:null;
+dragCtx.plan={arr:tf.arr,idx,parentUid};
+if(idx<tf.arr.length){const nxt=document.querySelector(`#canvas [data-uid="${tf.arr[idx].id}"]`);if(nxt){const nr=nxt.getBoundingClientRect();showLineAt(nr.top-3,nr.left,nr.width)}}
+else{const lastEl=document.querySelector(`#canvas [data-uid="${tf.arr[tf.arr.length-1].id}"]`);if(lastEl){const lr=lastEl.getBoundingClientRect();showLineAt(lr.bottom+4,lr.left,lr.width)}}
+return}
 const tf=findBlk(q.steps,zone.dataset.uid);if(!tf)return;
 const r=zone.getBoundingClientRect();const boundary=r.top+r.height/2;
 let after;

@@ -27,8 +27,8 @@
 *::-webkit-scrollbar-thumb{background:var(--line);border-radius:7px;border:2px solid var(--sf)}
 *::-webkit-scrollbar-thumb:hover{background:var(--acc)}
 ::selection{background:var(--acc);color:var(--accTx)}
-html{height:100%;overflow:hidden;overscroll-behavior:none}
-body{font:14px/1.45 var(--app-font);background:var(--bg);color:var(--tx);height:100dvh;min-height:100dvh;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%;touch-action:manipulation}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font:14px/1.45 var(--app-font);background:var(--bg);color:var(--tx);min-height:100%;touch-action:manipulation}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 input,select,textarea{font:inherit;color:var(--tx);background:var(--sf3);border:1px solid var(--line);border-radius:9px;padding:9px 11px;outline:none;width:100%;font-size:15px;color-scheme:inherit}
 select option,select optgroup{background-color:var(--sf3);color:var(--tx)}
@@ -50,7 +50,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 .devtag{font-size:9px;font-weight:800;letter-spacing:.8px;background:var(--sf3);border:1px solid var(--line);color:var(--dim);border-radius:5px;padding:1px 5px}
 svg.logo{width:24px;height:24px;flex:none}
 /* HOME */
-#home{height:100dvh;overflow-y:auto}
+#home{height:100%;overflow-y:auto}
 .homeWrap{padding:max(calc(18px + env(safe-area-inset-top)), 34px) 14px calc(28px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
 .homeHead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .homeHead h1{font-size:21px;font-weight:800}
@@ -72,7 +72,7 @@ svg.logo{width:24px;height:24px;flex:none}
 .pacts .ibtn{width:38px;height:38px}
 .newCard{border:1.5px dashed var(--line);border-radius:13px;display:flex;align-items:center;justify-content:center;gap:9px;min-height:64px;color:var(--acc);font-weight:800;font-size:14px}
 /* EDITOR */
-#app{height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
+#app{height:100%;display:grid;grid-template-rows:auto 1fr auto}
 #top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--sf);border-bottom:1px solid var(--line);padding-top:max(calc(8px + env(safe-area-inset-top)), 28px);z-index:30}
 #projLabel{font-weight:700;font-size:13px;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #saveInd{font-size:10.5px;color:var(--dim);display:flex;align-items:center;gap:5px;white-space:nowrap}
@@ -2393,6 +2393,14 @@ function showLineAt(y,left,width){const r=scEl.getBoundingClientRect();
 function tdCleanup(){clearTimeout(tdTimer);tdTimer=null;AS.on=false;
  if(touchDrag){touchDrag.ghost?.remove();touchDrag.src?.classList.remove("dragging")}
  touchDrag=null;dropLine.hidden=true;$$(".drop-inside").forEach(x=>x.classList.remove("drop-inside"))}
+function canNestPayload(ctx,parentNode,q){
+ if(!parentNode) return false;
+ const allow=TAGS[parentNode.tag]?.allow||[]; if(!allow.length) return false;
+ const tags=[];
+ if(ctx.type==="pal"){const e=PALETTE[ctx.i]; if(!e) return false; tags.push(pluginBaseTag(e.tag));}
+ else{const ids=ctx.type==="multi"?ctx.uids:(ctx.uid?[ctx.uid]:[ctx.id]); for(const id of ids){if(!id) continue; const f=findBlk(q.steps,id); if(!f) return false; tags.push(pluginBaseTag(f.node.tag));}}
+ return tags.length>0 && tags.every(t=>!STEP_TAGS.includes(t) && allow.includes(t));
+}
 function updateTouchDrop(x,y){
  const q=activeQuest();if(!q||!touchDrag)return;
  $$(".drop-inside").forEach(z=>z.classList.remove("drop-inside"));
@@ -2412,8 +2420,24 @@ function updateTouchDrop(x,y){
  const zd=zone.dataset.drop;
  if(zd==="body"){const pf=findBlk(q.steps,zone.dataset.parent);if(!pf)return;
   if(pf.node.id===touchDrag.id||isDesc(touchDrag.id,pf.node.id)){touchDrag.plan=null;dropLine.hidden=true;return}
-  touchDrag.plan={arr:pf.node.children,idx:pf.node.children.length,parentUid:pf.node.id};
-  zone.classList.add("drop-inside");dropLine.hidden=true;return}
+  const blkEl=document.querySelector(`#canvas [data-uid="${pf.node.id}"]`);
+  const br=blkEl?blkEl.getBoundingClientRect():null;
+  const edge=14;
+  const nearEdge=br&&(pf.node.children.length>0)&&(y<br.top+edge||y>br.bottom-edge);
+  if(canNestPayload(touchDrag,pf.node,q) && !nearEdge){
+   touchDrag.plan={arr:pf.node.children,idx:pf.node.children.length,parentUid:pf.node.id};
+   zone.classList.add("drop-inside");dropLine.hidden=true;return}
+  /* не внутрь: трактуем как до/после самого контейнера */
+  const tf=pf; const r2=(blkEl||zone).getBoundingClientRect(); const boundary=r2.top+r2.height/2;
+  let after;
+  if(touchDrag.lastKey===tf.node.id&&Math.abs(y-boundary)<6)after=touchDrag.lastAfter;else after=y>=boundary;
+  touchDrag.lastKey=tf.node.id;touchDrag.lastAfter=after;
+  const idx=tf.idx+(after?1:0);
+  const parentUid=tf.parent&&tf.parent.type!=="quest"?tf.parent.id:null;
+  touchDrag.plan={arr:tf.arr,idx,parentUid};
+  if(idx<tf.arr.length){const nxt=document.querySelector(`#canvas [data-uid="${tf.arr[idx].id}"]`);if(nxt){const nr=nxt.getBoundingClientRect();showLineAt(nr.top-3,nr.left,nr.width)}}
+  else{const lastEl=document.querySelector(`#canvas [data-uid="${tf.arr[tf.arr.length-1].id}"]`);if(lastEl){const lr=lastEl.getBoundingClientRect();showLineAt(lr.bottom+4,lr.left,lr.width)}}
+  return}
  const tf=findBlk(q.steps,zone.dataset.uid);if(!tf)return;
  const r=zone.getBoundingClientRect();const boundary=r.top+r.height/2;
  let after;
