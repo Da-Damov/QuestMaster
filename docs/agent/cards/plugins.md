@@ -27,13 +27,14 @@ grep -n 'parsePluginManifest\|rebuildPluginIndex\|syncPluginTags\|rebuildPalette
 | `rebuildPluginIndex`, `PLUGIN_CAT_BASE`, `pluginBaseTag`, `pluginFieldFor` | ~671–686 |
 | `syncPluginTags`, `rebuildPalette` | ~687–699 |
 | `savePluginStorage` / `loadPluginRegistry` | ~700–717 |
-| `loadPluginsFromEntries`, `removePlugin`, refs проекта | ~718–759 |
-| `openPlugins` / `pluginsHTML` | ~760–790 |
-| чтение папки (Tauri/web), `importPluginsFromFolder` | ~796–860 |
-| `pluginExpandNode` / `pluginValidateNode` / диагностика экспорта | ~994–1095 |
-| вставка блока плагина в проект (`setProjectPlugin`) | ~1668, ~2024 |
-| кейсы `plugins`, `plugin-import`, `plugin-del`, `plugin-reload` | ~1782+ |
-| загрузка при старте: `loadPluginRegistry()` | ~2040 |
+| `loadPluginsFromEntries`, `removePlugin`, refs проекта | ~718–775 |
+| `openPlugins` / `pluginsHTML` (проект-контекст) | ~776–810 |
+| чтение папки (Tauri/web), `importPluginsFromFolder` | ~810–900 |
+| `pluginExpandNode` / `pluginValidateNode` / диагностика экспорта | ~1000–1120 |
+| экспорт: `pluginQuestFilesForProject`, `exportFiles`, `openExport` | ~1720–1775 |
+| вставка блока плагина в проект (`setProjectPlugin`) | ~1695, ~2055 |
+| кейсы `plugins`, `plugin-import/del/reload/proj-add/proj-remove`, `export-plugin-toggle` | ~1815+ |
+| загрузка при старте: `loadPluginRegistry()` | ~2075 |
 
 ## Инварианты
 
@@ -43,8 +44,11 @@ grep -n 'parsePluginManifest\|rebuildPluginIndex\|syncPluginTags\|rebuildPalette
   `default`, `options`).
 - Установленные плагины хранятся в `localStorage["questforge_plugins_v1"]`
   (`PLUGIN_STORE_KEY`): манифест, questFiles, dir/source/folder. Проект хранит
-  только ссылки `p.plugins=[{name,version}]` (`ensureProjectPlugins`,
-  `setProjectPlugin` при вставке блока).
+  ссылки `p.plugins=[{name,version,exportQuests}]` (`ensureProjectPlugins`,
+  `setProjectPlugin` при вставке блока; `setProjectPluginExport` — выбор экспорта).
+- Диалог «Плагины проекта» (`openPlugins`): показывает установленные плагины,
+  отметку использования в текущем проекте (`countPluginUsage`/`projectUsesPlugin`),
+  позволяет добавить/убрать плагин из проекта (`plugin-proj-add/remove`).
 - Блоки плагинов регистрируются в `TAGS` как `@<плагин>/<блок>` с
   `plug:{plugin,block,version,expand}`, `base` (из `PLUGIN_CAT_BASE`) и
   `attrs` (из манифеста). `rebuildPluginIndex()` → `syncPluginTags()` →
@@ -56,6 +60,10 @@ grep -n 'parsePluginManifest\|rebuildPluginIndex\|syncPluginTags\|rebuildPalette
   вызывает `pluginExpandNode`, который подставляет `{ключ}` в `expand`
   (`pluginEscXml`). Ошибки/незаполненные required дают `<!-- QF: ... -->`
   и диагностику; при ошибках экспорта показывается confirm «Скачать с пометками».
+- Экспорт проекта (ZIP/папка): `exportFiles()` добавляет квесты используемых
+  плагинов в `_plugins/<имя-плагина>/...` (если `exportQuests!==false`).
+  Диалог экспорта даёт переключатель на плагин (`export-plugin-toggle`).
+  `syncProjectFolder` пишет те же файлы и удаляет устаревшие по `p.diskFiles`.
 - Удаление плагина помечает его теги `orphan` (узлы в проекте остаются и
   рисуются), палитра обновляется. Валидация учитывает отсутствие плагина/expand.
 
@@ -85,8 +93,10 @@ grep -n 'parsePluginManifest\|rebuildPluginIndex\|syncPluginTags\|rebuildPalette
 | Формат/валидация манифеста | `parsePluginManifest`/`validatePluginManifest` |
 | Категория/базовый тег блока | `PLUGIN_CAT_BASE`, `pluginBaseTag`, `syncPluginTags` |
 | UI установки/удаления плагинов | `openPlugins`, `pluginsHTML`, кейсы `plugin-*` |
+| Плагины в проекте (добавить/убрать/использование) | `addPluginToProject`, `removeProjectPlugin`, `projectUsesPlugin`, `countPluginUsage` |
 | Разворачивание в XML | `pluginExpandNode`, `pluginEscXml`, `pluginIndentFragment` |
 | Диагностика экспорта | `_pluginExportDiag`, `pluginExportDiagHTML`, `exportFiles` |
+| Квесты плагинов в экспорте/ZIP/папке | `pluginQuestFilesForProject`, `exportFiles`, `openExport`, `syncProjectFolder` |
 | Валидация значений плагинного блока | `pluginValidateNode`, `validate` |
 | Хранение списка плагинов | `PLUGIN_STORE_KEY`, `loadPluginRegistry`, `savePluginStorage` |
 

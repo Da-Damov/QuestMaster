@@ -50,6 +50,13 @@
   Подстановка в `expand` тоже проверяет ссылки (`pluginHasQuests`,
   `pluginKnownStepIds`, `pluginKnownQuestTitles`, `pluginKnownSpriteNames`).
   Сообщения содержат имя плагина и блока; select в инспекторе ограничен options.
+- Плагины, этап 5: диалог «Плагины проекта» показывает установленные плагины,
+  версию/автора, отметку использования в текущем проекте и кнопки
+  «Добавить в проект»/«Убрать из проекта» (`plugin-proj-add/remove`,
+  `projectUsesPlugin`/`countPluginUsage`). `p.plugins` хранит
+  `{name,version,exportQuests}`. Диалог экспорта даёт выбор включать квесты
+  плагинов; ZIP/`syncProjectFolder` кладут их в `_plugins/<имя-плагина>/...`
+  (перезапись, устаревшие удаляются по `p.diskFiles`).
 - Документация: добавлена карточка `docs/agent/cards/plugins.md`, обновлены
   `INDEX.md`/`HANDOFF.md` (актуализация под плагины).
 
@@ -67,13 +74,13 @@
 - Реестр: `const TAGS={}` desktop:379 / mobile:642; парсер
   `querySelectorAll("attr,attribute")` desktop:384 / mobile:645.
 - Плагины: `parsePluginManifest` desktop:659, `syncPluginTags` 687,
-  `loadPluginRegistry` 703, `openPlugins` 760, `pluginExpandNode` 994,
-  `pluginValidateNode` 1034; мост `pickPluginsFolder/readPluginsDir`
-  `web/bridge.js:126/140`.
-- Экспорт: `pluginExpandNode`/`nodeXML`/`questXML` desktop:994/1051/1062;
-  mobile:1252/1309/1320.
+  `loadPluginRegistry` 703, `openPlugins` 767, `pluginExpandNode` 1014,
+  `pluginValidateNode` 1054, `pluginQuestFilesForProject`/`exportFiles` 1714/1741;
+  мост `pickPluginsFolder/readPluginsDir` `web/bridge.js:126/140`.
+- Экспорт: `pluginExpandNode`/`nodeXML`/`questXML` desktop:1014/1104/1115;
+  mobile:1272/1362/1373.
 - Импорт: `parseQuestXML` desktop:738 / mobile:996.
-- Валидатор: `validate` desktop:1243 / mobile:1501.
+- Валидатор: `validate` desktop:1296 / mobile:1554.
 - Текст: `paintText` desktop:476 / mobile:737; `ui.syms` desktop:1305 /
   mobile:1572.
 - Делегация: click desktop:1278–1369 / mobile:1546–1643.

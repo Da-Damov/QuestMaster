@@ -755,22 +755,37 @@ PLUGINS.splice(i,1);rebuildPluginIndex();savePluginStorage();renderAll();return 
 function ensureProjectPlugins(p){if(!p)return[];if(!Array.isArray(p.plugins))p.plugins=[];return p.plugins}
 function normalizeAllProjectPlugins(){if(!S||!Array.isArray(S.projects))return;for(const p of S.projects)ensureProjectPlugins(p)}
 function projectPluginRef(p,name){return ensureProjectPlugins(p).find(x=>x&&x.name===name)||null}
-function setProjectPlugin(p,name,version){const list=ensureProjectPlugins(p);const i=list.findIndex(x=>x&&x.name===name);const ref={name,version:String(version||"0.0.0")};if(i>=0)list[i]=ref;else list.push(ref);return ref}
+function setProjectPlugin(p,name,version){const list=ensureProjectPlugins(p);const i=list.findIndex(x=>x&&x.name===name);const prev=i>=0?list[i]:null;const ref={name,version:String(version||"0.0.0"),exportQuests:prev&&prev.exportQuests===false?false:true};if(i>=0)list[i]=ref;else list.push(ref);return ref}
 function removeProjectPlugin(p,name){const list=ensureProjectPlugins(p);const i=list.findIndex(x=>x&&x.name===name);if(i>=0)list.splice(i,1);return i>=0}
-function openPlugins(){openModal(`<h3>🧩 Плагины <span class="devtag">${PLUGINS.length} устан.</span></h3>
-<div class="regnote">Плагин — папка с <span class="mono">manifest.json</span> и подпапкой квестов. В браузере выбери папку плагина (или общую папку со всеми плагинами); в оконной версии используется нативный диалог.</div>
+function setProjectPluginExport(p,name,on){const list=ensureProjectPlugins(p);let r=list.find(x=>x&&x.name===name);if(!r){r={name,version:(PLUGINS.find(x=>x.name===name)||{}).version||"0.0.0",exportQuests:!!on};list.push(r)}else r.exportQuests=!!on;return r}
+function projectPluginExportEnabled(p,name){const r=projectPluginRef(p,name);return !r||r.exportQuests!==false}
+function addPluginToProject(p,name){const pl=PLUGINS.find(x=>x.name===name);if(!pl||!p)return false;setProjectPlugin(p,name,pl.version);return true}
+function countPluginUsage(p,name){let c=0;(function walk(arr){for(const n of arr||[]){const d=TAGS[n.tag];if((d&&d.plug&&d.plug.plugin===name)||n.plugin===name)c++;if(n.children)walk(n.children);if(n.steps)walk(n.steps)}})(p&&p.tree||[]);return c}
+function projectUsesPlugin(p,name){if(projectPluginRef(p,name))return true;return countPluginUsage(p,name)>0}
+function pluginQuestExportFiles(plugin){const out=[];if(!plugin||!plugin.questFiles)return out;const used=new Set();for(const qp of(plugin.quests||[])){const txt=plugin.questFiles[qp];if(typeof txt!=="string")continue;let base=String(qp).split(/[\\/]/).filter(Boolean).pop()||"quest.xml";const low=base.toLowerCase();if(used.has(low)){const ext=(base.match(/(\.[^.]+)$/)||[""])[0];const stem=ext?base.slice(0,-ext.length):base;let i=2,n=base;while(used.has(n.toLowerCase())){n=stem+"_"+i+ext;i++}base=n}used.add(base.toLowerCase());out.push({path:base,data:txt,src:qp})}return out}
+function pluginExportSubdir(){return"_plugins"}
+function openPlugins(){const p=proj();openModal(`<h3>🧩 Плагины проекта <span class="devtag">${PLUGINS.length} устан.</span></h3>
+<div class="regnote">Проект: <b>${esc(p?.name||"—")}</b>. Здесь можно подключать плагины к проекту и управлять установленными плагинами. Плагин — папка с <span class="mono">manifest.json</span> и подпапкой квестов.</div>
 ${pluginsHTML()}`,true)}
 function pluginsHTML(){
-const list=PLUGINS.map(p=>{
-const blocks=p.blocks.map(b=>`<span class="plgchip"><b>${esc(b.ru||b.name)}</b><span class="mono">${esc(b.name)}</span></span>`).join("");
-const qs=p.quests.length?`<div class="fhint">Квесты: ${p.quests.map(esc).join(", ")}</div>`:"";
+const p=proj();
+const list=PLUGINS.map(plg=>{
+const ref=p?projectPluginRef(p,plg.name):null;
+const usedCount=p?countPluginUsage(p,plg.name):0;
+const inProject=!!ref||usedCount>0;
+const blocks=plg.blocks.map(b=>`<span class="plgchip"><b>${esc(b.ru||b.name)}</b><span class="mono">${esc(b.name)}</span></span>`).join("");
+const qs=plg.quests.length?`<div class="fhint">Квесты в комплекте: ${plg.quests.map(esc).join(", ")}</div>`:"";
+const useNote=inProject?`<span class="plgtag" style="color:var(--ok,#7fdca2)">в проекте${usedCount?` · блоков: ${usedCount}`:""}</span>`:`<span class="plgtag">не в проекте</span>`;
+const projBtn=p?(ref?`<button class="btn" data-act="plugin-proj-remove" data-name="${escA(plg.name)}">Убрать из проекта</button>`:`<button class="btn" data-act="plugin-proj-add" data-name="${escA(plg.name)}">Добавить в проект</button>`):"";
 return`<div class="plgcard">
-<div class="plghead"><b>${esc(p.name)}</b><span class="plgtag">v${esc(p.version)}</span>${p.author?`<span class="plgtag">${esc(p.author)}</span>`:""}<span class="spacer"></span><button class="btn danger" data-act="plugin-del" data-name="${escA(p.name)}">Удалить</button></div>
-${p.description?`<div class="plgdesc">${esc(p.description)}</div>`:""}
-<div class="plgmeta">Блоков: ${p.blocks.length} · Квестов: ${p.quests.length}${p.dir?` · Папка: <span class="mono">${esc(p.dir)}</span>`:""}</div>
+<div class="plghead"><b>${esc(plg.name)}</b><span class="plgtag">v${esc(plg.version)}</span>${plg.author?`<span class="plgtag">${esc(plg.author)}</span>`:""}${useNote}<span class="spacer"></span>${projBtn}<button class="btn danger" data-act="plugin-del" data-name="${escA(plg.name)}">Удалить</button></div>
+${plg.description?`<div class="plgdesc">${esc(plg.description)}</div>`:""}
+<div class="plgmeta">Блоков: ${plg.blocks.length} · Квестов: ${plg.quests.length}${plg.dir?` · Папка: <span class="mono">${esc(plg.dir)}</span>`:""}</div>
 ${blocks?`<div class="plgblocks">${blocks}</div>`:""}${qs}</div>`}).join("");
+const missing=(p?ensureProjectPlugins(p):[]).filter(r=>r&&r.name&&!PLUGINS.find(x=>x.name===r.name));
+const missingHTML=missing.length?`<div class="plgdiags"><h4>Подключены, но не установлены</h4>${missing.map(r=>`<div class="plgdiag warn"><span>⚠</span><div><b>${esc(r.name)}</b> <span class="mono">v${esc(r.version||"?")}</span><div>Плагин указан в проекте, но не установлен. Его блоки останутся помеченными как отсутствующие.</div><div style="margin-top:6px"><button class="btn small" data-act="plugin-proj-remove" data-name="${escA(r.name)}">Убрать из проекта</button></div></div></div>`).join("")}</div>`:"";
 const diag=PLUGIN_DIAG.length?`<div class="plgdiags"><h4>Диагностика</h4>${PLUGIN_DIAG.map(d=>`<div class="plgdiag ${d.level}"><span>${d.level==="error"?"✕":"⚠"}</span><div><b>${esc(d.plugin||"Плагины")}</b>${d.file?` <span class="mono">${esc(d.file)}</span>`:""}<div>${esc(d.msg)}</div></div></div>`).join("")}</div>`:"";
-return`<div class="plglist">${list||`<div class="rootdrop">Плагины не установлены. Импортируй папку с manifest.json.</div>`}</div>${diag}
+return`<div class="plglist">${list||`<div class="rootdrop">Плагины не установлены. Импортируй папку с manifest.json.</div>`}</div>${missingHTML}${diag}
 <div class="dfoot">${PLUGIN_DIR?`<button class="btn" data-act="plugin-reload" title="Перечитать папку ${escA(PLUGIN_DIR)}">↻ Обновить из папки</button>`:""}<button class="btn primary" data-act="plugin-import">⤓ Импорт плагина</button><button class="btn" data-act="modal-close">Закрыть</button></div>`;
 }
 async function readPluginEntriesT(root){
@@ -935,6 +950,11 @@ const {dirs,quests}=projectPaths(p.tree);
 const diag=[];
 const files=quests.map(x=>({path:x.path,text:questXML(x.node,diag)}));
 pluginLogExportDiag(diag);
+for(const f of pluginQuestFilesForProject(p)){
+if(files.some(x=>x.path===f.path)){const ex=files.find(x=>x.path===f.path);if(ex)ex.text=f.data;}
+else files.push({path:f.path,text:f.data});
+const parts=f.path.split("/").filter(Boolean);parts.pop();let acc="";for(const part of parts){acc=acc?acc+"/"+part:part;if(!dirs.includes(acc))dirs.push(acc)}
+}
 const desired=new Set(files.map(f=>f.path));
 const stale=(p.diskFiles||[]).filter(x=>!desired.has(x));
 if(window.QF&&typeof window.QF.saveProjectFolder==="function"){
@@ -1691,14 +1711,47 @@ function openMoveTree(id){const f=findTree(id);if(!f)return;const n=f.node;const
 (function walk(arr,dep){for(const x of arr)if(x.type==="folder"){if(x.id!==n.id&&!(n.type==="folder"&&findIn([n],x.id)))opts.push({id:x.id,label:x.name,depth:dep});walk(x.children,dep+1)}})(proj().tree,1);
 openModal(`<h3>⤴ Переместить «${esc(n.name||n.title)}»</h3><div class="movelist">${opts.map(o=>`<button data-act="move-pick" data-node="${n.id}" data-target="${o.id}" style="padding-left:${11+o.depth*16}px">📁 ${esc(o.label)}</button>`).join("")}</div>`)}
 /* ЭКСПОРТ */
-function exportFiles(){const files=[];const diag=_pluginExportDiag;diag.length=0;(function walk(arr,path){for(const n of arr){if(n.type==="folder"){const p=path+n.name+"/";files.push({path:p,data:""});walk(n.children,p)}else files.push({path:path+n.file,data:questXML(n,diag)})}})(proj().tree,"");return files}
+function pluginQuestFilesForProject(p,opts={}){
+const out=[];const includeAll=!!opts.includeAll;const sub=pluginExportSubdir();const names=[];const seenNames=new Set();
+for(const r of ensureProjectPlugins(p||{})){if(r&&r.name&&!seenNames.has(r.name)){seenNames.add(r.name);names.push(r.name)}}
+for(const pl of PLUGINS){if(!seenNames.has(pl.name)&&countPluginUsage(p,pl.name)>0){seenNames.add(pl.name);names.push(pl.name)}}
+for(const name of names){
+if(!includeAll && !projectPluginExportEnabled(p,name))continue;
+const pl=PLUGINS.find(x=>x.name===name);if(!pl)continue;
+const qfs=pluginQuestExportFiles(pl);if(!qfs.length)continue;
+for(const f of qfs)out.push({path:sub+"/"+safeName(pl.name)+"/"+f.path,data:f.data,plugin:pl.name,src:f.src});
+}
+const seen=new Map();for(const f of out)seen.set(f.path,f);return [...seen.values()];
+}
+function exportPluginChoices(p){
+const out=[];const seen=new Set();
+for(const r of ensureProjectPlugins(p||{})){
+if(!r||!r.name||seen.has(r.name))continue;seen.add(r.name);
+const pl=PLUGINS.find(x=>x.name===r.name);
+const qfs=pl?pluginQuestExportFiles(pl):[];
+out.push({name:r.name,version:r.version||pl?.version||"0.0.0",installed:!!pl,questCount:qfs.length,quests:qfs.map(x=>x.path),enabled:projectPluginExportEnabled(p,r.name),used:countPluginUsage(p,r.name)>0});
+}
+for(const pl of PLUGINS){
+if(seen.has(pl.name)||!countPluginUsage(p,pl.name))continue;seen.add(pl.name);
+const qfs=pluginQuestExportFiles(pl);
+out.push({name:pl.name,version:pl.version||"0.0.0",installed:true,questCount:qfs.length,quests:qfs.map(x=>x.path),enabled:projectPluginExportEnabled(p,pl.name),used:true});
+}
+return out;
+}
+function exportFiles(opts={}){const p=proj();const files=[];const diag=_pluginExportDiag;diag.length=0;(function walk(arr,path){for(const n of arr){if(n.type==="folder"){const fp=path+n.name+"/";files.push({path:fp,data:""});walk(n.children,fp)}else files.push({path:path+n.file,data:questXML(n,diag)})}})(p.tree,"");
+const pfiles=pluginQuestFilesForProject(p,opts);for(const f of pfiles){if(!files.some(x=>x.path===f.path))files.push({path:f.path,data:f.data})}
+return files}
 function exportDstPath(){return ui.exportDst==="android"?"Android/data/com.mindblocks.blocks/files/Quests":"Документы/Cube Story/Quests"}
-function openExport(){const files=exportFiles();const xmls=files.filter(f=>!f.path.endsWith("/"));
+function openExport(){const p=proj();const files=exportFiles();const xmls=files.filter(f=>!f.path.endsWith("/"));
+const choices=exportPluginChoices(p);
+const plugHTML=choices.length?`<div class="regnote" style="margin-top:10px"><b>Квесты плагинов</b><div class="fhint">Отметь плагины, чьи квесты нужно положить в подпапку <span class="mono">${esc(pluginExportSubdir())}/</span> внутри экспорта. Квесты проекта остаются в корне.</div>
+${choices.map(c=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="export-plugin-toggle" data-name="${escA(c.name)}" ${c.enabled?"checked":""} ${(!c.installed||!c.questCount)?"disabled":""} style="margin-top:3px"><div><div><b>${esc(c.name)}</b> <span class="mono">v${esc(c.version)}</span>${!c.installed?` <span class="plgtag">не установлен</span>`:""}${!c.questCount?` <span class="plgtag">нет квестов</span>`:` <span class="plgtag">${c.questCount} квест.</span>`}</div>${c.quests.length?`<div class="fhint">${c.quests.map(esc).join(", ")}</div>`:""}</div></label>`).join("")}</div>`:"";
 const dstBtns=`${["pc","android"].map(x=>`<button data-act="export-dst" data-dst="${x}" class="${ui.exportDst===x?"on":""}">${x==="pc"?"ПК":"Android"}</button>`).join("")}`;
-openModal(`<h3>⇩ Экспорт проекта «${esc(proj().name)}»</h3>
+openModal(`<h3>⇩ Экспорт проекта «${esc(p.name)}»</h3>
 <div class="seg" style="margin-bottom:12px">${dstBtns}</div>
 <p style="font-size:12.5px;color:var(--dim)">ZIP повторяет дерево папок 1:1. Распакуй содержимое в <span class="mono">${exportDstPath()}</span> и перезайди в мир.</p>
-<pre class="xml exptree">${esc(proj().name+"/\n"+files.map(f=>"  "+f.path).join("\n"))}</pre>
+${plugHTML}
+<pre class="xml exptree">${esc(p.name+"/\n"+files.map(f=>"  "+f.path).join("\n"))}</pre>
 <p style="font-size:12px;color:var(--dim)">${xmls.length} XML · ${files.length-xmls.length} папок</p>
 ${pluginExportDiagHTML(_pluginExportDiag)}
 <div class="dfoot"><button class="btn" data-act="export-xml" ${activeQuest()?"":"disabled"}>⇩ XML текущего квеста</button><button class="btn primary" data-act="export-zip">⇩ Скачать ZIP проекта</button></div>`,true)}
@@ -1782,6 +1835,9 @@ case"proj-open":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;S.pid=p.id;
 case"plugins":openPlugins();break;
 case"plugin-import":closeModal();importPluginsFromFolder();break;
 case"plugin-reload":closeModal();reloadPluginsFromNative(true);break;
+case"plugin-proj-add":{const p=proj();if(!p||!d.name)break;if(addPluginToProject(p,d.name)){p.modified=Date.now();save();openPlugins();toast("Плагин добавлен в проект: "+d.name)}break}
+case"plugin-proj-remove":{const p=proj();if(!p||!d.name)break;const used=countPluginUsage(p,d.name);const doRemove=()=>{removeProjectPlugin(p,d.name);p.modified=Date.now();save();openPlugins();toast("Плагин убран из проекта: "+d.name)};
+if(used>0){openConfirm("Убрать плагин из проекта",`«${d.name}» используется в проекте (${used} блок.). Блоки останутся в дереве, но плагин будет отмечен как не подключённый к проекту.`,"Убрать",doRemove)}else doRemove();break}
 case"plugin-del":{const nm=d.name;const pl=PLUGINS.find(x=>x.name===nm);if(!pl)break;openConfirm("Удалить плагин",`«${pl.name}» v${pl.version} будет удалён из установленных плагинов.`,"Удалить",()=>{if(removePlugin(nm))toast("Плагин удалён: "+nm);openPlugins()});break}
 case"proj-import":closeModal();importProjectFromFolder();break;
 case"proj-new-choice":openNewProjectChoice();break;
@@ -1799,6 +1855,7 @@ if(S.pid===p.id){S.pid=S.projects[0].id;S.qid=allQuests(proj().tree)[0]?.q.id||n
 save();renderAll();toast("Проект удалён","Отменить",()=>{if(lastDeleted){S.projects.splice(Math.min(lastDeleted.idx,S.projects.length),0,lastDeleted.p);lastDeleted=null;save();renderAll()}})});break}
 case"reg-sel":ui.regTag=d.tag;openRegistry();break;
 case"reg-tab":ui.regTab=d.t;openRegistry();break;case"export-dst":{ui.exportDst=d.dst;openExport();break}
+case"export-plugin-toggle":{const p=proj();if(!p||!d.name)break;setProjectPluginExport(p,d.name,el.checked);p.modified=Date.now();save();openExport();break}
 case"reg-dl":download("registry.xml",new Blob([REGISTRY_XML],{type:"application/xml"}));toast("registry.xml скачан");break;
 case"modal-close":closeModal();break;
 case"confirm-ok":{const fn=confirmFn;closeModal();fn&&fn();break}
