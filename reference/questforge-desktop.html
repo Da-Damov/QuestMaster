@@ -378,8 +378,7 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 </div>
 <div class="pbody" id="treeBody" data-drop="root"></div>
 <div class="tree-foot">
-<button class="btn" data-act="new-folder">＋ Папка</button>
-<button class="btn" data-act="new-quest">＋ Квест</button>
+<button class="btn primary" data-act="node-add">＋</button>
 </div>
 </aside>
 <section id="canvasWrap">
@@ -952,6 +951,8 @@ function normalizeSettings(){
   if(typeof S.font!=="string") S.font="JetBrainsMono NF";
   if(typeof S.settingsSeen!=="boolean") S.settingsSeen=false;
   if(typeof S.dragHoldMs!=="number"||S.dragHoldMs<150||S.dragHoldMs>2000) S.dragHoldMs=320;
+  if(typeof S.openQuestOnCreate!=="boolean") S.openQuestOnCreate=true;
+  if(typeof S.showMoveButtons!=="boolean") S.showMoveButtons=false;
 }
 async function restoreCustomFonts(){
   const list=loadCustomFonts();
@@ -959,10 +960,13 @@ async function restoreCustomFonts(){
 }
 function openSettings(){
   const fonts=allFonts();
-  const cur=S.font||'system';
+  const cur=S.font||'JetBrainsMono NF';
   const opts=fonts.map(f=>`<option value="${esc(f.id)}"${f.id===cur?' selected':''}>${esc(f.name)}</option>`).join('');
   const isLight=S.theme==='light';
-  openModal(`<h3>\ueaf8 Настройки</h3>
+  const openCreate=!!S.openQuestOnCreate;
+  const showMove=!!S.showMoveButtons;
+  openModal(`<h3>Настройки</h3>
+  <div class="frow" style="margin-top:10px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Глобальные настройки</b></div>
   <div class="frow"><label>Шрифт</label>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <select id="setFontSel" data-act="settings-font" style="flex:1;min-width:180px">${opts}</select>
@@ -976,13 +980,16 @@ function openSettings(){
       <span style="font-size:13px;color:var(${isLight?'--tx':'--muted'})">Светлая</span>
     </div>
   </div>
-  <div class="frow"><label>Удержание для перетаскивания папок/квестов и блоков (мс)</label>
+  <div class="frow"><label>Удержание для перетаскивания (мс)</label>
     <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
       <input id="setDragHold" type="range" min="150" max="1200" step="10" value="${S.dragHoldMs||320}" data-act="settings-draghold" style="flex:1">
       <span id="setDragHoldVal" class="mono" style="min-width:52px;text-align:right;color:var(--muted)">${S.dragHoldMs||320}</span>
     </div>
   </div>
-  <div class="modalActions"><button class="btn primary" data-act="modal-close">Готово</button></div>`, 520);
+  <div class="frow" style="margin-top:12px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Проекты</b></div>
+  <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-open-create" ${openCreate?"checked":""} style="width:auto"> Открывать квест сразу после создания</label></div>
+  <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-show-move" ${showMove?"checked":""} style="width:auto"> Показывать кнопку «Переместить» у папок/квестов</label></div>
+  <div class="modalActions" style="margin-top:22px"><button class="btn primary" data-act="modal-close">Готово</button></div>`, 520);
   S.settingsSeen=true; try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 }
 function pickCustomFont(){
@@ -1543,14 +1550,14 @@ sc.scrollTop=st;hovEl=null}
 function renderTree(){const body=$("#treeBody"),st=body.scrollTop;const p=proj();const qs=allQuests(p.tree);
 $("#treeCount").textContent=qs.length+" "+plural(qs.length,"квест","квеста","квестов");
 const tq=ui.tq.trim().toLowerCase();
-const questRow=(q,path)=>`<div class="tnode${q.id===S.qid?" on":""}" draggable="true" data-drag-node="${q.id}" data-node="${q.id}" data-drop="node" data-act="open-quest" data-id="${q.id}"><span class="caret">${fileIco}</span><span class="nm">${paintText(q.title)}<span class="sub mono">${path?esc(path)+" · ":""}${esc(q.file)}</span></span><span class="acts"><button data-act="node-rename" data-id="${q.id}" title="Переименовать"></button><button data-act="node-move" data-id="${q.id}" title="Переместить"></button><button data-act="node-del" data-id="${q.id}" title="Удалить"></button></span></div>`;
+const questRow=(q,path)=>{const moveBtn=S.showMoveButtons?`<button data-act="node-move" data-id="${q.id}" title="Переместить"></button>`:"";return`<div class="tnode${q.id===S.qid?" on":""}" draggable="true" data-drag-node="${q.id}" data-node="${q.id}" data-drop="node" data-act="open-quest" data-id="${q.id}"><span class="caret">${fileIco}</span><span class="nm">${paintText(q.title)}<span class="sub mono">${path?esc(path)+" · ":""}${esc(q.file)}</span></span><span class="acts"><button data-act="node-rename" data-id="${q.id}" title="Переименовать"></button>${moveBtn}<button data-act="node-del" data-id="${q.id}" title="Удалить"></button></span></div>`};
 if(tq){const hits=qs.filter(x=>(x.q.title+" "+x.q.file).toLowerCase().includes(tq));
 body.innerHTML=hits.length?hits.map(x=>questRow(x.q,x.path.join(" / "))).join(""):`<div class="rootdrop">Ничего не найдено по «${esc(ui.tq)}»</div>`;body.scrollTop=st;return}
 const counts=new Map();
 const countQ=n=>{if(n.type==="quest")return 1;if(n.type!=="folder")return 0;let c=0;for(const x of n.children)c+=countQ(x);counts.set(n.id,c);return c};
 p.tree.forEach(countQ);
-const folderRow=f=>{const folded=ui.folded.includes(f.id);const cnt=counts.get(f.id)||0;
-return`<div class="tnode" draggable="true" data-drag-node="${f.id}" data-node="${f.id}" data-drop="node" data-act="fold" data-id="${f.id}"><span class="caret">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span><span class="acts"><button data-act="node-rename" data-id="${f.id}" title="Переименовать"></button><button data-act="new-quest" data-id="${f.id}" title="Квест сюда">＋</button><button data-act="node-move" data-id="${f.id}" title="Переместить"></button><button data-act="node-del" data-id="${f.id}" title="Удалить"></button></span></div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
+const folderRow=f=>{const folded=ui.folded.includes(f.id);const cnt=counts.get(f.id)||0;const moveBtn=S.showMoveButtons?`<button data-act="node-move" data-id="${f.id}" title="Переместить"></button>`:"";
+return`<div class="tnode" draggable="true" data-drag-node="${f.id}" data-node="${f.id}" data-drop="node" data-act="fold" data-id="${f.id}"><span class="caret">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span><span class="acts"><button data-act="node-rename" data-id="${f.id}" title="Переименовать"></button><button data-act="node-add" data-id="${f.id}" title="Добавить">＋</button>${moveBtn}<button data-act="node-del" data-id="${f.id}" title="Удалить"></button></span></div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
 const renderNodes=arr=>{let a=[...arr];if(ui.tsort==="name")a.sort((x,y)=>(x.name||x.title||"").localeCompare(y.name||y.title||"","ru"));
 return a.map(n=>n.type==="folder"?folderRow(n):questRow(n)).join("")};
 body.innerHTML=(p.tree.length?renderNodes(p.tree):`<div class="emptyBig" style="margin:30px auto"><h3>Пустой проект</h3><p>Создай папку и первый квест — структура попадёт в экспорт как есть.</p></div>`)+`<div class="rootdrop" data-drop="root">⤓ Перетащи сюда, чтобы вынести в корень</div>`;
@@ -1761,7 +1768,7 @@ ${body}<div class="dfoot"><button class="btn" data-act="reg-dl">⇩ registry.xml
 /* МУТАЦИИ */
 function newQuestNode(folderId){const used=new Set(allQuests(proj().tree).map(x=>x.q.file));let i=1,f="NewQuest.xml";while(used.has(f))f="NewQuest"+(++i)+".xml";
 const nq=Q(f,"Новый квест","Wizard",[B("step",{id:"#start"},[B("desc",{},[],"Привет, Наездник Дракона!"),B("option",{to:"#close",text:"Ок"})]),B("step",{id:"#end"},[B("desc",{},[],"Текст шага"),B("option",{to:"#close",text:"Ок"})]),B("step",{id:"#end_dark_side"},[B("desc",{},[],"Пока, Наездник Дракона. Был рад повидаться!"),B("option",{to:"#close",text:"Ок"})])]);
-commit(()=>{const dest=folderId?findTree(folderId):null;if(dest&&dest.node.type==="folder")dest.node.children.push(nq);else proj().tree.push(nq);S.qid=nq.id;sel={type:"quest"};selIds.clear();ui.rtab="ins"});
+commit(()=>{const dest=folderId?findTree(folderId):null;if(dest&&dest.node.type==="folder")dest.node.children.push(nq);else proj().tree.push(nq); if(S.openQuestOnCreate!==false){S.qid=nq.id;sel={type:"quest"};selIds.clear();ui.rtab="ins";}});
 toast("Квест создан: "+f)}
 function makePresetNode(entry,q){const preset=entry.preset||{};const attrs=clone(preset.attrs||{});
 const pd=TAGS[entry.tag]?.plug;
@@ -1808,6 +1815,14 @@ if(newIds.length){selIds=new Set(newIds);sel={type:"block",id:newIds[newIds.leng
 toast(`Дублировано: ${newIds.length}`)}
 function shiftBlk(id,dir){const q=activeQuest();const f=findBlk(q.steps,id);if(!f)return;const j=f.idx+dir;if(j<0||j>=f.arr.length)return;
 commit(()=>{f.arr.splice(f.idx,1);f.arr.splice(j,0,f.node)})}
+function openAddNode(folderId){
+ openModal(`<h3>Добавить</h3>
+ <div class="frow" style="margin-top:8px;display:flex;flex-direction:column;gap:10px">
+  <label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="radio" name="newNodeKind" value="quest" checked style="width:auto"> Квест</label>
+  <label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="radio" name="newNodeKind" value="folder" style="width:auto"> Папка</label>
+ </div>
+ <div class="modalActions"><button class="btn" data-act="modal-close">Отмена</button><button class="btn primary" data-act="node-create" data-id="${esc(folderId||"")}">Создать</button></div>`);
+}
 function openMoveTree(id){const f=findTree(id);if(!f)return;const n=f.node;const opts=[{id:"root",label:"Корень проекта",depth:0}];
 (function walk(arr,dep){for(const x of arr)if(x.type==="folder"){if(x.id!==n.id&&!(n.type==="folder"&&findIn([n],x.id)))opts.push({id:x.id,label:x.name,depth:dep});walk(x.children,dep+1)}})(proj().tree,1);
 openModal(`<h3> Переместить «${esc(n.name||n.title)}»</h3><div class="movelist">${opts.map(o=>`<button data-act="move-pick" data-node="${n.id}" data-target="${o.id}" style="padding-left:${11+o.depth*16}px"> ${esc(o.label)}</button>`).join("")}</div>`)}
@@ -1888,6 +1903,11 @@ case"toggle-syms":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta
 case"cp-pre":setPick(d.hex);break;
 case"zoom-in":ui.zoom=Math.min(1.4,+(ui.zoom+0.1).toFixed(2));renderCanvas();break;
 case"zoom-out":ui.zoom=Math.max(0.7,+(ui.zoom-0.1).toFixed(2));renderCanvas();break;
+case"node-add":openAddNode(d.id||"");break;
+case"node-create":{const kind=(document.querySelector('input[name="newNodeKind"]:checked')?.value)||"quest"; const pid=d.id||""; closeModal();
+ if(kind==="folder"){openPrompt("Новая папка","Новая папка","Создать",v=>{if(!v.trim())return;commit(()=>{const dest=pid?findTree(pid):null;const f=F(v.trim());if(dest&&dest.node.type==="folder")dest.node.children.push(f);else proj().tree.push(f)});toast("Папка создана")});}
+ else {newQuestNode(pid);}
+ break;}
 case"new-folder":openPrompt("Новая папка","Новая папка","Создать",v=>{if(!v.trim())return;commit(()=>{const dest=d.id?findTree(d.id):null;const f=F(v.trim());if(dest&&dest.node.type==="folder")dest.node.children.push(f);else proj().tree.push(f)});toast("Папка создана")});break;
 case"new-quest":newQuestNode(d.id);break;
 case"node-rename":{const f=findTree(d.id);if(!f)break;const n=f.node;
@@ -1967,6 +1987,8 @@ case"toast-act":{const t=$("#"+d.t);const fn=t?._fn;t?.remove();fn&&fn();break}
 document.addEventListener("input",e=>{
  const _t=e.target;
  if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-move"){S.showMoveButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
 });
 document.addEventListener("change",e=>{
 const _t=e.target;
