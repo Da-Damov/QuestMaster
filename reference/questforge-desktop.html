@@ -106,7 +106,7 @@ svg.logo{width:26px;height:26px;flex:none}
 .tnode.drop-hint{outline:1.5px dashed var(--acc);outline-offset:-1px}
 .tkids{margin-left:14px;border-left:1px solid var(--line);padding-left:5px}
 .qbadge{font-size:9.5px;padding:1px 6px;border-radius:6px;background:var(--sf3);color:var(--dim);flex:none}
-.tree-foot{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:7px}
+.tree-foot{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:7px;justify-content:center}
 .tree-foot .btn{flex:0 1 auto;justify-content:center;font-size:12px;padding:7px}
 .fic{width:14px;height:14px;flex:none;color:var(--dim)}
 .rootdrop{margin-top:6px;color:var(--dim);font-size:11.5px;border:1px dashed var(--line);border-radius:8px;padding:7px 9px;text-align:center}
@@ -376,7 +376,7 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 <input id="treeQ" placeholder="Поиск квестов…" data-inp="tq">
 <select data-inp="tsort" style="font-size:12px;padding:5px 8px"><option value="manual">Порядок: как в дереве</option><option value="name">Порядок: по имени</option></select>
 </div>
-<div class="pbody" id="treeBody"></div>
+<div class="pbody" id="treeBody" data-drop="root"></div>
 <div class="tree-foot">
 <button class="btn" data-act="new-folder">＋ Папка</button>
 <button class="btn" data-act="new-quest">＋ Квест</button>
@@ -951,6 +951,7 @@ async function applyFont(id,persist){
 function normalizeSettings(){
   if(typeof S.font!=="string") S.font="JetBrainsMono NF";
   if(typeof S.settingsSeen!=="boolean") S.settingsSeen=false;
+  if(typeof S.dragHoldMs!=="number"||S.dragHoldMs<150||S.dragHoldMs>2000) S.dragHoldMs=320;
 }
 async function restoreCustomFonts(){
   const list=loadCustomFonts();
@@ -973,6 +974,12 @@ function openSettings(){
       <span style="font-size:13px;color:var(${!isLight?'--tx':'--muted'})">Тёмная</span>
       <button class="qf-switch${isLight?' on':''}" data-act="settings-theme" role="switch" aria-checked="${isLight?'true':'false'}" title="Переключить тему"><span class="qf-switch-knob"></span></button>
       <span style="font-size:13px;color:var(${isLight?'--tx':'--muted'})">Светлая</span>
+    </div>
+  </div>
+  <div class="frow"><label>Удержание для перетаскивания папок/квестов и блоков (мс)</label>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
+      <input id="setDragHold" type="range" min="150" max="1200" step="10" value="${S.dragHoldMs||320}" data-act="settings-draghold" style="flex:1">
+      <span id="setDragHoldVal" class="mono" style="min-width:52px;text-align:right;color:var(--muted)">${S.dragHoldMs||320}</span>
     </div>
   </div>
   <div class="modalActions"><button class="btn primary" data-act="modal-close">Готово</button></div>`, 520);
@@ -1957,9 +1964,14 @@ case"prompt-ok":{const v=$("#modalInput")?.value??"";const fn=promptFn;closeModa
 case"toast-act":{const t=$("#"+d.t);const fn=t?._fn;t?.remove();fn&&fn();break}
 }
 });
+document.addEventListener("input",e=>{
+ const _t=e.target;
+ if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+});
 document.addEventListener("change",e=>{
 const _t=e.target;
 if(_t && _t.dataset && _t.dataset.act==="settings-font"){applyFont(_t.value,true);return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 const t=e.target;
 if(t.dataset.cphex){let v=t.value.trim();if(v&&!v.startsWith("#"))v="#"+v;
 if(/^#[0-9a-fA-F]{6}$/.test(v)){setPick(v.toUpperCase())}else{t.value=ui.pick;toast("Нужен HEX вида #FFAA00")}return}
