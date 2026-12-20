@@ -212,6 +212,15 @@ calc(var(--b) + .7px) calc(100% - var(--th)),calc(var(--b) - 5.7px) 100%,calc(va
 .pcard .pt span{font-size:10.5px;color:var(--dim);font-family:ui-monospace,Consolas,monospace}
 .pcard .plus{color:var(--dim);font-weight:800}
 .pcard:hover .plus{color:var(--acc)}
+.pcard.plug{box-shadow:inset 2px 0 0 var(--info)}
+.pcard .pt .plgsrc{font-size:10px;color:var(--info);font-family:inherit}
+.pcard .pt .plgsrc b{display:inline;font-size:inherit;font-weight:700;margin-left:3px}
+.plgico{display:inline-block;margin-right:5px;font-size:11px}
+.plgflag{font-size:10px;font-weight:700;padding:1px 5px;border-radius:5px;background:var(--sf3);border:1px solid var(--line);color:var(--info);white-space:nowrap}
+.plgcode{margin-top:6px}
+.plgcode summary{font-size:11px;color:var(--dim);cursor:pointer}
+.plgcode pre{margin-top:5px;max-height:180px}
+.blk.cat-plug{--ink:#0b0b0b}
 /* INSPECTOR */
 .insp{display:flex;flex-direction:column;gap:11px}
 .insp-head{display:flex;align-items:center;gap:9px}
@@ -442,6 +451,7 @@ const P=[];
 for(const cat of Object.keys(CATS)){
 for(const[name,d]of Object.entries(TAGS)){
 if(d.cat!==cat)continue;
+if(d.orphan)continue;
 if(d.fam==="step"){
 if(!d.condAttr){
 P.push({tag:"step",ru:"Свой шаг",preset:{attrs:{id:"new_step"},kids:[["desc",{},"Текст шага"],["option",{to:"#close",text:"Ок"}]]}});
@@ -465,7 +475,7 @@ P.push({tag:name});
 }
 return P;
 }
-const PALETTE=buildPalette();
+let PALETTE=buildPalette();
 const ALL_CATS=[...new Set(Object.values(TAGS).map(d=>d.cat))];
 /*QF-DATA-BEGIN*/
 const NPC=[];
@@ -660,9 +670,32 @@ return entries.find(e=>pluginEntrySegments(e).join("/").toLowerCase()===want)||n
 function rebuildPluginIndex(){
 PLUGIN_BLOCK_INDEX.clear();
 for(const p of PLUGINS)for(const b of p.blocks)PLUGIN_BLOCK_INDEX.set(p.name+"\u0000"+b.name,{plugin:p,block:b});
+syncPluginTags();
 }
 function findPluginBlock(pluginName,blockName){return PLUGIN_BLOCK_INDEX.get(pluginName+"\u0000"+blockName)||null}
 function allPluginBlocks(){return PLUGINS.flatMap(p=>p.blocks.map(b=>({plugin:p,block:b})))}
+/* ПЛАГИНЫ: блоки в реестре TAGS и в палитре */
+const PLUGIN_CAT_BASE={act:"spawn",cond:"kill",text:"label",journal:"journal",fx:"fade",reward:"reward",option:"notify",step:"spawn",tpl:"spawn"};
+const PLUGIN_FIELD_T={text:"text",number:"number",decimal:"decimal",select:"select",item:"text",mob:"text",npc:"text",recipe:"text",quest:"text",step:"step",ui:"text",color:"text",sprite:"text"};
+const PLUGIN_FIELD_LIST={item:"dl-item",mob:"dl-mob",npc:"dl-npc",recipe:"dl-recipe",quest:"dl-quest",ui:"dl-ui",color:"dl-color"};
+function pluginTagName(pluginName,blockName){return "@"+pluginName+"/"+blockName}
+function pluginTagInfo(tag){const d=TAGS[tag];return d&&d.plug?d.plug:null}
+function pluginBaseTag(tag){const d=TAGS[tag];return d&&d.plug&&d.base?d.base:tag}
+function pluginFieldFor(a){const t=PLUGIN_FIELD_T[a.type]||"text";return{k:a.key,ru:a.ru||a.key,t,pt:a.type,req:!!a.required,def:String(a.default??""),ph:"",list:PLUGIN_FIELD_LIST[a.type]||"",opts:t==="select"?(a.options||[]).slice():null}}
+function pluginDefaultAttrs(tag){const d=TAGS[tag],out={};if(!d)return out;for(const f of d.attrs){let v=f.def??"";if(f.t==="select"&&v===""&&f.opts&&f.opts.length)v=f.opts[0];out[f.k]=v}return out}
+function syncPluginTags(){
+const live=new Map();
+for(const p of PLUGINS)for(const b of p.blocks)live.set(pluginTagName(p.name,b.name),{plugin:p,block:b});
+for(const[tag,d]of Object.entries(TAGS))if(d.plug)d.orphan=!live.has(tag);
+for(const[tag,{plugin,block}]of live){
+const cat=block.category||plugin.name;
+if(!CATS[cat])CATS[cat]=[cat,catInfo(cat)[1]];
+TAGS[tag]={ru:block.ru||block.name,cat,fam:cat==="cond"?"cond":cat==="fx"?"param":"node",kind:"s",hasinside:false,text:false,condAttr:"",desc:block.description||plugin.description||"",attrs:(block.attrs||[]).map(pluginFieldFor),allow:[],base:PLUGIN_CAT_BASE[cat]||"spawn",orphan:false,plug:{plugin:plugin.name,block:block.name,version:plugin.version,expand:block.expand||""}};
+}
+rebuildPalette();
+}
+function rebuildPalette(){PALETTE=buildPalette()}
+function paletteCats(){const seen=new Set();for(const e of PALETTE){const d=TAGS[e.tag];if(d)seen.add(d.cat)}return Object.keys(CATS).filter(c=>seen.has(c))}
 function savePluginStorage(){
 try{localStorage.setItem(PLUGIN_STORE_KEY,JSON.stringify({dir:PLUGIN_DIR,plugins:PLUGINS.map(p=>({manifest:p.manifest,questFiles:p.questFiles||{},dir:p.dir||null,source:p.source||"browser",folder:p.folder||"",installedAt:p.installedAt||Date.now()}))}))}catch(e){pluginDiag("warn","","Не удалось сохранить список плагинов в localStorage: "+e.message)}
 }
@@ -716,7 +749,7 @@ return{loaded:loaded.map(p=>p.name),failed,diagnostics:[...PLUGIN_DIAG],plugins:
 }
 function removePlugin(name){
 const i=PLUGINS.findIndex(p=>p.name===name);if(i<0)return false;
-PLUGINS.splice(i,1);rebuildPluginIndex();savePluginStorage();return true;
+PLUGINS.splice(i,1);rebuildPluginIndex();savePluginStorage();renderAll();return true;
 }
 function ensureProjectPlugins(p){if(!p)return[];if(!Array.isArray(p.plugins))p.plugins=[];return p.plugins}
 function normalizeAllProjectPlugins(){if(!S||!Array.isArray(S.projects))return;for(const p of S.projects)ensureProjectPlugins(p)}
@@ -929,7 +962,7 @@ function isDesc(a,b){const f=findBlk(activeQuest().steps,a);return f?!!findBlk(k
 function walkBlk(arr,fn){for(const n of arr){fn(n);if(n.children)walkBlk(n.children,fn)}}
 function renameQuestRefs(oldTitle,newTitle){if(!oldTitle||oldTitle===newTitle)return;const p=proj();if(!p)return;
 for(const{q}of allQuests(p.tree)){if(q.gate&&q.gate.quest===oldTitle)q.gate.quest=newTitle;
-walkBlk(q.steps,n=>{const d=TAGS[n.tag];if(!d)return;for(const a of d.attrs)if(a.t==="quest"&&n.attrs[a.k]===oldTitle)n.attrs[a.k]=newTitle})}}
+walkBlk(q.steps,n=>{const d=TAGS[n.tag];if(!d)return;for(const a of d.attrs)if((a.t==="quest"||a.pt==="quest")&&n.attrs[a.k]===oldTitle)n.attrs[a.k]=newTitle})}}
 function uniqStepId(q,base){let i=1,id=base;const ids=new Set(q.steps.map(s=>s.attrs.id));while(ids.has(id))id=base+"_"+(++i);return id}
 function cloneIds(n){const c=clone(n);walkBlk([c],x=>x.id=uid());return c}
 function topSelected(){const q=activeQuest();if(!q)return[];const out=[];
@@ -939,7 +972,7 @@ const folderIco='<svg class="fic" viewBox="0 0 16 16"><path d="M1.5 3.5h5l1.5 2h
 const fileIco='<svg class="fic" viewBox="0 0 16 16"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5z M9.5 1.5v3h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 const hexIco='<svg class="hexico" viewBox="0 0 12 12"><path d="M3 1h6l3 5-3 5H3L0 6z" fill="currentColor" opacity=".85"/></svg>';
 /* ══════════ XML ══════════ */
-function attrStr(n){const d=TAGS[n.tag],a=n.attrs,out=[];const isAuto=a.auto!==undefined;
+function attrStr(n){const d=TAGS[n.tag];if(!d||d.plug)return"";const a=n.attrs,out=[];const isAuto=a.auto!==undefined;
 for(const f of d.attrs){let v=a[f.k];if(v===undefined||v==="")continue;
 if(n.tag==="option"){if(isAuto&&(f.k==="to"||f.k==="text"))continue;if(!isAuto&&(f.k==="auto"||f.k==="check"||f.k==="start"))continue}
 if(n.tag==="complete"&&a.count!==undefined&&a.count!==""&&(f.k==="quest"||f.k==="step"))continue;
@@ -947,9 +980,9 @@ if(n.tag==="reward"){const m=a.mode||"exp";if(m==="exp"&&f.k!=="exp")continue;if
 if(n.tag==="color"&&a.name&&(f.k==="r"||f.k==="g"||f.k==="b"||f.k==="a"))continue;
 out.push(`${f.k}="${escA(v)}"`)}
 return out.length?" "+out.join(" "):""}
-function nodeXML(n,dep){const d=TAGS[n.tag],pad="  ".repeat(dep),at=attrStr(n);
+function nodeXML(n,dep){const d=TAGS[n.tag];if(!d||d.plug)return"";const pad="  ".repeat(dep),at=attrStr(n);
 const sep=dep===1&&n.tag==="step"?"\n\n":"\n";
-const kids=(n.children||[]).map(c=>nodeXML(c,dep+1)).join(sep);
+const kids=(n.children||[]).map(c=>nodeXML(c,dep+1)).filter(Boolean).join(sep);
 const txt=n.text||"";const tf=["intro","desc","finish"].includes(n.tag);
 if(d.text){
 if(tf&&txt&&!kids)return`${pad}<${n.tag}${at}>${esc(txt)}</${n.tag}>`;
@@ -1154,6 +1187,9 @@ if(q.gate&&q.gate.quest&&!titles.has(q.gate.quest))add("warn",`Гейт ссыл
 let hasKill=false;walkBlk(q.steps,n=>{if(n.tag==="kill")hasKill=true});
 walkBlk(q.steps,n=>{const d=TAGS[n.tag];
 if(!d){add("error",`Неизвестный тег <${n.tag}> — нет в реестре`,q,n.id);return}
+if(d.plug){if(d.orphan)add("error",`Блок плагина «${d.plug.plugin}» (${d.ru}): плагин не установлен`,q,n.id);
+else add("warn",`Блок плагина «${d.plug.plugin}» (${d.ru}): экспорт блоков плагинов пока не разворачивает их в XML`,q,n.id);
+for(const a of d.attrs)if(a.req&&!String(n.attrs[a.k]??"").trim())add("error",`Блок плагина «${d.ru}»: не заполнен обязательный атрибут «${a.k}»`,q,n.id);return}
 for(const a of d.attrs)if(a.req&&!String(n.attrs[a.k]??"").trim())add("error",`<${n.tag}>: не заполнен обязательный атрибут «${a.k}»`,q,n.id);
 for(const c of n.children){if(TPL_COND[n.tag]&&COND.includes(c.tag))continue;if(!d.allow.includes(c.tag))add("error",`<${c.tag}> не может быть внутри <${n.tag}> (см. allowed в реестре)`,q,c.id)}
 });
@@ -1226,6 +1262,7 @@ function ctlHTML(n){const sys=n.tag==="step"&&SYS_STEPS.includes(n.attrs.id);
 return`<span class="bctl"><button data-act="b-up" data-id="${n.id}" title="Выше">↑</button><button data-act="b-down" data-id="${n.id}" title="Ниже">↓</button><button data-act="b-dup" data-id="${n.id}" title="Дублировать" ${sys?"disabled":""}>⧉</button><button data-act="b-del" data-id="${n.id}" title="Удалить">✕</button></span>`}
 function sumText(n,max){const raw=String(sum(n)??""),u=visibleUnits(raw);return paintText(max&&u.length>max?serializeUnits(u.slice(0,max)):raw)}
 function label(n){const d=TAGS[n.tag];let ru=d.ru,icon=d.fam==="cond"?hexIco:"";
+if(d.plug)icon='<span class="plgico" title="Блок плагина">🧩</span>';
 if(n.tag==="option"){if(n.attrs.auto!==undefined){ru="Авто-опция";icon='<span class="optico">⚡</span>'}else ru="Кнопка"}
 let sm="";
 if(!d.text){const a=n.attrs;
@@ -1239,10 +1276,10 @@ const isBtnOpt=n.tag==="option"&&n.attrs.auto===undefined;
 const opened=isBtnOpt?ui.expB.includes(n.id):!ui.colB.includes(n.id);
 const isC=!soft&&opened&&(d.kind==="c"||(kids.length>0&&d.allow.length>0));
 const s=selIds.has(n.id)?" sel":"";
-const fam=PARAM_TAGS.has(n.tag)?" fam-param":"";
+const fam=(PARAM_TAGS.has(n.tag)||d.fam==="param")?" fam-param":"";
 const auto=n.tag==="option"&&n.attrs.auto!==undefined?" auto-opt":"";
 const tint=n.tag==="option"?"":` style="--c:${tagColor(n.tag)}"`;
-const cat=` cat-${d.cat}`;const id=n.id;
+const cat=d.plug?" cat-plug":" cat-"+d.cat;const id=n.id;
 const shape='<div class="shape"><div class="bg"></div></div>';
 const hb=d.hasinside&&kids.length?'<span class="hasinside" title="Есть вложенные теги">влож.</span>':"";
 if(isC){
@@ -1299,6 +1336,7 @@ body.innerHTML=(p.tree.length?renderNodes(p.tree):`<div class="emptyBig" style="
 body.scrollTop=st}
 /* PALETTE / INSPECTOR */
 function resolveTarget(tag,q=activeQuest(),sf=null){if(!q)return null;
+tag=pluginBaseTag(tag);
 if(STEP_TAGS.includes(tag)){let idx=q.steps.findIndex(s=>s.attrs.id==="#end");if(idx<0)idx=q.steps.length;
 if(sel&&sel.type==="block"){const f=sf||findBlk(q.steps,sel.id);if(f&&f.parent===null&&STEP_TAGS.includes(f.node.tag))idx=f.idx+1}
 return{arr:q.steps,idx,parentUid:null}}
@@ -1314,21 +1352,23 @@ node:'<svg width="34" height="22" viewBox="0 0 34 22"><path d="M1 2h5l2 3h6l2-3h
 cond:'<svg width="34" height="22" viewBox="0 0 34 22"><path d="M1 2h13l2 3h6l2-3h9v13H24l-2 3h-6l-2-3H1z" fill="var(--c-cond)"/><path d="M4 6h4l2 3.5L8 13H4L2 9.5z" fill="#fff" opacity=".75"/></svg>',
 param:'<svg width="34" height="22" viewBox="0 0 34 22"><path d="M1 2h17l2 3h6l2-3h5v13H28l-2 3h-6l-2-3H1z" fill="var(--c-fx)"/></svg>'};
 function shapeFor(d,color){if(d.fam==="step")return SHAPES.step.replaceAll("var(--c-step)",color);if(d.fam==="cond")return SHAPES.cond;if(PARAM_TAGS.has(d.tag||"")||d.fam==="param")return SHAPES.param;return SHAPES.node.replaceAll("var(--c-text)",color)}
-function renderPalette(){const aq=activeQuest(),qs=aq?aq.steps:[],sf=sel&&sel.type==="block"?findBlk(qs,sel.id):null,srch=ui.pq.trim().toLowerCase(),cat=ui.pcat;
-const chips=[`<button data-act="pcat" data-cat="all" class="${cat==="all"?"on":""}">Все</button>`]+ALL_CATS.map(k=>{const[ru,c]=catInfo(k);return`<button data-act="pcat" data-cat="${k}" class="${cat===k?"on":""}" style="--ac:${c}">${ru}</button>`}).join("");
+function renderPalette(){const aq=activeQuest(),qs=aq?aq.steps:[],sf=sel&&sel.type==="block"?findBlk(qs,sel.id):null,srch=ui.pq.trim().toLowerCase(),cats=paletteCats(),cat=cats.includes(ui.pcat)?ui.pcat:"all";ui.pcat=cat;
+const chips=[`<button data-act="pcat" data-cat="all" class="${cat==="all"?"on":""}">Все</button>`]+cats.map(k=>{const[ru,c]=catInfo(k);return`<button data-act="pcat" data-cat="${escA(k)}" class="${cat===k?"on":""}" style="--ac:${c}">${esc(ru)}</button>`}).join("");
 let ctx="Выбери блок на холсте — палитра подскажет, куда вставится новый. Ctrl+клик или рамка ЛКМ по пустому месту — несколько блоков.";
 if(selIds.size>1)ctx=`Выбрано <b>${selIds.size}</b> блоков — перетащи любой из них, чтобы перенести все.`;
 else if(sel&&sel.type==="block"){if(sf)ctx=`Контекст: <b>${esc(TAGS[sf.node.tag].ru)}</b> ${sumText(sf.node,40)}`}
 else if(sel&&sel.type==="quest")ctx="Контекст: <b>квест</b> — новые шаги встанут перед #end.";
 const cards=PALETTE.map((e,i)=>{const d=TAGS[e.tag];if(cat!=="all"&&d.cat!==cat)return"";
-const ru=e.ru||d.ru;if(srch&&!(ru+" "+e.tag).toLowerCase().includes(srch))return"";
+const ru=e.ru||d.ru;const pl=d.plug;if(srch&&!`${ru} ${e.tag}${pl?` ${pl.plugin} ${pl.block}`:""}`.toLowerCase().includes(srch))return"";
 const ok=!!resolveTarget(e.tag,aq,sf)&&!(e.sys&&qs.some(s=>s.attrs.id===e.preset.attrs.id));
 const col=e.preset?.attrs?.auto!==undefined?"#6E5BFF":tagColor(e.tag);
-return`<div class="pcard${ok?"":" dim"}" draggable="true" data-pal="${i}" data-act="pal-ins" data-i="${i}" title="${escA(d.desc)}">${shapeFor({...d,tag:e.tag},col)}<span class="pt"><b>${esc(ru)}</b><span>&lt;${e.tag}&gt;</span></span><span class="plus">＋</span></div>`}).join("");
+const sub=pl?`<span class="plgsrc">🧩 <b>${esc(pl.plugin)}</b></span>`:`<span>&lt;${e.tag}&gt;</span>`;
+const ttl=pl?`Плагин «${pl.plugin}» · ${pl.block}${d.desc?" — "+d.desc:""}`:d.desc;
+return`<div class="pcard${pl?" plug":""}${ok?"":" dim"}" draggable="true" data-pal="${i}" data-act="pal-ins" data-i="${i}" title="${escA(ttl)}">${shapeFor({...d,tag:e.tag},col)}<span class="pt"><b>${esc(ru)}</b>${sub}</span><span class="plus">＋</span></div>`}).join("");
 const legend=`<div class="legend"><span>Паз = семейство:</span>${SHAPES.step}<span>шаг</span>${SHAPES.node}<span>стек</span>${SHAPES.cond}<span>условие</span>${SHAPES.param}<span>параметр</span></div>`;
 return`<div class="insp"><input placeholder="Поиск блоков…" data-inp="pq" value="${escA(ui.pq)}"><div class="catchips">${chips}</div>${legend}<div class="ctxhint">${ctx}</div>${cards||`<div class="rootdrop pal-empty">Нет блоков по запросу</div>`}</div>`}
 function filterPalette(box=$("#rightBody .insp")){if(!box)return;const srch=ui.pq.trim().toLowerCase();let shown=0;
-box.querySelectorAll(".pcard").forEach(el=>{const e=PALETTE[+el.dataset.i];const d=TAGS[e.tag];const ok=!srch||((e.ru||d.ru)+" "+e.tag).toLowerCase().includes(srch);el.style.display=ok?"":"none";if(ok)shown++});
+box.querySelectorAll(".pcard").forEach(el=>{const e=PALETTE[+el.dataset.i];const d=TAGS[e.tag];const pl=d.plug;const ok=!srch||`${e.ru||d.ru} ${e.tag}${pl?` ${pl.plugin} ${pl.block}`:""}`.toLowerCase().includes(srch);el.style.display=ok?"":"none";if(ok)shown++});
 let em=box.querySelector(".pal-empty");if(shown)em?.remove();else if(!em){em=document.createElement("div");em.className="rootdrop pal-empty";em.textContent="Нет блоков по запросу";box.appendChild(em)}}
 function fieldHTML(f,n){const v=n.attrs[f.k]??"";const req=f.req?`<span class="req">*</span>`:"";
 let inp="";const base=`data-fkey="${f.k}" data-fuid="${n.id}"`;
@@ -1390,7 +1430,7 @@ else if(n.tag==="reward"){const m=n.attrs.mode||"exp";
 fields+=`<div class="seg">${["exp","item","recipe"].map(x=>`<button data-act="rew-mode" data-mode="${x}" class="${m===x?"on":""}">${x==="exp"?"Опыт":x==="item"?"Предмет":"Рецепт"}</button>`).join("")}</div>`;
 fields+=d.attrs.filter(a=>a.k==="mode"?false:m==="exp"?a.k==="exp":m==="item"?["item","count"].includes(a.k):["recipe","type"].includes(a.k)).map(a=>fieldHTML(a,n)).join("")}
 else fields=d.attrs.map(a=>{if(n.tag==="step"&&SYS_STEPS.includes(n.attrs.id)&&a.k==="id")return`<div class="field"><label>ID (системный)</label><input value="${escA(n.attrs.id)}" disabled></div>`;return fieldHTML(a,n)}).join("");
-if(!d.text&&!d.attrs.length)fields+=`<div class="fhint">У этого блока нет атрибутов — его настройки задаются вложенными блоками (вкладка «Блоки»).</div>`;
+if(!d.text&&!d.attrs.length)fields+=`<div class="fhint">${d.plug?"У блока плагина нет атрибутов.":"У этого блока нет атрибутов — его настройки задаются вложенными блоками (вкладка «Блоки»)."}</div>`;
 let textEd="";
 if(d.text)textEd=`<div class="field"><label>Текст</label>
 <div class="tawrap"><div class="taback" data-taback="${n.id}">${paintText(n.text||"")}\n</div><textarea class="tafront" data-fkey="__text" data-fuid="${n.id}" data-tafront="${n.id}" data-raw="${escA(n.text||"")}" spellcheck="false">${esc(ui.syms?(n.text||""):stripMarkers(n.text||""))}</textarea></div>
@@ -1398,9 +1438,10 @@ if(d.text)textEd=`<div class="field"><label>Текст</label>
 <label class="row symsrow"><input type="checkbox" data-act="toggle-syms" ${ui.syms?"checked":""}> Служебные символы</label>
 ${ui.cpick?cpickerHTML(n.id):""}
 <div class="fhint">Цвет в игре: [RRGGBB]текст[-]. Выдели фрагмент и вставь цвет — превью на холсте и в поле покажет его сразу.</div></div>`;
-const sys=n.tag==="step"&&SYS_STEPS.includes(n.attrs.id);
-return`<div class="insp" style="--c:${tagColor(n.tag)}"><div class="insp-head"><span class="dot"></span><b>${esc(d.ru)}</b><span class="mono">&lt;${n.tag}&gt;</span></div>
+const sys=n.tag==="step"&&SYS_STEPS.includes(n.attrs.id);const pd=d.plug;
+return`<div class="insp" style="--c:${tagColor(n.tag)}"><div class="insp-head"><span class="dot"></span><b>${esc(d.ru)}</b>${pd?`<span class="plgflag">🧩 ${esc(pd.plugin)}${pd.orphan?" · не установлен":""}</span>`:`<span class="mono">&lt;${n.tag}&gt;</span>`}</div>
 <div class="insp-desc">${esc(d.desc)}</div>${fields}${textEd}
+${pd?`<div class="fhint">Блок плагина «${esc(pd.plugin)}» v${esc(pd.version||"?")} · ${esc(pd.block)}. Размещается как &lt;${esc(d.base)}&gt;, при экспорте разворачивается в игровой код.${pd.expand?`<details class="plgcode"><summary>Фрагмент разворачивания</summary><pre class="xml">${esc(pd.expand)}</pre></details>`:""}</div>`:""}
 ${n.tag==="step"&&!sys?`<div class="fhint">Правила id: snake_case, латиница, суффикс _step. При переименовании ссылки to/auto обновятся автоматически.</div>`:""}
 <div class="ins-actions"><button class="btn" data-act="b-up" data-id="${n.id}">↑ Выше</button><button class="btn" data-act="b-down" data-id="${n.id}">↓ Ниже</button><button class="btn" data-act="b-dup" data-id="${n.id}" ${sys?"disabled":""}>⧉ Дубликат</button><button class="btn danger" data-act="b-del" data-id="${n.id}">✕ Удалить</button></div></div>`}
 function problemsHTML(){const P=validate();
@@ -1490,7 +1531,7 @@ function openNewProjectChoice(){openModal(`<h3>Новый проект</h3>
 <p style="font-size:12.5px;color:var(--dim);margin-bottom:14px">Создай пустой проект или импортируй папку с квестами</p>
 <div class="dfoot"><button class="btn" data-act="proj-import">⤓ Импорт проекта</button><button class="btn primary" data-act="proj-new">＋ Новый проект</button></div>`)}
 function openRegistry(){const t=ui.regTag;
-const groups=ALL_CATS.map(c=>{const[ru]=catInfo(c);return`<div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--dim);padding:7px 9px 3px">${ru.toUpperCase()}</div>`+Object.entries(TAGS).filter(([,x])=>x.cat===c).map(([k])=>`<button data-act="reg-sel" data-tag="${k}" class="${k===t?"on":""}">&lt;${k}&gt;</button>`).join("")}).join("");
+const groups=ALL_CATS.map(c=>{const[ru]=catInfo(c);return`<div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--dim);padding:7px 9px 3px">${ru.toUpperCase()}</div>`+Object.entries(TAGS).filter(([,x])=>x.cat===c&&!x.plug).map(([k])=>`<button data-act="reg-sel" data-tag="${k}" class="${k===t?"on":""}">&lt;${k}&gt;</button>`).join("")}).join("");
 const body=ui.regTab==="tags"?`<div class="regwrap"><div class="reglist">${groups}</div><pre class="xml regjson">${hlXML(xmlOfTag(t))}</pre></div>`:GUIDE;
 openModal(`<h3>Реестр тегов <span class="devtag">XML · DEV</span></h3>
 <div class="regnote">Реестр — данные, не код. Конечные пользователи его не редактируют: он вшивается при сборке.</div>
@@ -1502,6 +1543,8 @@ const nq=Q(f,"Новый квест","Wizard",[B("step",{id:"#start"},[B("desc",
 commit(()=>{const dest=folderId?findTree(folderId):null;if(dest&&dest.node.type==="folder")dest.node.children.push(nq);else proj().tree.push(nq);S.qid=nq.id;sel={type:"quest"};selIds.clear();ui.rtab="ins"});
 toast("Квест создан: "+f)}
 function makePresetNode(entry,q){const preset=entry.preset||{};const attrs=clone(preset.attrs||{});
+const pd=TAGS[entry.tag]?.plug;
+if(pd){const node=B(entry.tag,pluginDefaultAttrs(entry.tag));node.plugin=pd.plugin;node.pblock=pd.block;node.pver=pd.version||"";return node}
 const kids=(preset.kids||[]).map(k=>{
 if(k[0]==="__cond"){const ct=TPL_COND[entry.tag];const cd=TAGS[ct];const ca={};
 if(cd)for(const a of cd.attrs){
@@ -1520,9 +1563,9 @@ function insertPal(i){const e=PALETTE[i];const q=activeQuest();
 if(!q){toast("Открой квест");return}
 if(e.sys&&q.steps.some(s=>s.attrs.id===e.preset.attrs.id)){toast(`Шаг ${e.preset.attrs.id} уже есть в квесте`);return}
 const t=resolveTarget(e.tag);
-if(!t){toast(STEP_TAGS.includes(e.tag)?"Открой квест":"Сначала выбери контейнер (шаг, опцию, info…) на холсте");return}
+if(!t){const base=pluginBaseTag(e.tag);toast(STEP_TAGS.includes(base)?"Открой квест":TAGS[e.tag]?.plug?`Сначала выбери контейнер, куда вставляется блок (как <${base}>)`:"Сначала выбери контейнер (шаг, опцию, info…) на холсте");return}
 const node=makePresetNode(e,q);
-commit(()=>{t.arr.splice(t.idx,0,node);setSel(node.id);ui.rtab="ins"});
+commit(()=>{if(node.plugin)setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");t.arr.splice(t.idx,0,node);setSel(node.id);ui.rtab="ins"});
 requestAnimationFrame(()=>document.querySelector(`#canvas [data-uid="${node.id}"]`)?.scrollIntoView({block:"center",behavior:"smooth"}));
 toast("Добавлено: "+(e.ru||TAGS[e.tag].ru))}
 function delBlk(id){const q=activeQuest();const f=findBlk(q.steps,id);if(!f)return;
@@ -1862,14 +1905,15 @@ const q=activeQuest();const plan=ctx.plan;
 if(!q||!plan)return;
 const{arr,idx,parentUid}=plan;
 const check=(tag)=>{
+tag=pluginBaseTag(tag);
 if(STEP_TAGS.includes(tag))return parentUid===null;
 if(parentUid===null)return false;
 const pf=findBlk(q.steps,parentUid);return pf&&TAGS[pf.node.tag].allow.includes(tag)};
 if(ctx.type==="pal"){const entry=PALETTE[ctx.i];
 if(entry.sys&&q.steps.some(s=>s.attrs.id===entry.preset.attrs.id)){toast(`Шаг ${entry.preset.attrs.id} уже есть в квесте`);return}
-if(!check(entry.tag)){toast(parentUid===null&&STEP_TAGS.includes(entry.tag)?"Шаги живут на верхнем уровне квеста":`Нельзя вложить <${entry.tag}> сюда`);return}
+if(!check(entry.tag)){toast(parentUid===null&&STEP_TAGS.includes(pluginBaseTag(entry.tag))?"Шаги живут на верхнем уровне квеста":`Нельзя вложить <${entry.tag}> сюда`);return}
 const node=makePresetNode(entry,q);
-commit(()=>{arr.splice(Math.min(idx,arr.length),0,node);setSel(node.id);ui.rtab="ins"});toast("Добавлено: "+(entry.ru||TAGS[entry.tag].ru));return}
+commit(()=>{if(node.plugin)setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");arr.splice(Math.min(idx,arr.length),0,node);setSel(node.id);ui.rtab="ins"});toast("Добавлено: "+(entry.ru||TAGS[entry.tag].ru));return}
 const uids=ctx.type==="multi"?ctx.uids:[ctx.uid];
 for(const id of uids){const f=findBlk(q.steps,id);if(!f)return;
 if(parentUid&&(parentUid===id||isDesc(id,parentUid))){toast("Нельзя вложить блок в самого себя");return}

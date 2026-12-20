@@ -35,6 +35,19 @@
   `web/bridge.js` — `pickPluginsFolder`/`readPluginsDir`.
   Проекты хранят `p.plugins` (`{name,version}`), установленные плагины —
   в `localStorage["questforge_plugins_v1"]`.
+- Плагины, этап 2: блоки плагинов регистрируются в `TAGS` под тегом
+  `@<плагин>/<блок>` (`syncPluginTags`, `rebuildPluginIndex` → `syncPluginTags`;
+  `plug:{plugin,block,version,expand}`, `base`, `orphan`). `PALETTE` стала
+  `let` и пересобирается (`rebuildPalette`); `paletteCats` даёт категории
+  с блоками; карточка помечена `.pcard.plug`/`🧩 плагин`.
+  Размещение — по `base` из `PLUGIN_CAT_BASE` (`resolveTarget`,
+  `pluginBaseTag`, drop/touch-проверки). `makePresetNode` создаёт узел
+  `{tag, plugin, pblock, pver, attrs:<дефолты>}`; `insertPal`/drop пишут
+  использование в `setProjectPlugin`. Инспектор показывает описание, поля и
+  `<details>` с фрагментом разворачивания; `attrStr`/`nodeXML` пропускают
+  блоки плагинов (экспорт — этап 3), `validate` даёт warn/error, реестр
+  (`openRegistry`) скрывает плагинные теги. Удаление плагина помечает его
+  теги `orphan` (узлы продолжают рисоваться, палитра обновляется).
 
 ## Дальше
 
