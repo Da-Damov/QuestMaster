@@ -340,7 +340,7 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
       <input id="homeQ" placeholder="Поиск проекта…" data-inp="hq">
       <select data-inp="hsort"><option value="recent">Недавние</option><option value="name">Имя</option><option value="quests">Квесты</option></select>
       <button class="ibtn" data-act="settings" title="Настройки"></button>
-      <button class="btn" data-act="plugins" title="Установленные плагины"> Плагины</button>
+      <button class="btn" data-act="plugins" title="Глобальные плагины"> Глобальные плагины</button>
       <button class="btn" data-act="proj-import" title="Импортировать папку с квестами">⤓ Импорт проекта</button>
       <button class="btn primary" data-act="proj-new">＋ Новый</button>
     </div>
@@ -353,7 +353,7 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
     <button class="ibtn" data-act="go-home" title="К проектам">◂</button>
     <span id="projLabel">—</span>
     <span id="saveInd">Сохранено</span>
-    <button class="ibtn" data-act="plugins" title="Плагины"></button>
+    <button class="ibtn" data-act="plugins" title="Глобальные плагины"></button>
     <button class="ibtn" data-act="export" title="Экспорт">⇩</button>
     <button class="ibtn" data-act="settings" title="Настройки"></button>
   </header>
@@ -967,7 +967,7 @@ rebuildPalette();
 function rebuildPalette(){PALETTE=buildPalette()}
 function paletteCats(){const seen=new Set();for(const e of PALETTE){const d=TAGS[e.tag];if(d)seen.add(d.cat)}return Object.keys(CATS).filter(c=>seen.has(c))}
 function savePluginStorage(){
-try{localStorage.setItem(PLUGIN_STORE_KEY,JSON.stringify({dir:PLUGIN_DIR,plugins:PLUGINS.map(p=>({manifest:p.manifest,questFiles:p.questFiles||{},dir:p.dir||null,source:p.source||"browser",folder:p.folder||"",installedAt:p.installedAt||Date.now()}))}))}catch(e){pluginDiag("warn","","Не удалось сохранить список плагинов в localStorage: "+e.message)}
+try{localStorage.setItem(PLUGIN_STORE_KEY,JSON.stringify({dir:PLUGIN_DIR,plugins:PLUGINS.map(p=>({manifest:p.manifest,questFiles:p.questFiles||{},dir:p.dir||null,source:p.source||"browser",folder:p.folder||"",installedAt:p.installedAt||Date.now(),global:!!p.global}))}))}catch(e){pluginDiag("warn","","Не удалось сохранить список плагинов в localStorage: "+e.message)}
 }
 function loadPluginRegistry(){
 PLUGINS.length=0;PLUGIN_DIR="";PLUGIN_DIAG.length=0;
@@ -980,7 +980,7 @@ const parsed=validatePluginManifest(sp&&sp.manifest,"localStorage");
 if(!parsed.valid){parsed.errors.forEach(m=>pluginDiag("error",sp?.manifest?.name||"",m,"localStorage"));continue}
 const man=parsed.manifest,questFiles={};
 if(sp.questFiles&&typeof sp.questFiles==="object")for(const[k,v]of Object.entries(sp.questFiles))if(typeof v==="string")questFiles[k]=v;
-PLUGINS.push({name:man.name,version:man.version,author:man.author,description:man.description,manifest:man,blocks:man.blocks,quests:man.quests.slice(),questFiles,dir:sp.dir||null,source:sp.source||"browser",folder:sp.folder||"",installedAt:sp.installedAt||Date.now()});
+PLUGINS.push({name:man.name,version:man.version,author:man.author,description:man.description,manifest:man,blocks:man.blocks,quests:man.quests.slice(),questFiles,dir:sp.dir||null,source:sp.source||"browser",folder:sp.folder||"",installedAt:sp.installedAt||Date.now(),global:!!sp.global});
 }
 rebuildPluginIndex();
 }
@@ -1007,9 +1007,9 @@ const ent=pluginFindEntry(list,rootSegs,qp);
 if(!ent){pluginDiag("warn",man.name,`Не найден файл квеста «${qp}»`,mfPath);continue}
 questFiles[man.quests.find(x=>x.toLowerCase()===qp.toLowerCase())||qp]=ent.text;
 }
-const plugin={name:man.name,version:man.version,author:man.author,description:man.description,manifest:man,blocks:man.blocks,quests:man.quests.slice(),questFiles,dir:opts.dir||null,source:opts.source||"browser",folder:folderName,installedAt:Date.now()};
+const plugin={name:man.name,version:man.version,author:man.author,description:man.description,manifest:man,blocks:man.blocks,quests:man.quests.slice(),questFiles,dir:opts.dir||null,source:opts.source||"browser",folder:folderName,installedAt:Date.now(),global:!!opts.markGlobal};
 const prevIdx=PLUGINS.findIndex(p=>p.name===plugin.name);
-if(prevIdx>=0){plugin.installedAt=PLUGINS[prevIdx].installedAt||plugin.installedAt;PLUGINS[prevIdx]=plugin}else PLUGINS.push(plugin);
+if(prevIdx>=0){plugin.installedAt=PLUGINS[prevIdx].installedAt||plugin.installedAt; if(PLUGINS[prevIdx].global) plugin.global=true; if(opts.markGlobal) plugin.global=true; PLUGINS[prevIdx]=plugin}else PLUGINS.push(plugin);
 loaded.push(plugin);
 }
 if(opts.syncDir&&opts.dir)for(let i=PLUGINS.length-1;i>=0;i--){const p=PLUGINS[i];if(p.source==="native"&&p.dir===opts.dir&&!loaded.some(x=>x.name===p.name))PLUGINS.splice(i,1)}
@@ -1022,39 +1022,41 @@ const i=PLUGINS.findIndex(p=>p.name===name);if(i<0)return false;
 PLUGINS.splice(i,1);rebuildPluginIndex();savePluginStorage();renderAll();return true;
 }
 function ensureProjectPlugins(p){if(!p)return[];if(!Array.isArray(p.plugins))p.plugins=[];return p.plugins}
-function normalizeAllProjectPlugins(){if(!S||!Array.isArray(S.projects))return;for(const p of S.projects)ensureProjectPlugins(p)}
+function ensureProjectGlobalPluginState(p){if(!p)return p; if(!Array.isArray(p.disabledGlobalPlugins))p.disabledGlobalPlugins=[]; if(!Array.isArray(p.enabledGlobalPlugins))p.enabledGlobalPlugins=[]; if(!Array.isArray(p.globalSeen))p.globalSeen=[]; return p}
+function normalizeAllProjectPlugins(){if(!S||!Array.isArray(S.projects))return;for(const p of S.projects){ensureProjectPlugins(p);ensureProjectGlobalPluginState(p)}}
 function projectPluginRef(p,name){return ensureProjectPlugins(p).find(x=>x&&x.name===name)||null}
 function setProjectPlugin(p,name,version){const list=ensureProjectPlugins(p);const i=list.findIndex(x=>x&&x.name===name);const prev=i>=0?list[i]:null;const ref={name,version:String(version||"0.0.0"),exportQuests:prev&&prev.exportQuests===false?false:true};if(i>=0)list[i]=ref;else list.push(ref);return ref}
 function removeProjectPlugin(p,name){const list=ensureProjectPlugins(p);const i=list.findIndex(x=>x&&x.name===name);if(i>=0)list.splice(i,1);return i>=0}
 function setProjectPluginExport(p,name,on){const list=ensureProjectPlugins(p);let r=list.find(x=>x&&x.name===name);if(!r){r={name,version:(PLUGINS.find(x=>x.name===name)||{}).version||"0.0.0",exportQuests:!!on};list.push(r)}else r.exportQuests=!!on;return r}
-function projectPluginExportEnabled(p,name){const r=projectPluginRef(p,name);return !r||r.exportQuests!==false}
+function projectPluginExportEnabled(p,name){const r=projectPluginRef(p,name);if(r) return r.exportQuests!==false; const pl=PLUGINS.find(x=>x.name===name); if(pl&&pl.global) return isGlobalPluginActiveForProject(p,name); return true}
 function addPluginToProject(p,name){const pl=PLUGINS.find(x=>x.name===name);if(!pl||!p)return false;setProjectPlugin(p,name,pl.version);return true}
 function countPluginUsage(p,name){let c=0;(function walk(arr){for(const n of arr||[]){const d=TAGS[n.tag];if((d&&d.plug&&d.plug.plugin===name)||n.plugin===name)c++;if(n.children)walk(n.children);if(n.steps)walk(n.steps)}})(p&&p.tree||[]);return c}
-function projectUsesPlugin(p,name){if(projectPluginRef(p,name))return true;return countPluginUsage(p,name)>0}
+function isGlobalPluginActiveForProject(p,name){const pl=PLUGINS.find(x=>x.name===name); if(!pl||!pl.global) return false; ensureProjectGlobalPluginState(p); if(p.disabledGlobalPlugins.includes(name)) return false; if(p.enabledGlobalPlugins.includes(name)) return true; if(p.globalSeen.includes(name)) return true; return false}
+function setGlobalPluginActiveForProject(p,name,on){ensureProjectGlobalPluginState(p); p.disabledGlobalPlugins=p.disabledGlobalPlugins.filter(x=>x!==name); p.enabledGlobalPlugins=p.enabledGlobalPlugins.filter(x=>x!==name); const pl=PLUGINS.find(x=>x.name===name); const seen=p.globalSeen.includes(name); if(on){ if(!seen) p.enabledGlobalPlugins.push(name); }
+ else { if(seen) p.disabledGlobalPlugins.push(name); /* if not seen and not enabled, already off */ }
+}
+function projectHasPlugin(p,name){if(projectPluginRef(p,name)) return true; return isGlobalPluginActiveForProject(p,name)}
+function projectUsesPlugin(p,name){if(projectHasPlugin(p,name))return true;return countPluginUsage(p,name)>0}
+function markProjectGlobalSeen(p){ensureProjectGlobalPluginState(p); const names=PLUGINS.filter(x=>x.global).map(x=>x.name); for(const n of names){ if(!p.globalSeen.includes(n)&&!p.enabledGlobalPlugins.includes(n)&&!p.disabledGlobalPlugins.includes(n)) p.globalSeen.push(n) } }
 function pluginQuestExportFiles(plugin){const out=[];if(!plugin||!plugin.questFiles)return out;const used=new Set();for(const qp of(plugin.quests||[])){const txt=plugin.questFiles[qp];if(typeof txt!=="string")continue;const orig=String(qp).split(/[\\/]/).filter(Boolean).pop()||"quest.xml";let base=orig;const low=base.toLowerCase();if(used.has(low)){const ext=(base.match(/(\.[^.]+)$/)||[""])[0];const stem=ext?base.slice(0,-ext.length):base;let i=2,n=base;while(used.has(n.toLowerCase())){n=stem+"_"+i+ext;i++}base=n}used.add(base.toLowerCase());const rec={path:base,data:txt,src:qp};if(base!==orig)rec.renamedFrom=orig;out.push(rec)}return out}
 function pluginExportSubdir(){return"_plugins"}
-function openPlugins(){const p=proj();openModal(`<h3> Плагины проекта <span class="devtag">${PLUGINS.length} устан.</span></h3>
-<div class="regnote">Проект: <b>${esc(p?.name||"—")}</b>. Здесь можно подключать плагины к проекту и управлять установленными плагинами. Плагин — папка с <span class="mono">manifest.json</span> и подпапкой квестов.</div>
+function openPlugins(){openModal(`<h3> Глобальные плагины <span class="devtag">${PLUGINS.length} устан.</span></h3>
+<div class="regnote">Глобальные плагины подключаются к новым проектам по умолчанию. Здесь можно добавить, включить/отключить глобальность и удалить плагины. Локальные (точечные) плагины настраиваются в настройках проекта.</div>
 ${pluginsHTML()}`,true)}
 function pluginsHTML(){
-const p=proj();
 const list=PLUGINS.map(plg=>{
-const ref=p?projectPluginRef(p,plg.name):null;
-const usedCount=p?countPluginUsage(p,plg.name):0;
-const inProject=!!ref||usedCount>0;
+const isGlobal=!!plg.global;
+const gBtn=`<button class="btn" data-act="plugin-toggle-global" data-name="${escA(plg.name)}">${isGlobal?"Отключить глобально":"Сделать глобальным"}</button>`;
 const blocks=plg.blocks.map(b=>`<span class="plgchip"><b>${esc(b.ru||b.name)}</b><span class="mono">${esc(b.name)}</span></span>`).join("");
 const qs=plg.quests.length?`<div class="fhint">Квесты в комплекте: ${plg.quests.map(esc).join(", ")}</div>`:"";
-const useNote=inProject?`<span class="plgtag" style="color:var(--ok,#7fdca2)">в проекте${usedCount?` · блоков: ${usedCount}`:""}</span>`:`<span class="plgtag">не в проекте</span>`;
-const projBtn=p?(ref?`<button class="btn" data-act="plugin-proj-remove" data-name="${escA(plg.name)}">Убрать из проекта</button>`:`<button class="btn" data-act="plugin-proj-add" data-name="${escA(plg.name)}">Добавить в проект</button>`):"";
+const gNote=isGlobal?`<span class="plgtag" style="color:var(--ok,#7fdca2)">глобальный</span>`:`<span class="plgtag">локальный/не глобальный</span>`;
 return`<div class="plgcard">
-<div class="plghead"><b>${esc(plg.name)}</b><span class="plgtag">v${esc(plg.version)}</span>${plg.author?`<span class="plgtag">${esc(plg.author)}</span>`:""}${useNote}<span class="spacer"></span>${projBtn}<button class="btn danger" data-act="plugin-del" data-name="${escA(plg.name)}">Удалить</button></div>
+<div class="plghead"><b>${esc(plg.name)}</b><span class="plgtag">v${esc(plg.version)}</span>${plg.author?`<span class="plgtag">${esc(plg.author)}</span>`:""}${gNote}<span class="spacer"></span>${gBtn}<button class="btn danger" data-act="plugin-del" data-name="${escA(plg.name)}">Удалить</button></div>
 ${plg.description?`<div class="plgdesc">${esc(plg.description)}</div>`:""}
 <div class="plgmeta">Блоков: ${plg.blocks.length} · Квестов: ${plg.quests.length}${plg.dir?` · Папка: <span class="mono">${esc(plg.dir)}</span>`:""}</div>
 ${blocks?`<div class="plgblocks">${blocks}</div>`:""}${qs}</div>`}).join("");
-const missing=(p?ensureProjectPlugins(p):[]).filter(r=>r&&r.name&&!PLUGINS.find(x=>x.name===r.name));
-const missingHTML=missing.length?`<div class="plgdiags"><h4>Подключены, но не установлены</h4>${missing.map(r=>`<div class="plgdiag warn"><span></span><div><b>${esc(r.name)}</b> <span class="mono">v${esc(r.version||"?")}</span><div>Плагин указан в проекте, но не установлен. Его блоки останутся помеченными как отсутствующие.</div><div style="margin-top:6px"><button class="btn small" data-act="plugin-proj-remove" data-name="${escA(r.name)}">Убрать из проекта</button></div></div></div>`).join("")}</div>`:"";
 const diag=PLUGIN_DIAG.length?`<div class="plgdiags"><h4>Диагностика</h4>${PLUGIN_DIAG.map(d=>`<div class="plgdiag ${d.level}"><span>${d.level==="error"?"":""}</span><div><b>${esc(d.plugin||"Плагины")}</b>${d.file?` <span class="mono">${esc(d.file)}</span>`:""}<div>${esc(d.msg)}</div></div></div>`).join("")}</div>`:"";
-return`<div class="plglist">${list||`<div class="rootdrop">Плагины не установлены. Импортируй папку с manifest.json.</div>`}</div>${missingHTML}${diag}
+return`<div class="plglist">${list||`<div class="rootdrop">Плагины не установлены. Импортируй папку с manifest.json.</div>`}</div>${diag}
 <div class="dfoot">${PLUGIN_DIR?`<button class="btn" data-act="plugin-reload" title="Перечитать папку ${escA(PLUGIN_DIR)}">↻ Обновить из папки</button>`:""}<button class="btn primary" data-act="plugin-import">⤓ Импорт плагина</button><button class="btn" data-act="modal-close">Закрыть</button></div>`;
 }
 async function readPluginEntriesT(root){
@@ -1072,16 +1074,24 @@ else if(/\.(json|xml)$/i.test(nm)){try{entries.push({segments:[...segs,nm],text:
 };
 await walk(root,[]);return entries;
 }
+let pluginImportTarget={mode:"global",pid:null};
 function finishPluginImport(name,entries,dir,source){
-const res=loadPluginsFromEntries(entries,{dir:dir||null,source:source||"browser",fallbackName:name});
+const isGlobal=pluginImportTarget.mode==="global";
+const res=loadPluginsFromEntries(entries,{dir:dir||null,source:source||"browser",fallbackName:name,markGlobal:isGlobal});
 if(dir){PLUGIN_DIR=dir;savePluginStorage()}
+if(!isGlobal && pluginImportTarget.pid){
+  const p=S.projects.find(x=>x.id===pluginImportTarget.pid);
+  if(p){ for(const nm of res.loaded){ addPluginToProject(p,nm); } p.modified=Date.now(); save(); }
+}
 renderAll();
 if(!res.loaded.length&&res.failed)toast("Плагины не загружены — смотри диагностику");
 else toast(`Плагины: установлено ${res.loaded.length}${res.failed?` · ошибок: ${res.failed}`:""}`);
-openPlugins();
+if(!isGlobal && pluginImportTarget.pid){ openProjectSettings(pluginImportTarget.pid); }
+else openPlugins();
 return res;
 }
-function openPluginImportInput(){
+function openPluginImportInput(mode,pid){
+pluginImportTarget={mode:mode||"global",pid:pid||null};
 let inp=$("#qfPluginImportDir");
 if(!inp){
 inp=document.createElement("input");inp.type="file";inp.id="qfPluginImportDir";inp.multiple=true;inp.hidden=true;
@@ -1100,10 +1110,10 @@ finishPluginImport(rootName||"плагин",entries,null,"browser");
 });
 document.body.appendChild(inp);
 }
-openPlugins();
 inp.click();
 }
-async function importPluginsFromFolder(){
+async function importPluginsFromFolder(mode,pid){
+pluginImportTarget={mode:mode||"global",pid:pid||null};
 if(window.QF&&typeof window.QF.pickPluginsFolder==="function"){
 try{const r=await window.QF.pickPluginsFolder();if(r===null)return;if(r&&Array.isArray(r.entries)){finishPluginImport(r.name,r.entries,r.dir||null,"native");return}}catch(e){}
 }
@@ -1219,6 +1229,42 @@ function normalizeSettings(){
 async function restoreCustomFonts(){
   const list=loadCustomFonts();
   for(const cf of list){ try{const ff=new FontFace(cf.id,`url(${cf.dataUrl})`); await ff.load(); document.fonts.add(ff);}catch(e){} }
+}
+function openProjectSettings(pid){
+  const p=S.projects.find(x=>x.id===pid)||proj(); if(!p){toast("Проект не найден");return}
+  ensureProjectPlugins(p); ensureProjectGlobalPluginState(p);
+  const globalList=PLUGINS.filter(pl=>pl.global);
+  const globalRows=globalList.length?globalList.map(pl=>{
+    const active=isGlobalPluginActiveForProject(p,pl.name);
+    const used=countPluginUsage(p,pl.name);
+    return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="proj-gplug-toggle" data-pid="${escA(p.id)}" data-name="${escA(pl.name)}" ${active?"checked":""} style="margin-top:3px"><div><div><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span>${used?` <span class="plgtag">блоков: ${used}</span>`:""}</div>${pl.description?`<div class="fhint">${esc(pl.description)}</div>`:""}</div></label>`;
+  }).join(""):`<div class="fhint">Глобальных плагинов нет. Добавь их в «Настройки → Глобальные плагины» на главном экране.</div>`;
+
+  const localRefs=ensureProjectPlugins(p);
+  const localRows=localRefs.length?localRefs.map(r=>{
+    const pl=PLUGINS.find(x=>x.name===r.name);
+    const used=countPluginUsage(p,r.name);
+    const title=pl?`<b>${esc(pl.name)}</b> <span class="mono">v${esc(r.version||pl.version||"?")}</span>`:`<b>${esc(r.name)}</b> <span class="mono">v${esc(r.version||"?")}</span> <span class="plgtag">не установлен</span>`;
+    const desc=pl?.description?`<div class="fhint">${esc(pl.description)}</div>`:"";
+    const en=projectPluginExportEnabled(p,r.name);
+    return `<div class="plgcard" style="margin:8px 0"><div class="plghead">${title}${used?` <span class="plgtag">блоков: ${used}</span>`:""}<span class="spacer"></span><label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" data-act="proj-lplug-toggle" data-pid="${escA(p.id)}" data-name="${escA(r.name)}" ${en?"checked":""}>включён</label><button class="btn danger" data-act="proj-lplug-remove" data-pid="${escA(p.id)}" data-name="${escA(r.name)}">Удалить</button></div>${desc}</div>`;
+  }).join(""):`<div class="fhint">Локальные плагины не подключены.</div>`;
+
+  const missing=localRefs.filter(r=>r&&r.name&&!PLUGINS.find(x=>x.name===r.name));
+  const missingHTML=missing.length?`<div class="plgdiags"><h4>Не установлены</h4>${missing.map(r=>`<div class="plgdiag warn"><span></span><div><b>${esc(r.name)}</b> <span class="mono">v${esc(r.version||"?")}</span><div>Плагин указан в проекте, но не установлен локально.</div></div></div>`).join("")}</div>`:"";
+
+  openModal(`<h3>Настройки проекта</h3>
+  <div class="frow" style="margin-top:4px"><div class="field" style="flex:1;margin:0"><label>Имя проекта</label><input id="psName" value="${escA(p.name)}"></div><button class="btn" data-act="proj-settings-rename" data-pid="${escA(p.id)}" style="align-self:flex-end">Сохранить имя</button></div>
+  <div style="margin-top:16px"><b>Глобальные плагины</b><div class="fhint">Включи/отключи глобальные плагины для этого проекта. Новые глобальные плагины по умолчанию выключены у старых проектов.</div>${globalRows}</div>
+  <div style="margin-top:16px"><b>Локальные плагины</b><div class="fhint">Локальные плагины подключаются только к этому проекту.</div>${localRows}${missingHTML}
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="plugin-import-local" data-pid="${escA(p.id)}">⤓ Добавить локальный плагин</button></div>
+    ${PLUGINS.filter(pl=>!pl.global && !projectPluginRef(p,pl.name)).length?`<div style="margin-top:10px"><div class="fhint">Установленные (не глобальные), можно подключить к проекту:</div>${PLUGINS.filter(pl=>!pl.global && !projectPluginRef(p,pl.name)).map(pl=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span></span><button class="btn small" data-act="proj-lplug-add" data-pid="${escA(p.id)}" data-name="${escA(pl.name)}">Подключить</button></div>`).join("")}</div>`:""}
+  </div>
+  <div class="dfoot"><button class="btn" data-act="modal-close">Закрыть</button></div>`,true);
+}
+function openEditorSettingsChoice(){
+  openModal(`<h3>Настройки</h3><p style="font-size:12.5px;color:var(--dim);margin-bottom:14px">Что настроить?</p>
+  <div class="dfoot" style="justify-content:flex-start"><button class="btn primary" data-act="settings-program">Программы</button><button class="btn" data-act="settings-project">Проекта</button></div>`);
 }
 function openSettings(){
   const fonts=allFonts();
@@ -1969,7 +2015,7 @@ function renderHome(){const g=$("#projList");const hq=ui.hq.trim().toLowerCase()
    <div class="pbodyP"><h3>${esc(p.name)}</h3>
     <div class="pmeta">${qcount} ${plural(qcount,"квест","квеста","квестов")} · ${fc} ${plural(fc,"папка","папки","папок")} · ${fmtDate(p.modified)}</div>
     <div class="pacts"><button class="btn primary" data-act="proj-open" data-id="${p.id}">Открыть</button>
-     <button class="ibtn" data-act="proj-rename" data-id="${p.id}" title="Переименовать"></button>
+     <button class="ibtn" data-act="proj-settings" data-id="${p.id}" title="Настройки проекта"></button>
      <button class="ibtn" data-act="proj-dup" data-id="${p.id}" title="Дублировать"></button>
      <button class="ibtn" data-act="proj-del" data-id="${p.id}" title="Удалить"></button></div>
    </div></div>`}).join("");
@@ -2104,7 +2150,7 @@ function openMoveBlk(id){const q=activeQuest();const f=findBlk(q.steps,id);if(!f
 function pluginQuestFilesForProject(p,opts={}){
 const out=[];const includeAll=!!opts.includeAll;const sub=pluginExportSubdir();const names=[];const seenNames=new Set();
 for(const r of ensureProjectPlugins(p||{})){if(r&&r.name&&!seenNames.has(r.name)){seenNames.add(r.name);names.push(r.name)}}
-for(const pl of PLUGINS){if(!seenNames.has(pl.name)&&countPluginUsage(p,pl.name)>0){seenNames.add(pl.name);names.push(pl.name)}}
+for(const pl of PLUGINS){if(seenNames.has(pl.name))continue; if(pl.global&&isGlobalPluginActiveForProject(p,pl.name)){seenNames.add(pl.name);names.push(pl.name);continue;} if(countPluginUsage(p,pl.name)>0){seenNames.add(pl.name);names.push(pl.name)}}
 for(const name of names){
 if(!includeAll && !projectPluginExportEnabled(p,name))continue;
 const pl=PLUGINS.find(x=>x.name===name);if(!pl)continue;
@@ -2119,12 +2165,16 @@ for(const r of ensureProjectPlugins(p||{})){
 if(!r||!r.name||seen.has(r.name))continue;seen.add(r.name);
 const pl=PLUGINS.find(x=>x.name===r.name);
 const qfs=pl?pluginQuestExportFiles(pl):[];
-out.push({name:r.name,version:r.version||pl?.version||"0.0.0",installed:!!pl,questCount:qfs.length,quests:qfs.map(x=>x.path),enabled:projectPluginExportEnabled(p,r.name),used:countPluginUsage(p,r.name)>0});
+out.push({name:r.name,version:r.version||pl?.version||"0.0.0",installed:!!pl,questCount:qfs.length,quests:qfs.map(x=>x.path),enabled:projectPluginExportEnabled(p,r.name),used:countPluginUsage(p,r.name)>0,scope:"local"});
 }
 for(const pl of PLUGINS){
-if(seen.has(pl.name)||!countPluginUsage(p,pl.name))continue;seen.add(pl.name);
+if(seen.has(pl.name))continue;
+const activeGlobal=pl.global&&isGlobalPluginActiveForProject(p,pl.name);
+const used=countPluginUsage(p,pl.name)>0;
+if(!activeGlobal && !used) continue;
+seen.add(pl.name);
 const qfs=pluginQuestExportFiles(pl);
-out.push({name:pl.name,version:pl.version||"0.0.0",installed:true,questCount:qfs.length,quests:qfs.map(x=>x.path),enabled:projectPluginExportEnabled(p,pl.name),used:true});
+out.push({name:pl.name,version:pl.version||"0.0.0",installed:true,questCount:qfs.length,quests:qfs.map(x=>x.path),enabled:projectPluginExportEnabled(p,pl.name),used,scope:pl.global?"global":"local"});
 }
 return out;
 }
@@ -2153,7 +2203,9 @@ document.addEventListener("click",e=>{
  const el=e.target.closest("[data-act]");if(!el)return;const act=el.dataset.act,d=el.dataset;
  if(el.closest(".tnode")&&["node-rename","node-del","node-move","new-quest"].includes(act))e.stopPropagation();
  switch(act){
-  case"settings":openSettings();break;
+  case"settings":{ if(view==="editor") openEditorSettingsChoice(); else openSettings(); break; }
+  case"settings-program":closeModal();openSettings();break;
+  case"settings-project":{ const p=proj(); closeModal(); if(p) openProjectSettings(p.id); else toast("Нет открытого проекта"); break; }
 case"settings-theme":{S.theme=S.theme==="dark"?"light":"dark";save();renderAll();openSettings();break}
 case"settings-add-font":pickCustomFont();break;
   case"go-home":view="home";sel=null;closeSheet();closeModal();save();renderAll();break;
@@ -2235,8 +2287,16 @@ case"settings-add-font":pickCustomFont();break;
    requestAnimationFrame(()=>{const t=d.uid?document.querySelector(`#canvas [data-uid="${d.uid}"]`):document.querySelector(".hat");t?.scrollIntoView({block:"center",behavior:"smooth"})});break}
   case"proj-open":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;S.pid=p.id;const qs=allQuests(p.tree);S.qid=qs[0]?.q.id||null;sel=null;undoStack=[];redoStack=[];view="editor";ui.mtab="canvas";closeSheet();save();renderAll();break}
   case"plugins":openPlugins();break;
-case"plugin-import":closeModal();importPluginsFromFolder();break;
+case"plugin-import":closeModal();importPluginsFromFolder("global",null);break;
+case"plugin-import-local":{const pid=d.pid||proj()?.id||null; closeModal(); importPluginsFromFolder("local",pid); break;}
 case"plugin-reload":closeModal();reloadPluginsFromNative(true);break;
+case"plugin-toggle-global":{const nm=d.name;const pl=PLUGINS.find(x=>x.name===nm);if(!pl)break; pl.global=!pl.global; savePluginStorage(); openPlugins(); toast(pl.global?`Плагин «${nm}» теперь глобальный`:`Плагин «${nm}» больше не глобальный`); break;}
+case"proj-settings":{openProjectSettings(d.id);break;}
+case"proj-settings-rename":{const p=S.projects.find(x=>x.id===d.pid); if(!p)break; const inp=$("#psName"); const v=inp?inp.value.trim():""; if(!v){toast("Имя не может быть пустым");break} p.name=v; p.modified=Date.now(); save(); renderAll(); openProjectSettings(p.id); toast("Имя проекта сохранено"); break;}
+case"proj-gplug-toggle":{const p=S.projects.find(x=>x.id===d.pid); if(!p||!d.name)break; ensureProjectGlobalPluginState(p); const on=el.checked; setGlobalPluginActiveForProject(p,d.name,on); p.modified=Date.now(); save(); renderAll(); openProjectSettings(p.id); break;}
+case"proj-lplug-add":{const p=S.projects.find(x=>x.id===d.pid); if(!p||!d.name)break; if(addPluginToProject(p,d.name)){p.modified=Date.now(); save(); renderAll(); openProjectSettings(p.id); toast("Локальный плагин добавлен: "+d.name)} break;}
+case"proj-lplug-remove":{const p=S.projects.find(x=>x.id===d.pid); if(!p||!d.name)break; const used=countPluginUsage(p,d.name); const doRemove=()=>{removeProjectPlugin(p,d.name); p.modified=Date.now(); save(); renderAll(); openProjectSettings(p.id); toast("Локальный плагин убран: "+d.name)}; if(used>0){openConfirm("Убрать локальный плагин",`«${d.name}» используется в проекте (${used} блок.). Блоки останутся в дереве, но плагин будет убран из локальных подключений проекта.`,"Убрать",doRemove)} else doRemove(); break;}
+case"proj-lplug-toggle":{const p=S.projects.find(x=>x.id===d.pid); if(!p||!d.name)break; const ref=projectPluginRef(p,d.name); if(ref){ ref.exportQuests=!!el.checked; p.modified=Date.now(); save(); renderAll(); openProjectSettings(p.id);} break;}
 case"plugin-proj-add":{const p=proj();if(!p||!d.name)break;if(addPluginToProject(p,d.name)){p.modified=Date.now();save();openPlugins();toast("Плагин добавлен в проект: "+d.name)}break}
 case"plugin-proj-remove":{const p=proj();if(!p||!d.name)break;const used=countPluginUsage(p,d.name);const doRemove=()=>{removeProjectPlugin(p,d.name);p.modified=Date.now();save();openPlugins();toast("Плагин убран из проекта: "+d.name)};
 if(used>0){openConfirm("Убрать плагин из проекта",`«${d.name}» используется в проекте (${used} блок.). Блоки останутся в дереве, но плагин будет отмечен как не подключённый к проекту.`,"Убрать",doRemove)}else doRemove();break}
@@ -2244,7 +2304,7 @@ case"plugin-del":{const nm=d.name;const pl=PLUGINS.find(x=>x.name===nm);if(!pl)b
 case"proj-import":closeModal();importProjectFromFolder();break;
   case"proj-new-choice":openNewProjectChoice();break;
   case"proj-new":openPrompt("Название проекта","Мой набор квестов","Создать",v=>{if(!v.trim())return;
-   const p={id:uid(),name:v.trim(),plugins:[],tree:[],modified:Date.now()};S.projects.push(p);S.pid=p.id;S.qid=null;sel=null;undoStack=[];redoStack=[];view="editor";ui.mtab="tree";save();renderAll();toast("Проект создан — добавь первый квест")});break;
+   const p={id:uid(),name:v.trim(),plugins:[],disabledGlobalPlugins:[],enabledGlobalPlugins:[],globalSeen:PLUGINS.filter(x=>x.global).map(x=>x.name),tree:[],modified:Date.now()};S.projects.push(p);S.pid=p.id;S.qid=null;sel=null;undoStack=[];redoStack=[];view="editor";ui.mtab="tree";save();renderAll();toast("Проект создан — добавь первый квест")});break;
   case"proj-rename":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;openPrompt("Имя проекта",p.name,"Сохранить",v=>{if(v.trim()){p.name=v.trim();p.modified=Date.now();save();renderAll()}});break}
   case"proj-dup":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;const c=clone(p);c.id=uid();c.name=p.name+" (копия)";c.modified=Date.now();delete c.dir;delete c.diskFiles;
    (function reid(arr){for(const n of arr){n.id=uid();if(n.type==="folder")reid(n.children);else if(n.type==="quest")walkBlk(n.steps,x=>x.id=uid())}})(c.tree);
