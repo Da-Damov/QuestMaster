@@ -1,0 +1,110 @@
+# Карточка: мобильный UI — selbar, шторка, навигация, тач-жесты
+
+Актуально на момент коммита `0e4e5e0`. Назад: [INDEX](../INDEX.md).
+
+## Назначение
+
+Мобильная компоновка: нижняя навигация `#mnav`, панели проекте/холст/блоки/XML/проверка,
+выделение блоков по тапу, нижняя панель выделенных действий (`#selbar`),
+шторка свойств (`#sheet`), замена HTML5 drag-and-drop на долгое удержание
+и перетаскивание с ghost.
+
+## Входной якорь
+
+- `reference/questforge-mobile.html` — `function renderSelbar(){`
+
+## Быстрый вход
+
+```bash
+grep -n 'id="selbar"\|id="sheet"\|id="mnav"\|function renderSelbar\|function renderAll\|function openMoveBlk\|function startTouchDrag\|touchstart' reference/questforge-mobile.html
+sed -n '343,371p' reference/questforge-mobile.html
+sed -n '1256,1270p' reference/questforge-mobile.html
+sed -n '1699,1802p' reference/questforge-mobile.html
+```
+
+## Границы и строки
+
+| Файл | Что | Строки |
+|---|---|---:|
+| mobile | разметка: `#stage`, панели, `#selbar`, `#mnav`, `#sheet` | 293–376 |
+| mobile | `#selbar` | 343 |
+| mobile | `#sheet` | 364–371 |
+| mobile | `#mnav` (Проект, Холст, Блоки, XML, Проверка) | 354–360 |
+| mobile | `renderSelbar` | 1256–1270 |
+| mobile | `renderAll`: переключение панелей, `#sheet`, bедже валидатора | 1420–1441 |
+| mobile | `closeSheet`, `goTab` (закрывает шторку) | 1442–1443 |
+| mobile | `openMoveBlk`: модальный список допустимых мест для блока | 1528–1534 |
+| mobile | touch-слушатели и таймер 320 ms | 1714–1802 |
+| mobile | canvas click — выбор блока; нет hover-подсветки | 1699–1704 |
+
+## Инварианты
+
+- Мобильный выбор: тап по `.blk` — `sel={type:"block",id}`; тап по пустому
+  месту — снятие выделения; множественного выделения нет.
+- `#selbar` скрыт, если нет `sel` или блок не найден. Для блока показывает:
+  тип (`<Шаг>`/`<Опция>` и т.п.), `⚙ Свойства`, `↑`, `↓`, `⤴`,
+  `⧉`, `✕`. Для квеста — `⚙ Свойства`. Кнопка `⧉` для системного шага
+  отключена; `✕`/`↑`/`↓`/`⤴` работают только для выбранного блока.
+- `⚙ Свойства` (`sheet-open`) или `quest-props` открывает шторку; закрытие —
+  `sheet-close` или scrim. `goTab` и `openModal` закрывают шторку.
+- Шторка содержит `inspectorHTML()` (см. [block-editor.md](block-editor.md));
+  при открытой шторке сохраняется/восстанавливается фокус текста.
+- Навигация `#mnav` + `mtab`: слоты `tree`, `canvas`, `blocks`, `xml`, `check`.
+  `goTab(t)` переключает панель и закрывает шторку.
+- Тач-драг: `touchstart` на `.blk` фиксирует начало; если движение >10 px без
+  активного drag — отменяет; через ~320 ms (`tdTimer`) срабатывает
+  `startTouchDrag`: создаётся ghost-клон, исходник получает `dragging`,
+  включается автопрокрутка (`asTick`). `touchmove` обновляет ghost и
+  вычисляет цель через `updateTouchDrop`. `touchend` с активным drag и
+  валидным планом — `commit` перемещения; `touchcancel`/нет плана — отмена.
+- После активного drag `suppressClick=true` на 350 ms, чтобы тап не сработал.
+- Мобильная замена drop для шагов — между шагами квеста; для контейнеров —
+  внутри/после блоков; блок нельзя вкладить в себя/потомка.
+- Нет hover-подсветки блоков; выбор и перетаскивание только через тач/кнопки.
+- Нет клавиатурных шорткатов редактирования; только Esc, Enter в промптах,
+  `iddqd`.
+
+## Входы, выходы, структуры
+
+- `ui` (вид, `sheet`, `mtab`, `pcat`, `pq`, `hq`, `tsort`, `zoom` и др.) и `sel`.
+- DOM: `#selbar`, `#sheet`, `#sheetBody`, `#mnav`, паутины `#paneTree`,
+  `#paneCanvas`, `#paneBlocks`, `#paneXml`, `#paneCheck`.
+- Вход touch-событий: `touchstart`, `touchmove`, `touchend`, `touchcancel`.
+
+## Связи
+
+- Выбор блока и редактирование: [block-editor.md](block-editor.md),
+  [text-editor.md](text-editor.md).
+- Перемещение блоков: [step-tree.md](step-tree.md).
+- Общая делегация и модалки: [ui-core.md](ui-core.md).
+- Внешний вид и цвет-схема: [ui-core.md](ui-core.md).
+
+## Типовая задача → куда править
+
+| Задача | Где править |
+|---|---|
+| Новая нижняя кнопка навигации | `data-act="mtab" data-tab="..."` в `#mnav` + `case"mtab"` |
+| Новая кнопка в selbar | шаблон `renderSelbar` + соответствующий `case` |
+| Новая точка входа шторки | `#sheet`/`renderAll`/`openModal` |
+| Новый тач-жест | `startTouchDrag`, `updateTouchDrop`, слушатели в 1714–1802 |
+| Мобильная компоновка | разметка `<body>` и CSS |
+
+## Отличия desktop / mobile
+
+- Desktop: рамка ЛКМ/Ctrl+клик, marquee, HTML5 dragstart/dragover/drop, hover,
+  панель right-переключений (`rtab`), клавиатурные шорткаты.
+- Mobile: только один блок (`sel`), тап, долгое удержание, ghost и
+  `openMoveBlk` как альтернатива, `#mnav` вместо right-панели, `#selbar`,
+  шторка вместо right-инспектора.
+- Тексты/структуры логики одинаковы; отступы и номера строк смещены.
+
+## Локальный смоук-чек
+
+```bash
+grep -n 'data-act="mtab"\|data-act="sheet-open"\|data-act="blk-move"' reference/questforge-mobile.html | head -20
+# в браузере на mobile/эмуляторе (dist/index.html):
+# 1) открыть квест, тап по блоку — виден #selbar с ⤴/↑/↓;
+# 2) тап «⚙ Свойства» — шторка с инспектором; закрытие/переход вкладки закрывает шторку;
+# 3) удержать блок ~0,4 сек и перетащить к другой позиции — блок переместился;
+# 4) в мобильном браузере без нативного input.webkitdirectory проверить импорт папки.
+```

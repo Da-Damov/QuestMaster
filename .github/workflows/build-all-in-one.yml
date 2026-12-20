@@ -324,8 +324,8 @@ jobs:
 
             "$bt/zipalign" -f 4 "$apk" "$RUNNER_TEMP/aligned-$fam.apk"
             "$bt/apksigner" sign --ks "$ks" --ks-key-alias "$alias" \
-              --ks-pass env:KS_PASS --out "dist/$s-android-$fam.apk" "$RUNNER_TEMP/aligned-$fam.apk"
-            rm -f "$RUNNER_TEMP/aligned-$fam.apk"
+              --ks-pass env:KS_PASS --v4-signing-enabled false --out "dist/$s-android-$fam.apk" "$RUNNER_TEMP/aligned-$fam.apk"
+            rm -f "$RUNNER_TEMP/aligned-$fam.apk" "dist/$s-android-$fam.apk.idsig"
             echo "::endgroup::"
           }
 
@@ -358,6 +358,9 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Подготовка веб-версии
+        run: bash scripts/prepare-web.sh
+
       - name: Публикация nightly
         env:
           GH_TOKEN: ${{ github.token }}
@@ -367,8 +370,21 @@ jobs:
           [ -n "$ver" ] || ver=$(sed -n 's/^version *= *"\(.*\)"/\1/p' src-tauri/Cargo.toml | head -n1)
           stamp=$(date -u +'%Y-%m-%d %H:%M UTC')
 
+          mkdir -p release
+          # Веб-версия: переименованный index.html
+          if [ -f dist/index.html ]; then cp dist/index.html release/web-version.html; fi
+          # Только артефакты сборок (без служебных/веб-файлов)
+          for f in dist/*; do
+            base=$(basename "$f")
+            case "$base" in
+              index.html|bridge.js|bridge.json|*.idsig) continue ;;
+              *) cp "$f" release/ ;;
+            esac
+          done
+          ls -lh release
+
           gh release delete nightly --yes --cleanup-tag || true
-          gh release create nightly dist/* \
+          gh release create nightly release/* \
             --target "$GITHUB_SHA" \
             --title "Nightly $stamp" \
             --notes "Версия: ${ver:-неизвестно}
@@ -377,4 +393,5 @@ jobs:
 
           Linux: .deb / .rpm / .AppImage / бинарник
           Windows: lite (без WebView2), complex (WebView2 внутри), portable
-          Android: x86 (32+64), arm (32+64) — подписаны"
+          Android: x86 (32+64), arm (32+64) — подписаны
+          Web: web-version.html (открывать в браузере)"

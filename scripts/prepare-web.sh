@@ -51,6 +51,7 @@ for file, const, fn in [
     ('items.json',       'ITEMS',   names),
     ('mobs.json',        'MOBS',    names),
     ('npcs.json',        'NPC',     pairs),
+    ('pets.json',        'PETS',    pairs),
     ('colors_text.json', 'COLORS',  names),
     ('ui_ids.json',      'UIIDS',   names),
 ]:
@@ -58,15 +59,20 @@ for file, const, fn in [
     if rs is not None: consts[const] = J(fn(rs))
 
 allr = []
+recipe_seen = False
 for f in ['recipes_all.json','recipes_table.json','recipes_furnace.json','recipes_cauldron.json']:
     rs = rows(f)
-    if rs: allr += names(rs)
-if allr: consts['RECIPES'] = J(sorted(set(allr)))
+    if rs is not None:
+        recipe_seen = True
+        allr += names(rs)
+if recipe_seen: consts['RECIPES'] = J(sorted(set(allr)))
 
 rs = rows('sprites.json')
-if rs:
+if rs is not None:
     atl = {}
-    for r in rs: atl.setdefault(r.get('Атлас','GUI'), []).append(r['Системное имя'])
+    for r in rs:
+        if r.get('Системное имя'):
+            atl.setdefault(r.get('Атлас','GUI'), []).append(r['Системное имя'])
     consts['SPRITES'] = J(atl)
 
 m = re.search(r'/\*QF-DATA-BEGIN\*/[\s\S]*?/\*QF-DATA-END\*/', html)
@@ -97,3 +103,6 @@ print('dist/index.html <-', src.name)
 PY
 
 cp web/bridge.js dist/bridge.js
+rm -rf dist/fonts
+cp -r reference/fonts dist/fonts
+printf '  [ok] fonts -> dist/fonts\n'
