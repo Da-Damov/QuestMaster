@@ -2026,7 +2026,7 @@ $("#dl-quest").innerHTML=allQuests(proj().tree).map(x=>`<option value="${escA(x.
 renderTree();renderCanvas();renderRight()}
 /* МОДАЛКИ / ТОСТЫ */
 function openModal(html,wide){$("#modalRoot").innerHTML=`<div class="scrim" data-act="modal-close"></div><div class="dialog${wide?" wide":""}"><button class="dlg-x" data-act="modal-close"></button>${html}</div>`;$("#modalRoot").hidden=false;const i=$("#modalInput");if(i){i.focus();i.select()}}
-function closeModal(){$("#modalRoot").hidden=true;$("#modalRoot").innerHTML="";confirmFn=promptFn=null;renameQ=null}
+function closeModal(){$("#modalRoot").hidden=true;$("#modalRoot").innerHTML="";confirmFn=promptFn=null;renameQ=null;_snipPending=null}
 function openPrompt(title,val,ok,fn){promptFn=fn;openModal(`<h3>${esc(title)}</h3><input id="modalInput" value="${escA(val)}"><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="prompt-ok">${esc(ok)}</button></div>`)}
 function openConfirm(title,text,ok,fn){confirmFn=fn;openModal(`<h3>${esc(title)}</h3><p style="color:var(--dim);font-size:13px">${esc(text).replace(/\n/g,"<br>")}</p><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn danger" data-act="confirm-ok">${esc(ok)}</button></div>`)}
 function openQuestRename(id){const f=findTree(id);if(!f||f.node.type!=="quest")return;renameQ=f.node;
@@ -2186,15 +2186,16 @@ function bundledPluginsForProject(p){
 }
 function exportProjectJSON(){
   const p=proj(); if(!p){toast("Нет открытого проекта"); return;}
+  const includePlugins = ui.exportIncludePlugins!==false;
   const data={
     format:"questforge-project",
     version:2,
     exportedAt:new Date().toISOString(),
     project:sanitizeProjectForExport(p),
-    bundledPlugins:bundledPluginsForProject(p)
+    bundledPlugins: includePlugins ? bundledPluginsForProject(p) : []
   };
   download(safeName(p.name||"project")+".qfproject.json", new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
-  toast("Проект экспортирован (JSON)");
+  toast(includePlugins?"Проект экспортирован (JSON, с плагинами)":"Проект экспортирован (JSON, без плагинов)");
 }
 function normalizeImportedProject(p){
   if(!p||typeof p!=="object") return null;
@@ -2314,10 +2315,26 @@ function _snipFindMatchesInNodes(nodes, ctx){
       const uniqueKey=(c)=>c.plugin.name+"\u0000"+c.block.name+"\u0000"+c.count+"\u0000"+JSON.stringify(c.attrs||{});
       const uniq=[]; const seen=new Set();
       for(const c of candidates){ const k=uniqueKey(c); if(seen.has(k)) continue; seen.add(k); uniq.push(c); }
-      out.push({index:i,count:uniq[0].count,node:n,candidates:uniq,ambiguous:uniq.length>1});
+      out.push({index:i,count:uniq[0].count,node:n,candidates:uniq,ambiguous:uniq.length>1,close:false});
       i += uniq[0].count;
       continue;
     }
+    // soft/close match (manual only use): same root tag shape, but attrs/content differ
+    let close=null;
+    for(const {plugin,block} of allPluginBlocks()){
+      if(!block||typeof block.expand!=="string") continue;
+      const tplEls=_snipTemplateFromExpand(block.expand);
+      if(!tplEls || tplEls.length!==1) continue;
+      const tpl=tplEls[0];
+      if(!n || n.tag!==tpl.localName) continue;
+      // same tag, but not exact -> close candidate
+      const attrKeys=new Set((block.attrs||[]).map(a=>a.key));
+      const cap={};
+      for(const a of (block.attrs||[])){ cap[a.key]= (n.attrs&&n.attrs[a.key])!=null ? String(n.attrs[a.key]) : (a.default??""); }
+      close={index:i,count:1,nodes:[n],node:n,plugin,block,attrs:cap};
+      break;
+    }
+    if(close){ out.push({index:i,count:1,node:n,candidates:[close],ambiguous:false,close:true}); i += 1; continue; }
     if(n && Array.isArray(n.children) && n.children.length){
       const childMatches=_snipFindMatchesInNodes(n.children,ctx);
       for(const cm of childMatches){ cm.parentNode=n; out.push(cm); }
@@ -2346,18 +2363,46 @@ function _snipLabel(m){
   const c=m.chosen||m.candidates?.[0]; if(!c) return "?";
   return `${c.plugin.name}/${c.block.name} ← ${c.count>1?`${c.count} блоков`: `<${c.node.tag}>`}`;
 }
-function applySnippetRecognitionToProject(p, opts={}){
-  const mode=opts.mode||S.snippetMatchMode||"manual";
-  if(mode==="off") return {applied:0,found:0};
+let _snipPending=null;
+function _snipEsc(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function openSnippetMatchModal(pending){
+  _snipPending=pending;
+  const rows=pending.items.map((m,i)=>{
+    const c=m.chosen||m.candidates?.[0];
+    const title=`${_snipEsc(c?.plugin?.name||"?")}/${_snipEsc(c?.block?.name||"?")}`;
+    const where=`${_snipEsc(m.quest?.title||m.quest?.file||"?")}`;
+    const what=m.count>1?`${m.count} блоков подряд`:`&lt;${_snipEsc(m.node?.tag||"?")}&gt;`;
+    const amb = m.ambiguous ? `<div class="fhint">Неоднозначно: ${m.candidates.map((cc,ci)=>`<label style="display:inline-flex;gap:4px;margin-right:10px"><input type="radio" name="snipamb${i}" data-act="snip-amb" data-i="${i}" data-c="${ci}" ${ci===0?"checked":""}>${_snipEsc(cc.plugin.name)}/${_snipEsc(cc.block.name)}</label>`).join("")}</div>` : (m.close?`<div class="fhint" style="color:var(--warn,#f6c36a)">Близкое совпадение (проверьте вручную; авто не применяет)</div>`:`<div class="fhint">Однозначное совпадение</div>`);
+    const checked = m.close ? false : (!m.ambiguous || pending.mode==="ambiguous");
+    return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="snip-pick" data-i="${i}" ${checked?"checked":""} style="margin-top:3px"><div><div><b>${title}</b> <span class="mono">${what}</span></div><div class="fhint">Квест: ${where}</div>${amb}</div></label>`;
+  }).join("");
+  const head = pending.mode==="ambiguous"
+    ? `<h3>Неоднозначные сниппеты</h3><p style="font-size:12.5px;color:var(--dim)">Однозначные совпадения уже применены. Выберите, какие спорные совпадения заменить.</p>`
+    : `<h3>Найдены сниппеты плагинов</h3><p style="font-size:12.5px;color:var(--dim)">Отметьте совпадения, которые нужно свернуть обратно в блоки плагинов.</p>`;
+  openModal(`${head}<div style="max-height:50vh;overflow:auto;margin-top:8px">${rows||'<div class="fhint">Нет совпадений</div>'}</div>
+  <div class="dfoot"><button class="btn ghost" data-act="modal-close">Пропустить</button><button class="btn primary" data-act="snip-apply">Применить выбранные</button></div>`,true);
+}
+function _snipCollectMatches(p){
   syncPluginTags();
   const matches=[];
   for(const q of allQuests(p.tree||[])){
     const ms=_snipFindMatchesInNodes(q.q.steps, {project:p,quest:q.q});
-    for(const m of ms) matches.push({quest:q.q, ...m});
+    for(const m of ms) matches.push({quest:q.q, ...m, selected:!m.ambiguous, chosenIndex:0});
   }
+  return matches;
+}
+function applySnippetRecognitionToProject(p, opts={}){
+  const mode=opts.mode||S.snippetMatchMode||"manual";
+  if(mode==="off") return {applied:0,found:0};
+  let matches=_snipCollectMatches(p);
   if(!matches.length) return {applied:0,found:0};
-  const unamb = matches.filter(m=>!m.ambiguous);
-  const amb = matches.filter(m=>m.ambiguous);
+  const modeIsManual = (mode==="manual");
+  if(!modeIsManual) matches = matches.filter(m=>!m.close);
+  if(!matches.length) return {applied:0,found:0};
+  const unamb = matches.filter(m=>!m.ambiguous && !m.close);
+  const amb = matches.filter(m=>m.ambiguous && !m.close);
+  const close = matches.filter(m=>m.close);
+
   const applyChosen=(list)=>{
     let applied=0;
     for(const q of allQuests(p.tree||[])){
@@ -2367,39 +2412,27 @@ function applySnippetRecognitionToProject(p, opts={}){
     for(const m of list.filter(x=>x.parentNode)) applied += _snipApplyMatchesToArray(m.parentNode.children||[], [m]);
     return applied;
   };
+
   if(mode==="manual"){
-    const lines = matches.slice(0,25).map(m=>{
-      const base=_snipLabel(m);
-      const ambNote = m.ambiguous ? ` (неоднозначно: ${m.candidates.map(c=>c.plugin.name+"/"+c.block.name).join(", ")})` : "";
-      return `• ${base}${ambNote} (${m.quest.title||m.quest.file})`;
-    }).join("\n");
-    const more = matches.length>25 ? `\n… и ещё ${matches.length-25}` : "";
-    const ok = window.confirm(`Найдены возможные сниппеты плагинов: ${matches.length}\nОднозначные: ${unamb.length}, неоднозначные: ${amb.length}\n\n${lines}${more}\n\nЗаменить однозначные совпадения? (неоднозначные будут пропущены)`);
-    if(!ok) return {applied:0,found:matches.length};
-    for(const m of unamb) m.chosen=m.candidates[0];
-    const applied=applyChosen(unamb);
-    if(applied) toast(`Заменено на сниппеты: ${applied}${amb.length?` · неоднозначных пропущено: ${amb.length}`:""}`);
-    else if(amb.length) toast(`Однозначных совпадений нет, неоднозначных: ${amb.length}`);
-    return {applied,found:matches.length};
+    openSnippetMatchModal({project:p,mode:"manual",items:matches,applyChosen});
+    return {applied:0,found:matches.length,pending:true};
   }
+
   // auto
-  const autoAmb = (S.snippetAutoAmbiguous==="skip") ? "skip" : "ask";
   for(const m of unamb) m.chosen=m.candidates[0];
   let applied = applyChosen(unamb);
-  let appliedAmb=0;
+  const autoAmb = (S.snippetAutoAmbiguous==="skip") ? "skip" : "ask";
   if(amb.length && autoAmb==="ask"){
-    for(const m of amb){
-      const opts = m.candidates.map((c,i)=>`${i+1}) ${c.plugin.name}/${c.block.name}`).join("\n");
-      const ans = window.prompt(`Неоднозначное совпадение в «${m.quest.title||m.quest.file}»\n${_snipLabel(m)}\n\nВыберите вариант (номер) или оставьте пустым, чтобы пропустить:\n${opts}`, "");
-      if(ans===null || String(ans).trim()==="") continue;
-      const idx = parseInt(String(ans).trim(),10)-1;
-      if(idx>=0 && idx<m.candidates.length){ m.chosen=m.candidates[idx]; appliedAmb += applyChosen([m]); }
-    }
+    _snipPending={project:p,mode:"ambiguous",items:amb,applyChosen,alreadyApplied:applied};
+    // show modal for ambiguous only
+    openSnippetMatchModal(_snipPending);
+    return {applied,found:matches.length,pending:true};
   }
-  const total=applied+appliedAmb;
-  if(total) toast(`Распознано сниппетов: ${total}${amb.length?` · неоднозначных: ${amb.length}${autoAmb==="skip"?" (пропущены)":" (обработаны)"}`:""}`);
+  const total=applied;
+  if(total || amb.length) toast(`Распознано сниппетов: ${total}${amb.length?` · неоднозначных пропущено: ${amb.length}`:""}`);
   return {applied:total,found:matches.length};
 }
+
 
 function installBundledPluginsFromProject(data){
   const list = Array.isArray(data?.bundledPlugins) ? data.bundledPlugins : [];
@@ -2464,6 +2497,7 @@ openModal(`<h3>⇩ Экспорт проекта «${esc(p.name)}»</h3>
 <div class="seg" style="margin-bottom:12px">${dstBtns}</div>
 <p style="font-size:12.5px;color:var(--dim)">ZIP повторяет дерево папок 1:1. Распакуй содержимое в <span class="mono">${exportDstPath()}</span> и перезайди в мир.</p>
 ${plugHTML}
+<label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0;cursor:pointer"><input type="checkbox" data-act="export-include-plugins" ${ui.exportIncludePlugins!==false?"checked":""} style="margin-top:3px"><div><b>Включать плагины в JSON проекта</b><div class="fhint">В `.qfproject.json` будут вложены манифесты/quests используемых плагинов (по умолчанию включено).</div></div></label>
 <pre class="xml exptree">${esc(p.name+"/\n"+files.map(f=>"  "+f.path).join("\n"))}</pre>
 <p style="font-size:12px;color:var(--dim)">${xmls.length} XML · ${files.length-xmls.length-metas.length} папок · ${metas.length} служебн.</p>
 ${collHTML}
@@ -2570,7 +2604,18 @@ case"plugin-del":{const nm=d.name;const pl=PLUGINS.find(x=>x.name===nm);if(!pl||
 case"proj-import":closeModal();importProjectFromFolder();break;
 case"proj-import-json":closeModal();openImportProjectInput();break;
 case"export-project-json":exportProjectJSON();break;
-case"project-recognize-snippets":{const p=S.projects.find(x=>x.id===d.pid)||proj(); if(!p){toast("Проект не найден");break;} const mode=S.snippetMatchMode==="off"?"manual":S.snippetMatchMode; const before=JSON.stringify(p.tree); const res=applySnippetRecognitionToProject(p,{mode,interactive:true}); if(res.applied>0 && JSON.stringify(p.tree)!==before){ p.modified=Date.now(); save(); renderAll(); openProjectSettings(p.id); } else { if(!res.found) toast("Совпадающих сниппетов не найдено"); } break;}
+case"project-recognize-snippets":{const p=S.projects.find(x=>x.id===d.pid)||proj(); if(!p){toast("Проект не найден");break;} const mode=S.snippetMatchMode==="off"?"manual":S.snippetMatchMode; const res=applySnippetRecognitionToProject(p,{mode,interactive:true}); if(!res.pending && res.applied>0){ p.modified=Date.now(); save(); renderAll(); openProjectSettings(p.id); } else if(!res.pending && !res.found) { toast("Совпадающих сниппетов не найдено"); } break;}
+case"snip-pick":{if(!_snipPending)break; const i=+d.i; if(_snipPending.items[i]) _snipPending.items[i].selected=!!el.checked; break;}
+case"snip-amb":{if(!_snipPending)break; const i=+d.i,c=+d.c; const m=_snipPending.items[i]; if(m&&m.candidates[c]){m.chosenIndex=c; m.chosen=m.candidates[c];} break;}
+case"snip-apply":{if(!_snipPending)break; const pending=_snipPending; _snipPending=null; const sel=pending.items.filter(m=>m.selected!==false && (m.ambiguous?true:true)); // in manual: checked unambiguous/ambiguous; in ambiguous mode: checked
+ // normalize chosen
+ for(const m of sel){ if(!m.chosen) m.chosen=m.candidates[m.chosenIndex||0]||m.candidates[0]; }
+ const applied = pending.applyChosen ? pending.applyChosen(sel) : 0;
+ const total=(pending.alreadyApplied||0)+applied;
+ closeModal();
+ if(total>0){ pending.project.modified=Date.now(); save(); renderAll(); toast(`Свернуто в сниппеты: ${total}`); }
+ else toast("Ничего не применено");
+ break;}
 case"proj-new-choice":openNewProjectChoice();break;
 case"proj-new":{newProjDraft=null;openNewProjectModal();break}
 case"newproj-gplug-toggle":{if(!newProjDraft||!d.name)break;const pl=PLUGINS.find(x=>x.name===d.name); if(pluginIsBuiltin(pl))break; syncNewProjDraftName();const on=el.checked;newProjDraft.disabledGlobal=newProjDraft.disabledGlobal.filter(x=>x!==d.name);if(!on)newProjDraft.disabledGlobal.push(d.name);openNewProjectModal();break}
@@ -2614,6 +2659,7 @@ if(_t && _t.dataset && _t.dataset.act==="settings-font"){applyFont(_t.value,true
 if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-match"){const v=_t.value; S.snippetMatchMode=["off","manual","auto"].includes(v)?v:"manual"; if(S.snippetMatchMode==="auto" && !["ask","skip"].includes(S.snippetAutoAmbiguous)) S.snippetAutoAmbiguous="ask"; try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} toast("Настройка распознавания сниппетов сохранена"); openSettings(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-auto-ambiguous"){const v=_t.value; S.snippetAutoAmbiguous=["ask","skip"].includes(v)?v:"ask"; try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} toast("Настройка распознавания сниппетов сохранена"); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="export-include-plugins"){ui.exportIncludePlugins=!!_t.checked; return;}
 const t=e.target;
 if(t.dataset.cphex){let v=t.value.trim();if(v&&!v.startsWith("#"))v="#"+v;
 if(/^#[0-9a-fA-F]{6}$/.test(v)){setPick(v.toUpperCase())}else{t.value=ui.pick;toast("Нужен HEX вида #FFAA00")}return}
