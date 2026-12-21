@@ -10,6 +10,12 @@ python3 - "$SRC" <<'PY'
 import json, re, sys, pathlib
 
 try:
+    import yaml
+except Exception as e:
+    print('  [!] PyYAML is required for build: python3 -m pip install pyyaml', file=sys.stderr)
+    raise
+
+try:
     sys.stdout.reconfigure(encoding='utf-8', errors='backslashreplace')
     sys.stderr.reconfigure(encoding='utf-8', errors='backslashreplace')
 except Exception:
@@ -22,7 +28,7 @@ D = pathlib.Path('data')
 def rows(name):
     p = D/'dictionaries'/name
     if not p.exists(): return None
-    raw = json.loads(p.read_text(encoding='utf-8'))
+    raw = yaml.safe_load(p.read_text(encoding='utf-8')) or {}
     tr = lambda s: s.strip() if isinstance(s, str) else s
     return [{tr(k): tr(v) for k, v in r.items()} for r in raw.get('rows', [])]
 
@@ -48,26 +54,26 @@ if reg.exists():
 # ── словари ──
 consts = {}
 for file, const, fn in [
-    ('items.json',       'ITEMS',   names),
-    ('mobs.json',        'MOBS',    names),
-    ('npcs.json',        'NPC',     pairs),
-    ('pets.json',        'PETS',    pairs),
-    ('colors_text.json', 'COLORS',  names),
-    ('ui_ids.json',      'UIIDS',   names),
+    ('items.yaml',       'ITEMS',   names),
+    ('mobs.yaml',        'MOBS',    names),
+    ('npcs.yaml',        'NPC',     pairs),
+    ('pets.yaml',        'PETS',    pairs),
+    ('colors_text.yaml', 'COLORS',  names),
+    ('ui_ids.yaml',      'UIIDS',   names),
 ]:
     rs = rows(file)
     if rs is not None: consts[const] = J(fn(rs))
 
 allr = []
 recipe_seen = False
-for f in ['recipes_all.json','recipes_table.json','recipes_furnace.json','recipes_cauldron.json']:
+for f in ['recipes_all.yaml','recipes_table.yaml','recipes_furnace.yaml','recipes_cauldron.yaml']:
     rs = rows(f)
     if rs is not None:
         recipe_seen = True
         allr += names(rs)
 if recipe_seen: consts['RECIPES'] = J(sorted(set(allr)))
 
-rs = rows('sprites.json')
+rs = rows('sprites.yaml')
 if rs is not None:
     atl = {}
     for r in rs:
