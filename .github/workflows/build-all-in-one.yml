@@ -108,6 +108,9 @@ jobs:
           slug=$(node -p "(require('./src-tauri/tauri.conf.json').productName||'app').replace(/\s+/g,'-')")
           echo "slug=$slug" >> "$GITHUB_OUTPUT"
 
+      - name: Зависимости сборки веба (PyYAML)
+        run: python3 -m pip install --quiet --disable-pip-version-check pyyaml 2>/dev/null || python -m pip install --quiet --disable-pip-version-check pyyaml
+
       - name: Подготовка веб-ассетов
         run: bash scripts/prepare-web.sh
 
@@ -167,6 +170,9 @@ jobs:
         run: |
           slug=$(node -p "(require('./src-tauri/tauri.conf.json').productName||'app').replace(/\s+/g,'-')")
           echo "slug=$slug" >> "$GITHUB_OUTPUT"
+
+      - name: Зависимости сборки веба (PyYAML)
+        run: python3 -m pip install --quiet --disable-pip-version-check pyyaml 2>/dev/null || python -m pip install --quiet --disable-pip-version-check pyyaml
 
       - name: Подготовка веб-ассетов
         run: bash scripts/prepare-web.sh
@@ -283,6 +289,9 @@ jobs:
         run: |
           slug=$(node -p "(require('./src-tauri/tauri.conf.json').productName||'app').replace(/\s+/g,'-')")
           echo "slug=$slug" >> "$GITHUB_OUTPUT"
+
+      - name: Зависимости сборки веба (PyYAML)
+        run: python3 -m pip install --quiet --disable-pip-version-check pyyaml 2>/dev/null || python -m pip install --quiet --disable-pip-version-check pyyaml
 
       - name: Подготовка веб-ассетов
         env:

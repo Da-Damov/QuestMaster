@@ -10,6 +10,12 @@ python3 - "$SRC" <<'PY'
 import json, re, sys, pathlib
 
 try:
+    import yaml
+except Exception as e:
+    print('  [!] PyYAML is required for build: python3 -m pip install pyyaml', file=sys.stderr)
+    raise
+
+try:
     sys.stdout.reconfigure(encoding='utf-8', errors='backslashreplace')
     sys.stderr.reconfigure(encoding='utf-8', errors='backslashreplace')
 except Exception:
@@ -22,7 +28,7 @@ D = pathlib.Path('data')
 def rows(name):
     p = D/'dictionaries'/name
     if not p.exists(): return None
-    raw = json.loads(p.read_text(encoding='utf-8'))
+    raw = yaml.safe_load(p.read_text(encoding='utf-8')) or {}
     tr = lambda s: s.strip() if isinstance(s, str) else s
     return [{tr(k): tr(v) for k, v in r.items()} for r in raw.get('rows', [])]
 
@@ -31,43 +37,43 @@ def pairs(rs): return [[r['Системное имя'], r.get('Русский п
 J = lambda v: json.dumps(v, ensure_ascii=False)
 
 # ── реестр ──
-reg = D/'registry.xml'
+reg = D/'registry.yaml'
 if reg.exists():
     body = reg.read_text(encoding='utf-8').rstrip()
-    new = 'const REGISTRY_XML=`' + body + '`;'
+    new = 'const REGISTRY_YAML=`' + body + '`;'
     m = re.search(r'/\*QF-REGISTRY-BEGIN\*/[\s\S]*?/\*QF-REGISTRY-END\*/', html)
     if m:
         html = html[:m.start()] + '/*QF-REGISTRY-BEGIN*/\n' + new + '\n/*QF-REGISTRY-END*/' + html[m.end():]
-        print('  [ok] REGISTRY_XML (маркеры)')
+        print('  [ok] REGISTRY_YAML (маркеры)')
     else:
-        html2 = re.sub(r'const REGISTRY_XML=`[\s\S]*?`;', lambda _: new, html, count=1)
-        assert html2 != html, 'REGISTRY_XML не найден и маркеров нет'
+        html2 = re.sub(r'const REGISTRY_YAML=`[\s\S]*?`;', lambda _: new, html, count=1)
+        assert html2 != html, 'REGISTRY_YAML не найден и маркеров нет'
         html = html2
-        print('  [ok] REGISTRY_XML (regex-фолбэк)')
+        print('  [ok] REGISTRY_YAML (regex-фолбэк)')
 
 # ── словари ──
 consts = {}
 for file, const, fn in [
-    ('items.json',       'ITEMS',   names),
-    ('mobs.json',        'MOBS',    names),
-    ('npcs.json',        'NPC',     pairs),
-    ('pets.json',        'PETS',    pairs),
-    ('colors_text.json', 'COLORS',  names),
-    ('ui_ids.json',      'UIIDS',   names),
+    ('items.yaml',       'ITEMS',   names),
+    ('mobs.yaml',        'MOBS',    names),
+    ('npcs.yaml',        'NPC',     pairs),
+    ('pets.yaml',        'PETS',    pairs),
+    ('colors_text.yaml', 'COLORS',  names),
+    ('ui_ids.yaml',      'UIIDS',   names),
 ]:
     rs = rows(file)
     if rs is not None: consts[const] = J(fn(rs))
 
 allr = []
 recipe_seen = False
-for f in ['recipes_all.json','recipes_table.json','recipes_furnace.json','recipes_cauldron.json']:
+for f in ['recipes_all.yaml','recipes_table.yaml','recipes_furnace.yaml','recipes_cauldron.yaml']:
     rs = rows(f)
     if rs is not None:
         recipe_seen = True
         allr += names(rs)
 if recipe_seen: consts['RECIPES'] = J(sorted(set(allr)))
 
-rs = rows('sprites.json')
+rs = rows('sprites.yaml')
 if rs is not None:
     atl = {}
     for r in rs:
@@ -96,6 +102,46 @@ else:
             continue
         html = pat.sub(lambda mm: f'const {k}={v};', html, count=1)
     print('  [ok] словари (regex-фолбэк): ' + ', '.join(consts))
+
+# ── bundled plugins ──
+bundled = []
+for origin, base in [('builtin', D/'plugins'/'builtin'), ('bundled-global', D/'plugins'/'global')]:
+    if not base.exists():
+        continue
+    for pdir in sorted([p for p in base.iterdir() if p.is_dir()]):
+        mf = None
+        for nm in ('manifest.yaml','manifest.yml','plugin.yaml','plugin.yml'):
+            cand = pdir / nm
+            if cand.exists():
+                mf = cand
+                break
+        if not mf:
+            print(f'  [!] bundled plugin: нет манифеста в {pdir}')
+            continue
+        raw = yaml.safe_load(mf.read_text(encoding='utf-8')) or {}
+        quest_files = {}
+        for qp in (raw.get('quests') or []):
+            if not isinstance(qp, str) or not qp.strip():
+                continue
+            rel = qp.replace('\\','/').lstrip('./').strip()
+            if rel.startswith('/') or '..' in rel.split('/'):
+                print(f'  [!] bundled plugin {pdir.name}: пропуск небезопасного пути quest {qp!r}')
+                continue
+            qf = pdir / rel
+            if qf.exists():
+                quest_files[rel] = qf.read_text(encoding='utf-8')
+            else:
+                print(f'  [!] bundled plugin {pdir.name}: quest не найден {rel}')
+        bundled.append({'origin': origin, 'folder': pdir.name, 'manifest': raw, 'questFiles': quest_files})
+        print(f'  [ok] bundled plugin ({origin}): {pdir.name}')
+
+new = 'const BUNDLED_PLUGINS=' + J(bundled) + ';'
+m = re.search(r'/\*QF-BUNDLED-PLUGINS-BEGIN\*/[\s\S]*?/\*QF-BUNDLED-PLUGINS-END\*/', html)
+if m:
+    html = html[:m.start()] + '/*QF-BUNDLED-PLUGINS-BEGIN*/\n' + new + '\n/*QF-BUNDLED-PLUGINS-END*/' + html[m.end():]
+    print('  [ok] BUNDLED_PLUGINS (маркеры): ' + str(len(bundled)))
+else:
+    print('  [!] BUNDLED_PLUGINS: маркеры не найдены — пропуск')
 
 html = html.replace('</body>', '<script src="./bridge.js"></script>\n</body>')
 pathlib.Path('dist/index.html').write_text(html, encoding='utf-8')

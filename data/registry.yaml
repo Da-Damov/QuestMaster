@@ -1,0 +1,913 @@
+game: Cube Story
+version: "15.0"
+tags:
+  - name: step
+    ru: Шаг
+    category: step
+    family: step
+    kind: c
+    description: "Страница квеста. id — snake_case, суффикс _step. Внутри: текст, кнопки, info, авто-опции."
+    attributes:
+      - key: id
+        ru: ID шага
+        type: text
+        required: true
+    allowed:
+      - intro
+      - desc
+      - label
+      - item
+      - recipe
+      - row
+      - image
+      - option
+      - info
+      - rewards
+      - fade
+      - condition
+  - name: killstep
+    ru: "Шаблон: убийство"
+    category: tpl
+    family: step
+    kind: c
+    condition: kill
+    description: "Готовый цикл задания: intro → desc → finish + награды. Только kill, одна кнопка, без авто-опций."
+    attributes:
+      - key: id
+        ru: ID шага
+        type: text
+        required: true
+    allowed:
+      - intro
+      - desc
+      - finish
+      - kill
+      - rewards
+      - option
+      - item
+      - recipe
+      - row
+      - label
+  - name: collectstep
+    ru: "Шаблон: сбор"
+    category: tpl
+    family: step
+    kind: c
+    condition: collect
+    description: Сбор предметов (не забирает). Только collect.
+    attributes:
+      - key: id
+        ru: ID шага
+        type: text
+        required: true
+    allowed:
+      - intro
+      - desc
+      - finish
+      - collect
+      - rewards
+      - option
+      - item
+      - recipe
+      - row
+      - label
+  - name: removestep
+    ru: "Шаблон: передача"
+    category: tpl
+    family: step
+    kind: c
+    condition: remove
+    description: Сбор с изъятием предметов при сдаче. Только remove.
+    attributes:
+      - key: id
+        ru: ID шага
+        type: text
+        required: true
+    allowed:
+      - intro
+      - desc
+      - finish
+      - remove
+      - rewards
+      - option
+      - item
+      - recipe
+      - row
+      - label
+  - name: craftstep
+    ru: "Шаблон: крафт"
+    category: tpl
+    family: step
+    kind: c
+    condition: craft
+    description: Задание на крафт. Только craft.
+    attributes:
+      - key: id
+        ru: ID шага
+        type: text
+        required: true
+    allowed:
+      - intro
+      - desc
+      - finish
+      - craft
+      - rewards
+      - option
+      - item
+      - recipe
+      - row
+      - label
+  - name: consumestep
+    ru: "Шаблон: поедание"
+    category: tpl
+    family: step
+    kind: c
+    condition: consume
+    description: Съесть/скормить. Только consume.
+    attributes:
+      - key: id
+        ru: ID шага
+        type: text
+        required: true
+    allowed:
+      - intro
+      - desc
+      - finish
+      - consume
+      - rewards
+      - option
+      - item
+      - recipe
+      - row
+      - label
+  - name: option
+    ru: Опция
+    category: option
+    family: node
+    kind: c
+    hasinside: true
+    description: "Кнопка (to+text) или авто-опция (auto+check). Кнопок ≤4 на шаг; авто-опции без лимита, ниже кнопок."
+    attributes:
+      - key: to
+        ru: Переход (кнопка)
+        type: step
+      - key: text
+        ru: Текст кнопки
+        type: text
+      - key: auto
+        ru: Переход (авто)
+        type: step
+      - key: check
+        ru: "Период проверки, с"
+        type: decimal
+        placeholder: "0.5"
+      - key: start
+        ru: "Задержка старта, с"
+        type: decimal
+    allowed:
+      - kill
+      - death
+      - collect
+      - remove
+      - place
+      - breakblock
+      - craft
+      - mount
+      - consume
+      - pet
+      - speak
+      - complete
+      - existmobs
+      - click
+      - window
+      - useteleporter
+      - look
+      - walk
+      - jump
+      - journal
+      - notify
+      - reward
+      - spawn
+      - clearmobs
+      - spawnmobs
+      - start
+      - attention
+      - teleport
+      - delay
+  - name: intro
+    ru: Первый текст
+    category: text
+    family: node
+    kind: s
+    text: true
+    description: "Текст при первом переходе на шаг. Цвет: [FF0000]…[-]. Переносы строк — прямо в тексте."
+    allowed:
+      - replace
+      - append
+  - name: desc
+    ru: Повторный текст
+    category: text
+    family: node
+    kind: s
+    text: true
+    description: "Текст при повторных обращениях. Пустой desc нужен, если в шаге только label."
+    allowed:
+      - replace
+      - append
+  - name: finish
+    ru: Текст сдачи
+    category: text
+    family: node
+    kind: s
+    text: true
+    description: Текст после выполнения задания (только шаблонные шаги).
+    allowed:
+      - replace
+      - append
+  - name: label
+    ru: Label (крупный текст)
+    category: text
+    family: node
+    kind: s
+    text: true
+    description: "Универсальный текст: диалог, журнал, HUD (location=HUD + persist). Вложенные scale/position/rotation/lerp."
+    attributes:
+      - key: location
+        ru: Размещение
+        type: select
+        options: "|HUD"
+    allowed:
+      - scale
+      - position
+      - rotation
+      - color
+      - persist
+      - lerp
+  - name: notify
+    ru: Уведомление
+    category: option
+    family: node
+    kind: s
+    text: true
+    description: Всплывающий текст сверху экрана. Только внутри опций; в info не работает.
+  - name: item
+    ru: Иконка предмета
+    category: text
+    family: node
+    kind: s
+    description: "Иконка в диалоге/журнале. count=0 — чистая иконка без «x N»."
+    attributes:
+      - key: name
+        ru: Предмет
+        type: item
+        required: true
+        list: dl-item
+      - key: count
+        ru: Количество
+        type: number
+        default: "1"
+  - name: recipe
+    ru: Показать рецепт
+    category: text
+    family: node
+    kind: s
+    description: Рецепт из Книги. Тип верстака критичен.
+    attributes:
+      - key: name
+        ru: Рецепт
+        type: recipe
+        required: true
+        list: dl-recipe
+      - key: type
+        ru: Верстак
+        type: select
+        required: true
+        options: "Player|Table|Furnace|Cauldron"
+  - name: row
+    ru: Группировка в строку
+    category: text
+    family: node
+    kind: c
+    description: Иконки/рецепты/label в одну строку. Только диалог; в info ломает вывод.
+    allowed:
+      - item
+      - recipe
+      - label
+      - image
+      - reward
+  - name: image
+    ru: Спрайт
+    category: text
+    family: node
+    kind: s
+    description: "Картинка из атласа. GUI: Hand, RadarArrowGreen, SqareEmpty, Button400x70; Moga: Pro."
+    attributes:
+      - key: atlas
+        ru: Атлас
+        type: select
+        required: true
+        options: "GUI|Moga"
+      - key: sprite
+        ru: Спрайт
+        type: sprite
+        required: true
+      - key: location
+        ru: Размещение
+        type: select
+        options: "|HUD"
+    allowed:
+      - scale
+      - position
+      - rotation
+      - color
+      - persist
+      - lerp
+  - name: info
+    ru: Журнал (info)
+    category: journal
+    family: node
+    kind: c
+    description: "Содержимое записи в Журнале: цели (совпадай с авто-опциями!), label, иконки. Сам по себе ни на что не влияет."
+    allowed:
+      - kill
+      - death
+      - collect
+      - remove
+      - place
+      - breakblock
+      - craft
+      - mount
+      - consume
+      - pet
+      - speak
+      - complete
+      - existmobs
+      - label
+      - item
+      - recipe
+  - name: journal
+    ru: Запись в Журнал
+    category: journal
+    family: node
+    kind: s
+    description: Создаёт запись квеста в Журнале. Ставь в кнопку/авто-опцию перед началом задания.
+    allowed:
+      - label
+  - name: replace
+    ru: Заменить цели
+    category: journal
+    family: node
+    kind: c
+    description: Заменяет строки задания в Журнале. Внутри intro/desc/finish шаблонных шагов.
+    allowed:
+      - info
+  - name: append
+    ru: Добавить к целям
+    category: journal
+    family: node
+    kind: c
+    description: Добавляет строки к записи Журнала. Внутри intro/desc/finish.
+    allowed:
+      - info
+  - name: rewards
+    ru: Показать награды
+    category: reward
+    family: node
+    kind: c
+    description: "Витрина наград: Display — «Ты получишь», Award — «Награды». В шаблонах type не указывать."
+    attributes:
+      - key: type
+        ru: Заголовок
+        type: select
+        options: "Display|Award|"
+    allowed:
+      - reward
+      - row
+  - name: reward
+    ru: Выдать награду
+    category: act
+    family: node
+    kind: s
+    description: "Выдача внутри опции. Один reward = один тип. exp может быть отрицательным (опыт уровня, не уровни)."
+    attributes:
+      - key: mode
+        ru: Тип
+        type: select
+        default: "exp"
+        options: "exp|item|recipe"
+      - key: exp
+        ru: Опыт
+        type: number
+      - key: item
+        ru: Предмет
+        type: item
+        list: dl-item
+      - key: count
+        ru: Количество
+        type: number
+        default: "1"
+      - key: recipe
+        ru: Рецепт
+        type: recipe
+        list: dl-recipe
+      - key: type
+        ru: Верстак
+        type: select
+        options: "Player|Table|Furnace|Cauldron"
+  - name: kill
+    ru: Убить мобов
+    category: cond
+    family: cond
+    kind: s
+    description: Счётчик убийств привязан ко всему квесту и не сбрасывается при возврате на шаг.
+    attributes:
+      - key: enemy
+        ru: Моб
+        type: mob
+        required: true
+        list: dl-mob
+      - key: count
+        ru: Сколько
+        type: number
+        default: "1"
+  - name: death
+    ru: Смерть игрока
+    category: cond
+    family: cond
+    kind: s
+    description: Срабатывает при смерти игрока.
+  - name: collect
+    ru: Наличие предметов
+    category: cond
+    family: cond
+    kind: s
+    description: "Проверяет наличие, НЕ забирает. data — номер моба для спавнеров."
+    attributes:
+      - key: item
+        ru: Предмет
+        type: item
+        required: true
+        list: dl-item
+      - key: count
+        ru: Сколько
+        type: number
+        default: "1"
+      - key: data
+        ru: № моба (спавнер)
+        type: number
+  - name: remove
+    ru: Забрать предметы
+    category: cond
+    family: cond
+    kind: s
+    description: Проверяет и забирает. В авто-опции предметы исчезают незаметно — используй шаг-прокладку с кнопкой.
+    attributes:
+      - key: item
+        ru: Предмет
+        type: item
+        required: true
+        list: dl-item
+      - key: count
+        ru: Сколько
+        type: number
+        default: "1"
+      - key: data
+        ru: № моба (спавнер)
+        type: number
+  - name: place
+    ru: Поставить блоки
+    category: cond
+    family: cond
+    kind: s
+    description: Проверяет установку блоков игроком.
+    attributes:
+      - key: item
+        ru: Блок
+        type: item
+        required: true
+        list: dl-item
+      - key: count
+        ru: Сколько
+        type: number
+        default: "1"
+      - key: data
+        ru: № моба
+        type: number
+  - name: breakblock
+    ru: Сломать блоки
+    category: cond
+    family: cond
+    kind: s
+    description: "type=any — любой блок."
+    attributes:
+      - key: type
+        ru: Блок (или any)
+        type: item
+        required: true
+        list: dl-item
+      - key: count
+        ru: Сколько
+        type: number
+        default: "1"
+  - name: craft
+    ru: Скрафтить
+    category: cond
+    family: cond
+    kind: s
+    description: Проверяет крафт рецепта на верстаке.
+    attributes:
+      - key: name
+        ru: Рецепт
+        type: recipe
+        required: true
+        list: dl-recipe
+      - key: type
+        ru: Верстак
+        type: select
+        required: true
+        options: "Player|Table|Furnace|Cauldron"
+      - key: count
+        ru: Сколько
+        type: number
+        default: "1"
+  - name: mount
+    ru: Оседлать существо
+    category: cond
+    family: cond
+    kind: s
+    description: Игрок оседлал питомца/босса.
+    attributes:
+      - key: type
+        ru: Существо
+        type: mob
+        required: true
+        list: dl-mob
+  - name: consume
+    ru: Съесть
+    category: cond
+    family: cond
+    kind: s
+    description: "target: Player или имя питомца. В info не работает — цель опиши через label."
+    attributes:
+      - key: target
+        ru: Кто ест
+        type: text
+        required: true
+        placeholder: "Player"
+      - key: item
+        ru: "Еда (пусто=любая)"
+        type: item
+        list: dl-item
+      - key: count
+        ru: Сколько
+        type: number
+        default: "1"
+  - name: pet
+    ru: Уровень питомца
+    category: cond
+    family: cond
+    kind: s
+    description: Питомец достиг уровня.
+    attributes:
+      - key: name
+        ru: Питомец
+        type: mob
+        required: true
+        list: dl-mob
+      - key: level
+        ru: Уровень
+        type: number
+        required: true
+  - name: speak
+    ru: Поговорить с NPC
+    category: cond
+    family: cond
+    kind: s
+    description: Фиксирует факт диалога (не открывает его). В info не отображается — добавь label.
+    attributes:
+      - key: npc
+        ru: NPC
+        type: npc
+        required: true
+        list: dl-npc
+  - name: complete
+    ru: Пройден квест/шаг
+    category: cond
+    family: cond
+    kind: s
+    description: "quest+step: достижение шага чужого квеста (регистр важен!). count: только для daily. Взаимоисключающие."
+    attributes:
+      - key: quest
+        ru: Квест (title)
+        type: quest
+        list: dl-quest
+      - key: step
+        ru: Шаг
+        type: text
+      - key: count
+        ru: Прохождений (daily)
+        type: number
+  - name: existmobs
+    ru: Моб в мире
+    category: cond
+    family: cond
+    kind: c
+    description: Моб жив в прогруженных чанках. Вложи inverse для проверки отсутствия. Ставь НИЖЕ опции с kill.
+    attributes:
+      - key: name
+        ru: Моб
+        type: mob
+        required: true
+        list: dl-mob
+    allowed:
+      - inverse
+  - name: inverse
+    ru: Инверсия
+    category: cond
+    family: cond
+    kind: s
+    description: Инвертирует условие existmobs.
+  - name: click
+    ru: Клик по UI
+    category: cond
+    family: cond
+    kind: s
+    description: Игрок нажал элемент интерфейса.
+    attributes:
+      - key: id
+        ru: Элемент UI
+        type: ui
+        required: true
+        list: dl-ui
+  - name: window
+    ru: Открыто окно
+    category: cond
+    family: cond
+    kind: s
+    description: Игрок открыл окно интерфейса.
+    attributes:
+      - key: id
+        ru: Окно
+        type: ui
+        required: true
+        list: dl-ui
+  - name: useteleporter
+    ru: Использован телепорт
+    category: cond
+    family: cond
+    kind: s
+    description: Игрок телепортировался через Телепорт.
+  - name: look
+    ru: Двигал камерой
+    category: cond
+    family: cond
+    kind: s
+    description: "Проверка движения камеры. Ставь check=0.25."
+  - name: walk
+    ru: Перемещался
+    category: cond
+    family: cond
+    kind: s
+    description: "Проверка ходьбы. check=0.25."
+  - name: jump
+    ru: Прыгал
+    category: cond
+    family: cond
+    kind: s
+    description: "Проверка прыжка. check=0.25."
+  - name: condition
+    ru: Тип устройства
+    category: cond
+    family: node
+    kind: c
+    description: "Ветка по управлению: без type — сенсор, Standalone — клава-мышь, Joystick — геймпад. Сенсорная ветка обязательна."
+    attributes:
+      - key: type
+        ru: Управление
+        type: select
+        options: "|Standalone|Joystick"
+    allowed:
+      - option
+      - label
+      - intro
+      - desc
+  - name: spawn
+    ru: Заспавнить моба
+    category: act
+    family: node
+    kind: s
+    description: ≤3 одного типа за шаг; боссы — только 1. angry — только для нейтральных.
+    attributes:
+      - key: mob
+        ru: Моб
+        type: mob
+        required: true
+        list: dl-mob
+      - key: distance
+        ru: Дистанция (блоки)
+        type: number
+        default: "5"
+      - key: angry
+        ru: Агрессивный
+        type: select
+        options: "|true|false"
+  - name: clearmobs
+    ru: Удалить всех мобов
+    category: act
+    family: node
+    kind: s
+    description: "Удаляет ВСЕХ мобов, включая NPC. Ставь ДО spawn в той же опции."
+  - name: spawnmobs
+    ru: Естественный спавн
+    category: act
+    family: node
+    kind: s
+    description: "false — выключить, true — вернуть. Не забудь включить обратно в конце!"
+    attributes:
+      - key: value
+        ru: Состояние
+        type: select
+        required: true
+        options: "false|true"
+  - name: start
+    ru: Запустить квест
+    category: act
+    family: node
+    kind: s
+    description: "Мгновенно запускает квест (точный title!) с #start без подтверждения."
+    attributes:
+      - key: quest
+        ru: Квест (title)
+        type: quest
+        required: true
+        list: dl-quest
+  - name: attention
+    ru: Моргание Журнала
+    category: act
+    family: node
+    kind: s
+    description: Иконка Журнала мигает красным.
+  - name: teleport
+    ru: Телепорт NPC
+    category: act
+    family: node
+    kind: s
+    description: Удаляет текущего NPC. Эффект телепорта — только Волшебник/Алхимик.
+  - name: delay
+    ru: Задержка
+    category: act
+    family: node
+    kind: s
+    description: Парный тег к атрибуту start авто-опции. Значения должны совпадать.
+    attributes:
+      - key: sec
+        ru: Секунды
+        type: decimal
+        required: true
+  - name: fade
+    ru: Заливка экрана
+    category: fx
+    family: node
+    kind: c
+    description: "Плавная заливка: start — залить, delay — держать, reverse — убрать. Срабатывает при входе на шаг."
+    attributes:
+      - key: start
+        ru: "Залить за, с"
+        type: decimal
+        default: "3"
+      - key: delay
+        ru: "Держать, с"
+        type: decimal
+        default: "1.5"
+      - key: reverse
+        ru: "Убрать за, с"
+        type: decimal
+        default: "1"
+    allowed:
+      - color
+  - name: lerp
+    ru: Анимация (lerp)
+    category: fx
+    family: param
+    kind: c
+    description: Интерполяция из from в to. В обоих обязательны rotation+scale+position.
+    attributes:
+      - key: loop
+        ru: Зациклить
+        type: select
+        options: "true|false"
+      - key: reverse
+        ru: Туда-обратно
+        type: select
+        options: "true|false"
+      - key: speed
+        ru: Скорость
+        type: decimal
+        default: "2"
+      - key: start
+        ru: "Старт через, с"
+        type: decimal
+        default: "0"
+      - key: wait
+        ru: "Пауза, с"
+        type: decimal
+        default: "0"
+    allowed:
+      - from
+      - to
+  - name: from
+    ru: Точка А
+    category: fx
+    family: param
+    kind: c
+    description: "Начальные параметры. Обязательны rotation, scale, position."
+    allowed:
+      - scale
+      - position
+      - rotation
+      - color
+      - persist
+  - name: to
+    ru: Точка Б
+    category: fx
+    family: param
+    kind: c
+    description: "Конечные параметры. Обязательны rotation, scale, position."
+    allowed:
+      - scale
+      - position
+      - rotation
+      - color
+      - persist
+  - name: scale
+    ru: Размер
+    category: fx
+    family: param
+    kind: s
+    description: "Растяжение по X/Y. x=y — без искажений."
+    attributes:
+      - key: x
+        ru: X
+        type: number
+        required: true
+        default: "24"
+      - key: y
+        ru: Y
+        type: number
+        required: true
+        default: "24"
+  - name: position
+    ru: Позиция
+    category: fx
+    family: param
+    kind: s
+    description: XY от центра экрана (HUD) или угла диалога. Работает с persist.
+    attributes:
+      - key: x
+        ru: X
+        type: number
+        default: "0"
+      - key: y
+        ru: Y
+        type: number
+        default: "0"
+  - name: rotation
+    ru: Поворот
+    category: fx
+    family: param
+    kind: s
+    description: "Градусы: + против часовой, − по часовой."
+    attributes:
+      - key: angle
+        ru: Угол
+        type: number
+        default: "0"
+  - name: color
+    ru: Цвет
+    category: fx
+    family: param
+    kind: s
+    description: Имя цвета или r/g/b/a от 0.0 до 1.0.
+    attributes:
+      - key: name
+        ru: Имя
+        type: color
+        list: dl-color
+      - key: r
+        ru: R (0–1)
+        type: decimal
+      - key: g
+        ru: G (0–1)
+        type: decimal
+      - key: b
+        ru: B (0–1)
+        type: decimal
+      - key: a
+        ru: A (0–1)
+        type: decimal
+  - name: persist
+    ru: Оставить на экране
+    category: fx
+    family: param
+    kind: s
+    description: "HUD-элемент живёт, пока игрок на этом шаге."

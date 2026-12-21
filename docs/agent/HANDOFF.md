@@ -1,22 +1,29 @@
 # HANDOFF
 
-Обновлён: 2026-12-20. Ветка `slop`.
+Обновлён: 2026-12-21. Ветка `slop`.
 
 ## Сделано (предыдущие этапы)
 
 - Фаза 0–3: RECON/INDEX/DOMAIN/карточки/PROTOCOL/скиллы/проверка якорей.
 - CI: `.github/workflows/build-all-in-one.yml` (без npm/pnpm/yarn/bun, Linux deps, prepare-web, debug keystore).
 - Плагины этап 1–5: манифест/валидация, установка из папки, хранение `localStorage["questforge_plugins_v1"]`, блоки `@plugin/block` в TAGS/палитре/инспекторе, разворачивание `expand` при экспорте, диагностика, плагины проекта/экспорта, квесты плагинов в ZIP/синк папки.
-- Документация по плагинам: `docs/agent/cards/plugins.md`, обновлены INDEX/HANDOFF.
+- Плагины: глобальные/локальные, настройки проекта/программы, активация глобальных плагинов для проекта, экспорт/синк с учётом активных глобальных.
+- Миграция YAML (коммиты `6a196eb`, `8e8cb76`, `c9a1626`): словари `data/dictionaries/*.yaml` (`rows: [...]`), реестр `data/registry.yaml` (монолитный, `attributes`), плагины — только `manifest.yaml`/`plugin.yaml`/`.yml`, `scripts/prepare-web.sh` читает YAML, рантайм парсит YAML через `qfYamlParse`.
 
 ## Сделано (эта сессия)
 
-- Плагины разделены на глобальные и локальные (модель одна, разница в области применения): `pl.global` в реестре `questforge_plugins_v1`; проект хранит `p.plugins` (локальные refs), `p.disabledGlobalPlugins`, `p.enabledGlobalPlugins`, `p.globalSeen`.
-- Кнопка «Плагины» в главном меню открывает настройки глобальных плагинов: импорт/удаление, переключение «глобальный/не глобальный» (`plugin-toggle-global`).
-- Кнопка переименования проекта на карточке заменена на «Настройки проекта» (`openProjectSettings`): имя, включение/выключение глобальных плагинов для проекта, добавление/удаление/включение локальных плагинов.
-- В редакторе кнопка настроек открывает выбор «Программы / Проекта» (`openEditorSettingsChoice`); «Программы» ведёт в старые настройки.
-- Новый глобальный плагин не активируется у старых проектов по умолчанию (нет в `globalSeen/enabledGlobalPlugins`), у новых активен (снимок `globalSeen` при создании).
-- Экспорт/выбор квестов плагинов учитывает активные глобальные плагины (`pluginQuestFilesForProject`/`exportPluginChoices`). Изменены оба `reference/*.html`.
+- Этап 5 плана YAML-миграции (`docs/agent/plan-yaml-migration/stage-5-bundled-plugins.md`): встроенные/bundled плагины.
+- `reference/questforge-desktop.html` + `reference/questforge-mobile.html`: добавлена зона `QF-BUNDLED-PLUGINS-*` (`const BUNDLED_PLUGINS`), загрузка/слияние bundled-плагинов в `loadPluginRegistry()`, origin (`builtin`/`bundled-global`/`user`), запрет удаления/переключения глобальности и отключения builtin в проекте; UI показывает источник.
+- `scripts/prepare-web.sh`: сканирует `data/plugins/builtin/*/` и `data/plugins/global/*/`, вшивает манифесты + quest-файлы в `BUNDLED_PLUGINS`.
+- Созданы `data/plugins/builtin/.gitkeep`, `data/plugins/global/.gitkeep`, `data/plugins/README.md`.
+- Обновлены доки: `docs/agent/cards/plugins.md`, `docs/agent/cards/build-pipeline.md`, `docs/agent/INDEX.md`, `docs/agent/HANDOFF.md`.
+
+## Сделано (предыдущая сессия)
+
+- Этап 4 плана YAML-миграции (`docs/agent/plan-yaml-migration/stage-4-docs-smoke.md`): синхронизированы контракты/доки с фактическим YAML-состоянием.
+- `AGENTS.md`: словари в контракте переведены на `data/dictionaries/*.yaml`.
+- Обновлены `docs/agent/INDEX.md`, `docs/agent/cards/build-pipeline.md`, `docs/agent/cards/registry-dicts.md`, `docs/agent/cards/plugins.md`, `docs/agent/cards/xml-export.md`, `.opencode/skills/bugfix/SKILL.md` (убраны stale `registry.xml`/`REGISTRY_XML`/`manifest.json`/`.json`-словари).
+- Проверено: `bash scripts/prepare-web.sh`, `bash scripts/agent-check-anchors.sh`, `git diff --check`.
 
 ## Дальше
 
@@ -26,17 +33,15 @@
 
 ## Ключевые якоря
 
-- Зоны сборки: `reference/questforge-desktop.html:376/378/450/458`, `reference/questforge-mobile.html:379/641/711/719`, `</body>` 1609/1816.
-- Скрипт desktop: 373–1608; mobile: 377–1814.
-- Реестр: `const TAGS={}` desktop:379 / mobile:642; парсер `querySelectorAll("attr,attribute")` desktop:384 / mobile:645.
-- Плагины: `parsePluginManifest` desktop:659, `syncPluginTags` 687, `loadPluginRegistry` 703, `openPlugins` 769, `pluginExpandNode` 1016, `pluginValidateNode` 1056, `pluginQuestFilesForProject`/`exportFiles` 1716/1746 (mobile сдвинут).
-- Экспорт: `pluginExportSubdir/pluginQuestExportFiles` desktop:766/765; `nodeXML`/`questXML` desktop:1106/1117; mobile:1364/1375.
-- Импорт: `parseQuestXML` desktop:738 / mobile:996.
-- Валидатор: `validate` desktop:1296 / mobile:1554 (добавлены проверки `_plugins` и неустановленных плагинов).
-- Текст: `paintText` desktop:476 / mobile:737; `ui.syms` desktop:1305 / mobile:1572.
-- Делегация: click desktop:1280–1375 / mobile:1552–1655 (мёртвый `add-step` удалён).
+- Зоны сборки desktop: `reference/questforge-desktop.html:412/414/636/644/723-725` (registry/data/bundled-plugins), mobile: `reference/questforge-mobile.html:422/424/644/652/728-730`, `</body>` 2529/2551.
+- Реестр: `const REGISTRY_YAML` desktop:413 / mobile:423; `qfYamlParse` desktop:416 / mobile:426; `const TAGS={}` desktop:415 / mobile:425; `qfYamlParse(REGISTRY_YAML)` desktop:567 / mobile:577.
+- Плагины: `BUNDLED_PLUGINS` desktop:724 / mobile:729, `parsePluginManifest` desktop:823, `syncPluginTags` 851, `loadPluginRegistry` 867, `openPlugins` 970, `pluginExpandNode` 1399, `pluginValidateNode` 1439 (mobile сдвинут).
+- Экспорт: `nodeXML` desktop:1441, `questXML` 1452, `exportFiles` 2096.
+- Импорт: `parseQuestXML` desktop:1513 (mobile сдвинут); DOMParser используется только для игрового quest XML.
+- Валидатор: `validate` desktop:1633 (mobile сдвинут).
+- Текст: `paintText` desktop:662 (mobile сдвинут).
 - Мост: `web/bridge.js`; `window.QF` создаётся в `web/bridge.js:116`.
 
 ## Открытые вопросы
 
-- См. `docs/OPEN_QUESTION.md` (на 2026-12-20 открытых пунктов из прежнего списка нет).
+- См. `docs/OPEN_QUESTION.md` (на 2026-12-21 открытых пунктов нет). XML остаётся только для формата игрового квеста (импорт/экспорт) и не используется для реестра/словарей/манифестов плагинов.

@@ -78,7 +78,7 @@ sed -n '658,717p' reference/questforge-desktop.html
 
 | Задача | Где править |
 |---|---|
-| Порядок/набор атрибутов в XML | `data/registry.xml` (порядок `attrs`) или `attrStr` |
+| Порядок/набор атрибутов в XML | `data/registry.yaml` (порядок `attributes`) или `attrStr` |
 | Спец-правило атрибута (option/complete/reward/color) | `attrStr` в обоих HTML |
 | Пустые строки/отступы XML | `nodeXML`/`questXML` в обоих HTML |
 | Формат имени/пути экспорта | `safeName`, `exportDstPath`, `exportFiles` |
