@@ -720,7 +720,7 @@ function syncCanvasSel(){$$("#canvas .blk").forEach(b=>b.classList.toggle("sel",
 function pruneSel(){const q=activeQuest();selIds=new Set([...selIds].filter(id=>q&&findBlk(q.steps,id)));if(sel&&sel.type==="block"&&!selIds.has(sel.id))sel=selIds.size?{type:"block",id:[...selIds].pop()}:null}
 /* ══════════ ПЛАГИНЫ ══════════ */
 const PLUGIN_STORE_KEY="questforge_plugins_v1";
-const PLUGIN_MANIFEST_NAMES=["manifest.json","plugin.json","questforge-plugin.json"];
+const PLUGIN_MANIFEST_NAMES=["manifest.yaml","manifest.yml","plugin.yaml","plugin.yml"];
 const PLUGIN_ATTR_TYPES=["text","number","decimal","select","item","mob","npc","recipe","quest","step","ui","color","sprite"];
 const PLUGIN_ATTR_ALIASES={string:"text",str:"text",text:"text",number:"number",int:"number",integer:"number",decimal:"decimal",float:"decimal",double:"decimal",select:"select",enum:"select",dropdown:"select",list:"select",item:"item",mob:"mob",npc:"npc",recipe:"recipe",quest:"quest",step:"step",ui:"ui",color:"color",sprite:"sprite"};
 const PLUGINS=[];
@@ -755,7 +755,7 @@ return{key,ru:String(raw.ru??raw.label??key),type,required:raw.required===true||
 }
 function validatePluginManifest(raw,sourceName){
 const errors=[],warnings=[];
-if(!raw||typeof raw!=="object"||Array.isArray(raw))return{valid:false,errors:["Манифест должен быть JSON-объектом"],warnings,manifest:null};
+if(!raw||typeof raw!=="object"||Array.isArray(raw))return{valid:false,errors:["Манифест должен быть объектом"],warnings,manifest:null};
 if(raw.name!==undefined&&typeof raw.name!=="string")errors.push("Поле name должно быть строкой");
 const name=typeof raw.name==="string"?raw.name.trim():"";
 if(!name)errors.push("Не задано обязательное поле name");
@@ -813,7 +813,7 @@ if(!blocks.length&&!quests.length&&!errors.length)warnings.push("Плагин н
 return{valid:errors.length===0,errors,warnings,manifest:{name,version,author,description,blocks,quests}};
 }
 function parsePluginManifest(text,sourceName){
-let raw;try{raw=JSON.parse(String(text??"").replace(/^\uFEFF/,""))}catch(e){return{valid:false,errors:[`Некорректный JSON: ${e.message}`],warnings:[],manifest:null}}
+let raw;try{raw=qfYamlParse(String(text??"").replace(/^\uFEFF/,""))}catch(e){return{valid:false,errors:[`Некорректный YAML: ${e.message}`],warnings:[],manifest:null}}
 return validatePluginManifest(raw,sourceName);
 }
 function pluginEntrySegments(e){
@@ -876,7 +876,7 @@ if(!opts.appendDiag)PLUGIN_DIAG.length=0;
 const list=(entries||[]).map(e=>({segments:pluginEntrySegments(e),text:String(e.text??"")}));
 if(!list.length){pluginDiag("error","","Выбранная папка пуста или файлы не прочитаны");return{loaded:[],failed:1,diagnostics:[...PLUGIN_DIAG]}}
 const manifests=list.filter(e=>e.segments.length&&PLUGIN_MANIFEST_NAMES.includes(e.segments[e.segments.length-1].toLowerCase()));
-if(!manifests.length){pluginDiag("error","","Не найден manifest.json (или plugin.json) ни в одной папке");return{loaded:[],failed:1,diagnostics:[...PLUGIN_DIAG]}}
+if(!manifests.length){pluginDiag("error","","Не найден manifest.yaml (или plugin.yaml) ни в одной папке");return{loaded:[],failed:1,diagnostics:[...PLUGIN_DIAG]}}
 const loaded=[];let failed=0;const seenBatch=new Set();
 for(const mf of manifests){
 const rootSegs=mf.segments.slice(0,-1);
@@ -943,7 +943,7 @@ ${plg.description?`<div class="plgdesc">${esc(plg.description)}</div>`:""}
 <div class="plgmeta">Блоков: ${plg.blocks.length} · Квестов: ${plg.quests.length}${plg.dir?` · Папка: <span class="mono">${esc(plg.dir)}</span>`:""}</div>
 ${blocks?`<div class="plgblocks">${blocks}</div>`:""}${qs}</div>`}).join("");
 const diag=PLUGIN_DIAG.length?`<div class="plgdiags"><h4>Диагностика</h4>${PLUGIN_DIAG.map(d=>`<div class="plgdiag ${d.level}"><span>${d.level==="error"?"":""}</span><div><b>${esc(d.plugin||"Плагины")}</b>${d.file?` <span class="mono">${esc(d.file)}</span>`:""}<div>${esc(d.msg)}</div></div></div>`).join("")}</div>`:"";
-return`<div class="plglist">${list||`<div class="rootdrop">Плагины не установлены. Импортируй папку с manifest.json.</div>`}</div>${diag}
+return`<div class="plglist">${list||`<div class="rootdrop">Плагины не установлены. Импортируй папку с manifest.yaml.</div>`}</div>${diag}
 <div class="dfoot">${PLUGIN_DIR?`<button class="btn" data-act="plugin-reload" title="Перечитать папку ${escA(PLUGIN_DIR)}">↻ Обновить из папки</button>`:""}<button class="btn primary" data-act="plugin-import">⤓ Импорт плагина</button><button class="btn" data-act="modal-close">Закрыть</button></div>`;
 }
 async function readPluginEntriesT(root){
@@ -956,7 +956,7 @@ const nm=it.name||String(it.path||"").split(/[\\/]/).filter(Boolean).pop();if(!n
 const isDir=it.isDirectory===true||(it.isDirectory===undefined&&Array.isArray(it.children));
 const child=abs.replace(/[\\/]+$/,"")+sep+nm;
 if(isDir)await walk(child,[...segs,nm]);
-else if(/\.(json|xml)$/i.test(nm)){try{entries.push({segments:[...segs,nm],text:await T.fs.readTextFile(child)})}catch(e){}}
+else if(/\.(ya?ml|xml)$/i.test(nm)){try{entries.push({segments:[...segs,nm],text:await T.fs.readTextFile(child)})}catch(e){}}
 }
 };
 await walk(root,[]);return entries;
@@ -994,7 +994,7 @@ if(!files.length)return;
 let rootName="";const entries=[];
 for(const f of files){
 const rel=f.webkitRelativePath||f.name,segs=rel.split("/").filter(Boolean);if(!segs.length)continue;
-const fn=segs[segs.length-1];if(!/\.(json|xml)$/i.test(fn))continue;
+const fn=segs[segs.length-1];if(!/\.(ya?ml|xml)$/i.test(fn))continue;
 if(!rootName&&segs.length>1)rootName=segs[0];
 try{entries.push({segments:segs,text:await f.text()})}catch(e){}
 }
