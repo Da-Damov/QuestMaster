@@ -1167,6 +1167,7 @@ function normalizeSettings(){
   if(typeof S.showMoveButtons!=="boolean") S.showMoveButtons=false;
   if(typeof S.showBlockMoveButton!=="boolean") S.showBlockMoveButton=false;
   if(typeof S.showXmlTab!=="boolean") S.showXmlTab=false;
+  if(!["off","manual","auto"].includes(S.snippetMatchMode)) S.snippetMatchMode="manual";
 }
 async function restoreCustomFonts(){
   const list=loadCustomFonts();
@@ -1272,6 +1273,14 @@ function openSettings(){
   <div class="frow" style="margin-top:12px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Проекты</b></div>
   <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-open-create" ${openCreate?"checked":""} style="width:auto"> Открывать квест сразу после создания</label></div>
   <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-show-move" ${showMove?"checked":""} style="width:auto"> Показывать кнопку «Переместить» у папок/квестов</label></div>
+  <div class="frow"><label>Распознавание сниппетов плагинов при импорте XML</label>
+    <select data-act="settings-snippet-match" style="margin-top:6px;min-width:220px">
+      <option value="off" ${S.snippetMatchMode==="off"?"selected":""}>Выключено</option>
+      <option value="manual" ${S.snippetMatchMode==="manual"?"selected":""}>Вручную (подтверждать)</option>
+      <option value="auto" ${S.snippetMatchMode==="auto"?"selected":""}>Автоматически</option>
+    </select>
+    <div class="fhint" style="margin-top:6px">Если в импортируемом XML найдены развёрнутые блоки, совпадающие со сниппетами установленных плагинов, QuestForge может предложить свернуть их обратно в блоки плагина.</div>
+  </div>
   <div class="frow" style="margin-top:12px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Холст</b></div>
   <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-show-block-move" ${showBlockMove?"checked":""} style="width:auto"> Показывать кнопку «Переместить» у блоков</label></div>
   <div class="modalActions" style="margin-top:22px"><button class="btn primary" data-act="modal-close">Готово</button></div>`, 520);
@@ -1618,6 +1627,8 @@ function finishImportProject(name,entries,dir){
  if(!res.quests){toast("Не удалось прочитать XML-квесты в папке");return}
  const p={id:uid(),name:name||"Импортированный проект",plugins:[],tree:res.tree,modified:Date.now()};
  if(dir){p.dir=dir;p.diskFiles=projectPaths(res.tree).quests.map(x=>x.path)}
+ ensureProjectPlugins(p); ensureProjectGlobalPluginState(p);
+ if(S.snippetMatchMode!=="off") applySnippetRecognitionToProject(p,{mode:S.snippetMatchMode,interactive:true});
  S.projects.push(p);S.pid=p.id;S.qid=allQuests(p.tree)[0]?.q.id||null;sel=null;undoStack=[];redoStack=[];view="editor";ui.mtab="tree";closeSheet();save(true);renderAll();
  const skipped=res.skipped?` · пропущено файлов: ${res.skipped}`:"";
  toast(`Импортировано: ${p.name} · ${res.quests} ${plural(res.quests,"квест","квеста","квестов")}${skipped}`);
@@ -2058,8 +2069,8 @@ const GUIDE=`<h4>Как добавить новый тег</h4><ol>
 </tag>
 <!-- в allowed тега option дописать: bossfight -->`)}</pre>`;
 function openNewProjectChoice(){openModal(`<h3>Новый проект</h3>
-<p style="font-size:12.5px;color:var(--dim);margin-bottom:14px">Создай пустой проект или импортируй папку с квестами</p>
-<div class="dfoot"><button class="btn" data-act="proj-import">⤓ Импорт проекта</button><button class="btn primary" data-act="proj-new">+ Новый проект</button></div>`)}
+<p style="font-size:12.5px;color:var(--dim);margin-bottom:14px">Создай пустой проект, импортируй папку с XML-квестами или импортируй файл проекта QuestForge (.json).</p>
+<div class="dfoot" style="flex-wrap:wrap"><button class="btn" data-act="proj-import">⤓ Импорт папки XML</button><button class="btn" data-act="proj-import-json">⤓ Импорт проекта (JSON)</button><button class="btn primary" data-act="proj-new">+ Новый проект</button></div>`)}
 function openRegistry(){const t=ui.regTag;
  const chips=Object.entries(TAGS).filter(([,v])=>!v.plug).map(([k,v])=>`<button data-act="reg-sel" data-tag="${k}" class="${k===t?"on":""}" style="${k===t?"":"border-left:3px solid "+catInfo(v.cat)[1]}">&lt;${k}&gt;</button>`).join("");
  const body=ui.regTab==="tags"?`<div class="reglist">${chips}</div><pre class="xml regjson">${hlXML(xmlOfTag(t))}</pre>`:GUIDE;
@@ -2155,6 +2166,190 @@ out.push({name:pl.name,version:pl.version||"0.0.0",installed:true,questCount:qfs
 }
 return out;
 }
+function sanitizeProjectForExport(p){
+  return JSON.parse(JSON.stringify(p,(k,v)=>{
+    if(k==="dir"||k==="diskFiles") return undefined;
+    return v;
+  }));
+}
+function exportProjectJSON(){
+  const p=proj(); if(!p){toast("Нет открытого проекта"); return;}
+  const data={
+    format:"questforge-project",
+    version:1,
+    exportedAt:new Date().toISOString(),
+    project:sanitizeProjectForExport(p)
+  };
+  download(safeName(p.name||"project")+".qfproject.json", new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+  toast("Проект экспортирован (JSON)");
+}
+function normalizeImportedProject(p){
+  if(!p||typeof p!=="object") return null;
+  const projIn = (p.format==="questforge-project" && p.project && typeof p.project==="object") ? p.project : p;
+  if(!projIn||typeof projIn!=="object"||!Array.isArray(projIn.tree)) return null;
+  const now=Date.now();
+  const out={
+    id: typeof projIn.id==="string"?projIn.id:uid(),
+    name: typeof projIn.name==="string"&&projIn.name.trim()?projIn.name:"Импортированный проект",
+    modified: typeof projIn.modified==="number"?projIn.modified:now,
+    plugins: Array.isArray(projIn.plugins)?projIn.plugins:[],
+    tree: projIn.tree
+  };
+  for(const k of ["disabledGlobalPlugins","enabledGlobalPlugins","globalSeen"]) if(Array.isArray(projIn[k])) out[k]=projIn[k];
+  (function walk(arr){
+    for(const n of arr||[]){
+      if(!n||typeof n!=="object") continue;
+      if(!n.id) n.id=uid();
+      if(n.type==="folder"){ if(!Array.isArray(n.children)) n.children=[]; walk(n.children); }
+      else if(n.type==="quest"){
+        if(!Array.isArray(n.steps)) n.steps=[];
+        (function walkNodes(nodes){ for(const bn of nodes||[]){ if(!bn||typeof bn!=="object") continue; if(!bn.id) bn.id=uid(); if(Array.isArray(bn.children)) walkNodes(bn.children); } })(n.steps);
+      }
+    }
+  })(out.tree);
+  return out;
+}
+function _snipNorm(s){return String(s??"").replace(/\r\n?/g,"\n").trim();}
+function _snipIsPlaceholder(v){const m=/^\{([^{}\s]+)\}$/.exec(String(v??"").trim()); return m?m[1]:null;}
+function _snipTemplateFromExpand(expand){
+  const src=_snipNorm(expand);
+  if(!src) return null;
+  try{
+    const doc=new DOMParser().parseFromString(`<r>${src}</r>`,"application/xml");
+    if(!doc || doc.querySelector("parsererror")) return null;
+    const root=doc.documentElement;
+    const els=[...root.children];
+    if(els.length!==1) return null;
+    for(const n of root.childNodes){ if(n.nodeType===3 && String(n.nodeValue||"").trim()) return null; }
+    return els[0];
+  }catch(e){ return null; }
+}
+function _snipMatchNodeToTemplate(node, tplEl, attrKeys){
+  if(!node||!tplEl) return null;
+  if(node.tag!==tplEl.localName) return null;
+  const out={};
+  const tplAttrs=[...tplEl.attributes];
+  const nodeAttrs={...(node.attrs||{})};
+  for(const a of tplAttrs){
+    const k=a.name; const tv=a.value;
+    const ph=_snipIsPlaceholder(tv);
+    if(ph){ if(attrKeys && !attrKeys.has(ph)) return null; out[ph]=nodeAttrs[k]??""; delete nodeAttrs[k]; }
+    else { if(String(nodeAttrs[k]??"")!==String(tv)) return null; delete nodeAttrs[k]; }
+  }
+  for(const k of Object.keys(nodeAttrs)){ if(String(nodeAttrs[k]??"")!=="") return null; }
+  const tplText=_snipNorm(tplEl.textContent||"");
+  const nodeText=_snipNorm(node.text||"");
+  const tplChildren=[...tplEl.children];
+  if(tplChildren.length===0){
+    const ph=_snipIsPlaceholder(tplText);
+    if(ph){ if(attrKeys && !attrKeys.has(ph)) return null; out[ph]=node.text||""; }
+    else { if(nodeText!==tplText) return null; }
+    if((node.children||[]).length) return null;
+    return out;
+  } else {
+    if(nodeText) return null;
+    const kids=node.children||[];
+    if(kids.length!==tplChildren.length) return null;
+    for(let i=0;i<tplChildren.length;i++){
+      const m=_snipMatchNodeToTemplate(kids[i],tplChildren[i],attrKeys);
+      if(!m) return null;
+      for(const [mk,mv] of Object.entries(m)){ if(out[mk]!==undefined && String(out[mk])!==String(mv)) return null; out[mk]=mv; }
+    }
+    return out;
+  }
+}
+function _snipBuildPluginNode(plugin, block, attrs){
+  const tag=pluginTagName(plugin.name,block.name);
+  const node=B(tag,{} ,[], "");
+  node.plugin=plugin.name; node.pblock=block.name; node.pver=plugin.version||"";
+  const d=TAGS[tag];
+  const base = pluginDefaultAttrs(tag);
+  for(const k of Object.keys(base)) node.attrs[k]=base[k];
+  for(const [k,v] of Object.entries(attrs||{})) node.attrs[k]=String(v);
+  node.children=[]; node.text="";
+  if(!d) syncPluginTags();
+  return node;
+}
+function _snipFindMatchesInNodes(nodes, ctx){
+  const out=[];
+  for(let i=0;i<(nodes||[]).length;i++){
+    const n=nodes[i];
+    let matched=null;
+    for(const {plugin,block} of allPluginBlocks()){
+      if(!block||typeof block.expand!=="string") continue;
+      const tpl=_snipTemplateFromExpand(block.expand);
+      if(!tpl) continue;
+      const attrKeys=new Set((block.attrs||[]).map(a=>a.key));
+      const cap=_snipMatchNodeToTemplate(n,tpl,attrKeys);
+      if(!cap) continue;
+      matched={index:i,node:n,plugin,block,attrs:cap};
+      break;
+    }
+    if(matched) out.push(matched);
+    if(n && Array.isArray(n.children) && n.children.length) out.push(..._snipFindMatchesInNodes(n.children,ctx));
+  }
+  return out;
+}
+function applySnippetRecognitionToProject(p, opts={}){
+  const mode=opts.mode||S.snippetMatchMode||"manual";
+  if(mode==="off") return {applied:0,found:0};
+  syncPluginTags();
+  const matches=[];
+  for(const q of allQuests(p.tree||[])){
+    const ms=_snipFindMatchesInNodes(q.q.steps, {project:p,quest:q.q});
+    for(const m of ms) matches.push({quest:q.q, ...m});
+  }
+  if(!matches.length) return {applied:0,found:0};
+  if(mode==="auto"){
+    for(const m of matches){
+      (function repl(arr){
+        for(let i=0;i<arr.length;i++){
+          if(arr[i]===m.node){ arr[i]=_snipBuildPluginNode(m.plugin,m.block,m.attrs); return true; }
+          if(arr[i]&&Array.isArray(arr[i].children) && repl(arr[i].children)) return true;
+        }
+        return false;
+      })(m.quest.steps);
+    }
+    toast(`Распознано сниппетов: ${matches.length}`);
+    return {applied:matches.length,found:matches.length};
+  }
+  const list = matches.slice(0,20).map(m=>`• ${m.plugin.name}/${m.block.name} ← <${m.node.tag}> (${m.quest.title||m.quest.file})`).join("\n");
+  const more = matches.length>20 ? `\n… и ещё ${matches.length-20}` : "";
+  const ok = window.confirm(`Найдены возможные сниппеты плагинов: ${matches.length}\n\n${list}${more}\n\nЗаменить найденные блоки на блоки плагинов?`);
+  if(!ok) return {applied:0,found:matches.length};
+  for(const m of matches){
+    (function repl(arr){
+      for(let i=0;i<arr.length;i++){
+        if(arr[i]===m.node){ arr[i]=_snipBuildPluginNode(m.plugin,m.block,m.attrs); return true; }
+        if(arr[i]&&Array.isArray(arr[i].children) && repl(arr[i].children)) return true;
+      }
+      return false;
+    })(m.quest.steps);
+  }
+  toast(`Заменено на сниппеты: ${matches.length}`);
+  return {applied:matches.length,found:matches.length};
+}
+
+function importProjectJSONFromText(text,fileName){
+  let data; try{data=JSON.parse(String(text||"").replace(/^\uFEFF/,""))}catch(e){toast("Не удалось прочитать JSON проекта"); return;}
+  const p=normalizeImportedProject(data);
+  if(!p){toast("Это не проект QuestForge"); return;}
+  if(S.projects.some(x=>x.id===p.id)) p.id=uid();
+  if(S.projects.some(x=>x.name===p.name)) p.name = p.name + " (импорт)";
+  ensureProjectPlugins(p); ensureProjectGlobalPluginState(p);
+  if(S.snippetMatchMode!=="off") applySnippetRecognitionToProject(p,{mode:S.snippetMatchMode,interactive:true});
+  S.projects.push(p); S.pid=p.id; S.qid=allQuests(p.tree)[0]?.q.id||null; sel=null; undoStack=[]; redoStack=[]; view="editor"; ui.mtab="tree"; closeSheet(); save(true); renderAll();
+  toast(`Импортирован проект: ${p.name}`);
+}
+function openImportProjectInput(){
+  const inp=document.createElement("input"); inp.type="file"; inp.accept=".json,.qfproject.json,application/json";
+  inp.onchange=async()=>{
+    const f=inp.files&&inp.files[0]; if(!f) return;
+    let text=""; try{text=await f.text()}catch(e){toast("Не удалось прочитать файл"); return;}
+    importProjectJSONFromText(text,f.name);
+  };
+  inp.click();
+}
 function exportFiles(opts={}){const p=proj();const files=[];const diag=_pluginExportDiag;diag.length=0;_pluginExportCollisions.length=0;(function walk(arr,path){for(const n of arr){if(n.type==="folder"){const fp=path+n.name+"/";files.push({path:fp,data:""});walk(n.children,fp)}else files.push({path:path+n.file,data:questXML(n,diag)})}})(p.tree,"");
 const pfiles=pluginQuestFilesForProject(p,{...opts,collisions:_pluginExportCollisions});for(const f of pfiles){if(!files.some(x=>x.path===f.path))files.push({path:f.path,data:f.data})}
 return files}
@@ -2173,7 +2368,7 @@ ${choices.map(c=>`<label style="display:flex;gap:8px;align-items:flex-start;marg
  <p style="font-size:12px;color:var(--dim)">${xmls.length} XML · ${files.length-xmls.length} папок</p>
  ${collHTML}
  ${pluginExportDiagHTML(_pluginExportDiag)}
- <div class="dfoot"><button class="btn" data-act="export-xml" ${activeQuest()?"":"disabled"}>⇩ XML квеста</button><button class="btn primary" data-act="export-zip">⇩ ZIP проекта</button></div>`)}
+ <div class="dfoot"><button class="btn" data-act="export-project-json">⇩ Проект (JSON)</button><button class="btn" data-act="export-xml" ${activeQuest()?"":"disabled"}>⇩ XML квеста</button><button class="btn primary" data-act="export-zip">⇩ ZIP проекта</button></div>`)}
 /* СОБЫТИЯ */
 document.addEventListener("click",e=>{
  if(suppressClick) return;
@@ -2280,6 +2475,8 @@ case"plugin-proj-remove":{const p=proj();if(!p||!d.name)break;const used=countPl
 if(used>0){openConfirm("Убрать плагин из проекта",`«${d.name}» используется в проекте (${used} блок.). Блоки останутся в дереве, но плагин будет отмечен как не подключённый к проекту.`,"Убрать",doRemove)}else doRemove();break}
 case"plugin-del":{const nm=d.name;const pl=PLUGINS.find(x=>x.name===nm);if(!pl||pluginIsBundled(pl))break;openConfirm("Удалить плагин",`«${pl.name}» v${pl.version} будет удалён из установленных плагинов.`,"Удалить",()=>{if(removePlugin(nm))toast("Плагин удалён: "+nm);openPlugins()});break}
 case"proj-import":closeModal();importProjectFromFolder();break;
+case"proj-import-json":closeModal();openImportProjectInput();break;
+case"export-project-json":exportProjectJSON();break;
   case"proj-new-choice":openNewProjectChoice();break;
   case"proj-new":{newProjDraft=null;openNewProjectModal();break}
   case"newproj-gplug-toggle":{if(!newProjDraft||!d.name)break;const pl=PLUGINS.find(x=>x.name===d.name); if(pluginIsBuiltin(pl))break; syncNewProjDraftName();const on=el.checked;newProjDraft.disabledGlobal=newProjDraft.disabledGlobal.filter(x=>x!==d.name);if(!on)newProjDraft.disabledGlobal.push(d.name);openNewProjectModal();break}
@@ -2321,6 +2518,7 @@ document.addEventListener("change",e=>{
 const _t=e.target;
 if(_t && _t.dataset && _t.dataset.act==="settings-font"){applyFont(_t.value,true);return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-match"){const v=_t.value; S.snippetMatchMode=["off","manual","auto"].includes(v)?v:"manual"; try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} toast("Настройка распознавания сниппетов сохранена"); return;}
  const t=e.target;
  if(t.dataset.cphex){let v=t.value.trim();if(v&&!v.startsWith("#"))v="#"+v;
   if(/^#[0-9a-fA-F]{6}$/.test(v)){setPick(v.toUpperCase())}else{t.value=ui.pick;toast("Нужен HEX вида #FFAA00")}return}
