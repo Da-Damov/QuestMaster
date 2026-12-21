@@ -293,7 +293,7 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 .dialog ol li{margin-bottom:5px}
 .dialog ol b{color:var(--tx)}
 .dialog .field{margin-bottom:11px}
-.dialog .dfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:22px}
+.dialog .dfoot,.dialog .modalActions{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
 .dlg-x{position:absolute;top:12px;right:12px;width:28px;height:28px;border-radius:7px;color:var(--dim)}
 .dlg-x:hover{background:var(--sf2);color:var(--tx)}
 .movelist{max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:3px}
@@ -967,6 +967,7 @@ function normalizeSettings(){
   if(typeof S.openQuestOnCreate!=="boolean") S.openQuestOnCreate=true;
   if(typeof S.showMoveButtons!=="boolean") S.showMoveButtons=false;
   if(typeof S.showBlockMoveButton!=="boolean") S.showBlockMoveButton=false;
+  if(typeof S.showXmlTab!=="boolean") S.showXmlTab=false;
 }
 async function restoreCustomFonts(){
   const list=loadCustomFonts();
@@ -1058,6 +1059,7 @@ function openSettings(){
       <span style="font-size:13px;color:var(${isLight?'--tx':'--muted'})">Светлая</span>
     </div>
   </div>
+  <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-show-xml" ${S.showXmlTab?"checked":""} style="width:auto"> Показывать раздел XML</label></div>
   <div class="frow"><label>Удержание для перетаскивания (мс)</label>
     <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
       <input id="setDragHold" type="range" min="150" max="1200" step="10" value="${S.dragHoldMs||320}" data-act="settings-draghold" style="flex:1">
@@ -1636,8 +1638,8 @@ body.innerHTML=hits.length?hits.map(x=>questRow(x.q,x.path.join(" / "))).join(""
 const counts=new Map();
 const countQ=n=>{if(n.type==="quest")return 1;if(n.type!=="folder")return 0;let c=0;for(const x of n.children)c+=countQ(x);counts.set(n.id,c);return c};
 p.tree.forEach(countQ);
-const folderRow=f=>{const folded=ui.folded.includes(f.id);const cnt=counts.get(f.id)||0;const moveBtn=S.showMoveButtons?`<button data-act="node-move" data-id="${f.id}" title="Переместить"></button>`:"";
-return`<div class="tnode" draggable="true" data-drag-node="${f.id}" data-node="${f.id}" data-drop="node" data-act="fold" data-id="${f.id}"><span class="caret">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span><span class="acts"><button data-act="node-rename" data-id="${f.id}" title="Переименовать"></button><button data-act="node-add" data-id="${f.id}" title="Добавить">＋</button>${moveBtn}<button data-act="node-del" data-id="${f.id}" title="Удалить"></button></span></div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
+const folderRow=f=>{const folded=ui.folded.includes(f.id);const cnt=counts.get(f.id)||0;const moveBtn=S.showMoveButtons?`<button data-act="node-move" data-id="${f.id}" title="Переместить"></button>`:"";const selOn=sel&&sel.type==="folder"&&sel.id===f.id;
+return`<div class="tnode${selOn?" on":""}" draggable="true" data-drag-node="${f.id}" data-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span><span class="acts"><button data-act="node-rename" data-id="${f.id}" title="Переименовать"></button><button data-act="node-add" data-id="${f.id}" title="Добавить">＋</button>${moveBtn}<button data-act="node-del" data-id="${f.id}" title="Удалить"></button></span></div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
 const renderNodes=arr=>{let a=[...arr];if(ui.tsort==="name")a.sort((x,y)=>(x.name||x.title||"").localeCompare(y.name||y.title||"","ru"));
 return a.map(n=>n.type==="folder"?folderRow(n):questRow(n)).join("")};
 body.innerHTML=(p.tree.length?renderNodes(p.tree):`<div class="emptyBig" style="margin:30px auto"><h3>Пустой проект</h3><p>Создай папку и первый квест — структура попадёт в экспорт как есть.</p></div>`)+`<div class="rootdrop" data-drop="root">⤓ Перетащи сюда, чтобы вынести в корень</div>`;
@@ -1795,6 +1797,9 @@ $("#home").hidden=view!=="home";$("#app").hidden=view!=="editor";
 if(view==="home"){renderHome();return}
 $("#projLabel").textContent=proj()?.name||"—";
 $("#undoBtn").disabled=!undoStack.length;$("#redoBtn").disabled=!redoStack.length;
+const showXml=!!S.showXmlTab;
+const xmlTabBtn=$('#rtabs [data-tab="xml"]'); if(xmlTabBtn) xmlTabBtn.hidden=!showXml;
+if(!showXml && ui.rtab==="xml") ui.rtab="pal";
 const P=validate();
 ["probBadge","probBadge2"].forEach(id=>{const el=$("#"+id);el.textContent=P.length;el.classList.toggle("zero",!P.length)});
 $("#treeQ").value=ui.tq;$('[data-inp="tsort"]').value=ui.tsort;
@@ -1974,6 +1979,7 @@ case"pcat":ui.pcat=d.cat;renderRight();break;
 case"pal-ins":insertPal(+d.i);break;
 case"open-quest":S.qid=d.id;clearSel();save();renderAll();break;
 case"fold":{const i=ui.folded.indexOf(d.id);i<0?ui.folded.push(d.id):ui.folded.splice(i,1);renderTree();break}
+case"node-sel":{sel=(sel&&sel.type==="folder"&&sel.id===d.id)?null:{type:"folder",id:d.id};selIds.clear();renderTree();break}
 case"quest-props":sel={type:"quest"};selIds.clear();ui.rtab="ins";syncCanvasSel();renderRight();break;
 case"b-up":shiftBlk(d.id,-1);break;case"b-down":shiftBlk(d.id,1);break;
 case"b-dup":dupBlk(d.id);break;case"b-del":delBlk(d.id);break;
@@ -1989,7 +1995,7 @@ case"toggle-syms":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta
 case"cp-pre":setPick(d.hex);break;
 case"zoom-in":ui.zoom=Math.min(1.4,+(ui.zoom+0.1).toFixed(2));renderCanvas();break;
 case"zoom-out":ui.zoom=Math.max(0.7,+(ui.zoom-0.1).toFixed(2));renderCanvas();break;
-case"node-add":openAddNode(d.id||"");break;
+case"node-add":openAddNode(d.id||(sel&&sel.type==="folder"?sel.id:""));break;
 case"node-create":{const kind=(document.querySelector('input[name="newNodeKind"]:checked')?.value)||"quest"; const pid=d.id||""; closeModal();
  if(kind==="folder"){openPrompt("Новая папка","Новая папка","Создать",v=>{if(!v.trim())return;commit(()=>{const dest=pid?findTree(pid):null;const f=F(v.trim());if(dest&&dest.node.type==="folder")dest.node.children.push(f);else proj().tree.push(f)});toast("Папка создана")});}
  else {newQuestNode(pid);}
@@ -2090,6 +2096,7 @@ document.addEventListener("input",e=>{
 if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-move"){S.showMoveButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-block-move"){S.showBlockMoveButton=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
+ if(_t&&_t.dataset&&_t.dataset.act==="settings-show-xml"){S.showXmlTab=!!_t.checked;if(!S.showXmlTab&&ui.rtab==="xml")ui.rtab="pal";try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
 });
 document.addEventListener("change",e=>{
 const _t=e.target;

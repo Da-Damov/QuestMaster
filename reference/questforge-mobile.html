@@ -55,9 +55,11 @@ svg.logo{width:24px;height:24px;flex:none}
 .homeHead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .homeHead h1{font-size:21px;font-weight:800}
 .homeHead span{color:var(--dim);font-size:12px;padding-top:3px}
-#homeTools{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
-#homeTools input{flex:1;min-width:140px}
-#homeTools select{width:auto;font-size:13px;padding:8px}
+#homeTools{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;align-items:stretch}
+#homeTools input{width:100%;min-width:0}
+#homeTools .homeToolsRow{display:flex;gap:8px;align-items:center;width:100%}
+#homeTools .homeToolsRow select{flex:0 0 auto;width:auto;font-size:13px;padding:8px}
+#homeTools .homeToolsRow .btn{flex:1 1 auto}
 #projList{display:flex;flex-direction:column;gap:12px}
 .pcardP{background:var(--sf);border:1px solid var(--line);border-radius:13px;overflow:hidden;display:flex;flex-direction:column}
 .pcardP:active{border-color:var(--acc)}
@@ -256,8 +258,8 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 .prob.error{--pc:var(--err)}.prob.warn{--pc:var(--warn)}.prob.info{--pc:var(--info)}
 .allok{background:var(--sf2);border:1px solid var(--ok);border-radius:10px;padding:16px;text-align:center;color:var(--ok);font-weight:800}
 /* NAV */
-#mnav{display:flex;background:var(--sf);border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom));z-index:30;max-width:100%;overflow:hidden}
-#mnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:10px;font-weight:800;color:var(--dim);border-radius:9px;position:relative;min-height:50px}
+#mnav{display:flex;justify-content:center;align-items:stretch;background:var(--sf);border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom));z-index:30;max-width:100%;overflow:hidden}
+#mnav button{flex:1 1 0;max-width:110px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:10px;font-weight:800;color:var(--dim);border-radius:9px;position:relative;min-height:50px}
 #mnav button .i{font-size:17px;line-height:1}
 #mnav button.on{color:var(--tx)}
 #mnav button.on::before{content:"";position:absolute;top:-4px;left:24%;right:24%;height:2.5px;background:var(--acc);border-radius:2px}
@@ -280,7 +282,7 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 .dialog ol li{margin-bottom:5px}
 .dialog ol b{color:var(--tx)}
 .dialog .field{margin-bottom:11px}
-.dialog .dfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:22px}
+.dialog .dfoot,.dialog .modalActions{display:flex;gap:8px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
 .dlg-x{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:8px;color:var(--dim)}
 .movelist{max-height:46dvh;overflow:auto;display:flex;flex-direction:column;gap:4px}
 .movelist button{text-align:left;padding:11px;border-radius:8px;font-size:13.5px;background:var(--sf2);border:1px solid var(--line)}
@@ -338,9 +340,11 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
     </div>
     <div id="homeTools">
       <input id="homeQ" placeholder="Поиск проекта…" data-inp="hq">
-      <select data-inp="hsort"><option value="recent">Недавние</option><option value="name">Имя</option><option value="quests">Квесты</option></select>
-      <button class="ibtn" data-act="settings" title="Настройки"></button>
-      <button class="btn" data-act="plugins" title="Глобальные плагины"> Глобальные плагины</button>
+      <div class="homeToolsRow">
+        <button class="btn" data-act="plugins" title="Глобальные плагины"> Глобальные плагины</button>
+        <select data-inp="hsort"><option value="recent">Недавние</option><option value="name">Имя</option><option value="quests">Квесты</option></select>
+        <button class="ibtn" data-act="settings" title="Настройки"></button>
+      </div>
     </div>
     <div id="projList"></div>
   </div>
@@ -392,8 +396,8 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
   </div>
   <nav id="mnav">
     <button data-act="mtab" data-tab="tree"><span class="i"></span>Проект</button>
-    <button data-act="mtab" data-tab="canvas"><span class="i"></span>Холст</button>
     <button data-act="mtab" data-tab="blocks"><span class="i">＋</span>Блоки</button>
+    <button data-act="mtab" data-tab="canvas"><span class="i"></span>Холст</button>
     <button data-act="mtab" data-tab="xml"><span class="i"></span>XML</button>
     <button data-act="mtab" data-tab="check"><span class="i"></span>Проверка<span class="badge zero" id="probBadge">0</span></button>
   </nav>
@@ -1228,6 +1232,7 @@ function normalizeSettings(){
   if(typeof S.openQuestOnCreate!=="boolean") S.openQuestOnCreate=true;
   if(typeof S.showMoveButtons!=="boolean") S.showMoveButtons=false;
   if(typeof S.showBlockMoveButton!=="boolean") S.showBlockMoveButton=false;
+  if(typeof S.showXmlTab!=="boolean") S.showXmlTab=false;
 }
 async function restoreCustomFonts(){
   const list=loadCustomFonts();
@@ -1319,6 +1324,7 @@ function openSettings(){
       <span style="font-size:13px;color:var(${isLight?'--tx':'--muted'})">Светлая</span>
     </div>
   </div>
+  <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-show-xml" ${S.showXmlTab?"checked":""} style="width:auto"> Показывать раздел XML</label></div>
   <div class="frow"><label>Удержание для перетаскивания (мс)</label>
     <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
       <input id="setDragHold" type="range" min="150" max="1200" step="10" value="${S.dragHoldMs||320}" data-act="settings-draghold" style="flex:1">
@@ -1909,8 +1915,8 @@ function renderTree(){const body=$("#treeBody"),st=body.scrollTop;const p=proj()
  const counts=new Map();
  const countQ=n=>{if(n.type==="quest")return 1;if(n.type!=="folder")return 0;let c=0;for(const x of n.children)c+=countQ(x);counts.set(n.id,c);return c};
  p.tree.forEach(countQ);
- const folderRow=f=>{const folded=ui.folded.includes(f.id);const cnt=counts.get(f.id)||0;const moveBtn=S.showMoveButtons?`<button data-act="node-move" data-id="${f.id}" title="Переместить"></button>`:"";
-  return`<div class="tnode" data-node="${f.id}" data-drag-node="${f.id}" data-drop="node" data-act="fold" data-id="${f.id}"><span class="caret">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span><span class="acts"><button data-act="node-rename" data-id="${f.id}" title="Переименовать"></button><button data-act="node-add" data-id="${f.id}" title="Добавить">＋</button>${moveBtn}<button data-act="node-del" data-id="${f.id}" title="Удалить"></button></span></div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
+ const folderRow=f=>{const folded=ui.folded.includes(f.id);const cnt=counts.get(f.id)||0;const moveBtn=S.showMoveButtons?`<button data-act="node-move" data-id="${f.id}" title="Переместить"></button>`:"";const selOn=sel&&sel.type==="folder"&&sel.id===f.id;
+  return`<div class="tnode${selOn?" on":""}" data-node="${f.id}" data-drag-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span><span class="acts"><button data-act="node-rename" data-id="${f.id}" title="Переименовать"></button><button data-act="node-add" data-id="${f.id}" title="Добавить">＋</button>${moveBtn}<button data-act="node-del" data-id="${f.id}" title="Удалить"></button></span></div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
  const renderNodes=arr=>{let a=[...arr];if(ui.tsort==="name")a.sort((x,y)=>(x.name||x.title||"").localeCompare(y.name||y.title||"","ru"));
   return a.map(n=>n.type==="folder"?folderRow(n):questRow(n)).join("")};
  body.innerHTML=p.tree.length?renderNodes(p.tree):`<div class="emptyBig" style="margin:30px auto"><h3>Пустой проект</h3><p>Создай папку и первый квест — структура попадёт в экспорт как есть.</p></div>`;
@@ -2059,6 +2065,9 @@ function renderAll(){_valCache=null;_aqHas=false;document.documentElement.datase
  if(view==="home"){renderHome();return}
  $("#projLabel").textContent=proj()?.name||"—";
  $("#undoBtn").disabled=!undoStack.length;$("#redoBtn").disabled=!redoStack.length;
+ const showXml=!!S.showXmlTab;
+ const xmlNavBtn=$('#mnav [data-tab="xml"]'); if(xmlNavBtn) xmlNavBtn.hidden=!showXml;
+ if(!showXml && ui.mtab==="xml") ui.mtab="canvas";
  const P=validate();const pb=$("#probBadge");pb.textContent=P.length;pb.classList.toggle("zero",!P.length);
  const panes={tree:"#paneTree",canvas:"#paneCanvas",blocks:"#paneBlocks",xml:"#paneXml",check:"#paneCheck"};
  for(const[k,id]of Object.entries(panes))$(id).hidden=ui.mtab!==k;
@@ -2245,6 +2254,7 @@ case"settings-add-font":pickCustomFont();break;
   case"pal-ins":insertPal(+d.i);break;
   case"open-quest":S.qid=d.id;sel=null;goTab("canvas");save();break;
   case"fold":{const i=ui.folded.indexOf(d.id);i<0?ui.folded.push(d.id):ui.folded.splice(i,1);renderTree();break}
+  case"node-sel":{sel=(sel&&sel.type==="folder"&&sel.id===d.id)?null:{type:"folder",id:d.id};renderTree();break}
   case"quest-props":sel={type:"quest"};ui.sheet=true;renderAll();break;
   case"sheet-open":ui.sheet=true;renderAll();break;
   case"sheet-close":closeSheet();renderAll();break;
@@ -2266,10 +2276,10 @@ case"settings-add-font":pickCustomFont();break;
    closeModal();toast("Перемещено");break}
   case"zoom-in":ui.zoom=Math.min(1.4,+(ui.zoom+0.1).toFixed(2));renderCanvas();break;
   case"zoom-out":ui.zoom=Math.max(0.7,+(ui.zoom-0.1).toFixed(2));renderCanvas();break;
-  case"node-add":openAddNode(d.id||"");break;
+  case"node-add":openAddNode(d.id||(sel&&sel.type==="folder"?sel.id:""));break;
   case"node-create":{const kind=(document.querySelector('input[name="newNodeKind"]:checked')?.value)||"quest"; const pid=d.id||""; closeModal();
    if(kind==="folder"){openPrompt("Новая папка","Новая папка","Создать",v=>{if(!v.trim())return;commit(()=>{const dest=pid?findTree(pid):null;const f=F(v.trim());if(dest&&dest.node.type==="folder")dest.node.children.push(f);else proj().tree.push(f)});toast("Папка создана")});}
-   else {commit(()=>{const nq=makeQuest("Новый квест");const dest=pid?findTree(pid):null;if(dest&&dest.node.type==="folder")dest.node.children.push(nq);else proj().tree.push(nq); if(S.openQuestOnCreate!==false){S.qid=nq.id; sel={type:"quest"}; ui.mtab="canvas"; closeSheet();} }); toast("Квест создан");}
+   else {newQuestNode(pid);}
    break;}
   case"new-folder":openPrompt("Новая папка","Новая папка","Создать",v=>{if(!v.trim())return;commit(()=>{const dest=d.id?findTree(d.id):null;const f=F(v.trim());if(dest&&dest.node.type==="folder")dest.node.children.push(f);else proj().tree.push(f)});toast("Папка создана")});break;
   case"new-quest":newQuestNode(d.id);break;
@@ -2367,6 +2377,7 @@ document.addEventListener("input",e=>{
 if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-move"){S.showMoveButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-block-move"){S.showBlockMoveButton=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
+ if(_t&&_t.dataset&&_t.dataset.act==="settings-show-xml"){S.showXmlTab=!!_t.checked;if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
 });
 document.addEventListener("change",e=>{
 const _t=e.target;
