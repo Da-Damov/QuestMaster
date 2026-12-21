@@ -37,19 +37,19 @@ def pairs(rs): return [[r['Системное имя'], r.get('Русский п
 J = lambda v: json.dumps(v, ensure_ascii=False)
 
 # ── реестр ──
-reg = D/'registry.xml'
+reg = D/'registry.yaml'
 if reg.exists():
     body = reg.read_text(encoding='utf-8').rstrip()
-    new = 'const REGISTRY_XML=`' + body + '`;'
+    new = 'const REGISTRY_YAML=`' + body + '`;'
     m = re.search(r'/\*QF-REGISTRY-BEGIN\*/[\s\S]*?/\*QF-REGISTRY-END\*/', html)
     if m:
         html = html[:m.start()] + '/*QF-REGISTRY-BEGIN*/\n' + new + '\n/*QF-REGISTRY-END*/' + html[m.end():]
-        print('  [ok] REGISTRY_XML (маркеры)')
+        print('  [ok] REGISTRY_YAML (маркеры)')
     else:
-        html2 = re.sub(r'const REGISTRY_XML=`[\s\S]*?`;', lambda _: new, html, count=1)
-        assert html2 != html, 'REGISTRY_XML не найден и маркеров нет'
+        html2 = re.sub(r'const REGISTRY_YAML=`[\s\S]*?`;', lambda _: new, html, count=1)
+        assert html2 != html, 'REGISTRY_YAML не найден и маркеров нет'
         html = html2
-        print('  [ok] REGISTRY_XML (regex-фолбэк)')
+        print('  [ok] REGISTRY_YAML (regex-фолбэк)')
 
 # ── словари ──
 consts = {}

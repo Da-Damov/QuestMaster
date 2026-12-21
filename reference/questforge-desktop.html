@@ -410,16 +410,165 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 "use strict";
 /* ══════════ РЕЕСТР ТЕГОВ (XML). Новый тег = запись <tag> здесь, до сборки. ══════════ */
 /*QF-REGISTRY-BEGIN*/
-const REGISTRY_XML=``;
+const REGISTRY_YAML=``;
 /*QF-REGISTRY-END*/
 const TAGS={};
+function qfYamlParse(src){
+  const lines=String(src||"").replace(/\r\n?/g,"\n").split("\n");
+  let i=0;
+  function indentOf(s){let n=0;while(n<s.length&&s[n]===" ")n++;return n}
+  function stripComment(s){
+    let q=null;
+    for(let j=0;j<s.length;j++){
+      const c=s[j];
+      if(q){ if(c==="\\"){j++;continue;} if(c===q)q=null; continue; }
+      if(c==='"'||c==="'"){q=c;continue;}
+      if(c==="#"&&(j===0||/\s/.test(s[j-1]))) return s.slice(0,j).replace(/\s+$/,"");
+    }
+    return s.replace(/\s+$/,"");
+  }
+  function parseScalar(s){
+    s=s.trim();
+    if(s==="") return "";
+    if(s==="null"||s==="~") return null;
+    if(s==="true") return true;
+    if(s==="false") return false;
+    if((s.startsWith('"')&&s.endsWith('"'))||(s.startsWith("'")&&s.endsWith("'"))){
+      const q=s[0]; let out="";
+      for(let j=1;j<s.length-1;j++){
+        const c=s[j];
+        if(q==='"'&&c==="\\"){ const n=s[j+1]; if(n==='n'){out+='\n';j++;continue;} if(n==='r'){out+='\r';j++;continue;} if(n==='t'){out+='\t';j++;continue;} if(n==='"'||n==='\\'){out+=n;j++;continue;} }
+        if(q==="'"&&c==="'"&&s[j+1]==="'"){out+="'";j++;continue;}
+        out+=c;
+      }
+      return out;
+    }
+    if(/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(s)) return Number(s);
+    return s;
+  }
+  function peek(){
+    while(i<lines.length){
+      const raw=lines[i];
+      const t=stripComment(raw);
+      if(t.trim()===""){i++;continue;}
+      return {ind:indentOf(raw),text:t.trimStart(),raw:t};
+    }
+    return null;
+  }
+  function readBlock(ind,mode){
+    let out=[];
+    while(i<lines.length){
+      const raw=lines[i];
+      if(raw.trim()===""){out.push("");i++;continue;}
+      const ind2=indentOf(raw);
+      if(ind2<ind) break;
+      out.push(raw.slice(ind));
+      i++;
+    }
+    while(out.length && out[out.length-1]==="") out.pop();
+    if(mode===">"){
+      let res="",prevEmpty=false;
+      for(let k=0;k<out.length;k++){
+        const ln=out[k];
+        if(ln===""){res+="\n";prevEmpty=true;continue;}
+        if(res===""||prevEmpty) res+=ln; else res+=" "+ln.replace(/^\s+/,"");
+        prevEmpty=false;
+      }
+      return res;
+    }
+    return out.join("\n");
+  }
+  function parseNode(minInd){
+    const p=peek(); if(!p||p.ind<minInd) return null;
+    if(p.text.startsWith("- ")) return parseList(p.ind);
+    return parseMap(p.ind);
+  }
+  function parseList(ind){
+    const arr=[];
+    while(true){
+      const p=peek(); if(!p||p.ind<ind) break;
+      if(p.ind>ind || !p.text.startsWith("- ")) break;
+      let rest=p.text.slice(2);
+      i++;
+      if(rest===""){
+        const n=peek();
+        if(n && n.ind>ind){ arr.push(parseNode(n.ind)); }
+        else { arr.push(null); }
+        continue;
+      }
+      if(rest==="|"||rest===">"){
+        const mode=rest;
+        arr.push(readBlock(ind+2,mode));
+        continue;
+      }
+      const m=rest.match(/^([^:#\[\]{},]+):(?:\s+(.*))?$/);
+      if(m){
+        const key=m[1].trim();
+        let valStr=(m[2]||"").trim();
+        let obj={};
+        if(valStr==="|"||valStr===">"){
+          obj[key]=readBlock(ind+2,valStr);
+        } else if(valStr===""){
+          const n=peek();
+          if(n && n.ind>ind) obj[key]=parseNode(n.ind);
+          else obj[key]="";
+        } else {
+          obj[key]=parseScalar(valStr);
+        }
+        while(true){
+          const n=peek();
+          if(!n||n.ind<=ind) break;
+          if(n.text.startsWith("- ")) break;
+          if(n.ind < ind+2) break;
+          const mm=n.text.match(/^([^:#\[\]{},]+):(?:\s+(.*))?$/);
+          if(!mm) break;
+          i++;
+          const k2=mm[1].trim();
+          let v2=(mm[2]||"").trim();
+          if(v2==="|"||v2===">"){ obj[k2]=readBlock(n.ind+2,v2); }
+          else if(v2===""){ const n2=peek(); if(n2 && n2.ind>n.ind) obj[k2]=parseNode(n2.ind); else obj[k2]=""; }
+          else obj[k2]=parseScalar(v2);
+        }
+        arr.push(obj);
+        continue;
+      }
+      arr.push(parseScalar(rest));
+    }
+    return arr;
+  }
+  function parseMap(ind){
+    const obj={};
+    while(true){
+      const p=peek(); if(!p||p.ind<ind) break;
+      if(p.ind>ind) break;
+      if(p.text.startsWith("- ")) break;
+      const m=p.text.match(/^([^:#\[\]{},]+):(?:\s+(.*))?$/);
+      if(!m) break;
+      i++;
+      const key=m[1].trim();
+      let valStr=(m[2]||"").trim();
+      if(valStr==="|"||valStr===">"){
+        obj[key]=readBlock(ind+2,valStr);
+      } else if(valStr===""){
+        const n=peek();
+        if(n && n.ind>ind) obj[key]=parseNode(n.ind);
+        else obj[key]="";
+      } else {
+        obj[key]=parseScalar(valStr);
+      }
+    }
+    return obj;
+  }
+  const p=peek();
+  if(!p) return {};
+  return parseNode(p.ind) || {};
+}
 (function(){
-const doc=new DOMParser().parseFromString(REGISTRY_XML,"application/xml");
-doc.querySelectorAll("tag").forEach(t=>{
-const g=k=>t.getAttribute(k)||"";
-const attrs=[...t.querySelectorAll("attr,attribute")].map(a=>({k:a.getAttribute("key"),ru:a.getAttribute("ru")||a.getAttribute("key"),t:a.getAttribute("type")||"text",req:a.getAttribute("required")==="true",def:a.getAttribute("default")||"",ph:a.getAttribute("placeholder")||"",list:a.getAttribute("list")||"",opts:a.hasAttribute("options")?a.getAttribute("options").split("|"):null}));
-const al=t.querySelector("allowed");
-TAGS[g("name")]={ru:g("ru"),cat:g("category"),fam:g("family"),kind:g("kind"),hasinside:t.getAttribute("hasinside")==="true",text:t.getAttribute("text")==="true",condAttr:g("condition"),desc:(t.querySelector("description")?.textContent||"").trim(),attrs,allow:al?al.textContent.trim().split(/\s+/):[]};
+const reg=qfYamlParse(REGISTRY_YAML);
+(reg.tags||[]).forEach(t=>{
+const attrs=(t.attributes||[]).map(a=>({k:a.key||"",ru:a.ru||a.key||"",t:a.type||"text",req:a.required===true,def:a.default!=null?String(a.default):"",ph:a.placeholder!=null?String(a.placeholder):"",list:a.list||"",opts:a.options!=null?String(a.options).split("|"):null}));
+const al=Array.isArray(t.allowed)?t.allowed:(typeof t.allowed==="string"?t.allowed.trim().split(/\s+/):[]);
+TAGS[t.name||""]={ru:t.ru||"",cat:t.category||"",fam:t.family||"",kind:t.kind||"",hasinside:t.hasinside===true,text:t.text===true,condAttr:t.condition||"",desc:(t.description||"").trim(),attrs,allow:al.filter(Boolean)};
 });
 })();
 if(!Object.keys(TAGS).length){
@@ -1822,7 +1971,7 @@ el.innerHTML=`<span>${esc(msg)}</span>${act?`<button data-act="toast-act" data-t
 if(fn)el._fn=fn;$("#toasts").appendChild(el);setTimeout(()=>el.remove(),4200);
 while($("#toasts").children.length>3)$("#toasts").firstChild.remove()}
 const GUIDE=`<h4>Как добавить новый тег</h4><ol>
-<li>Открой константу <b>REGISTRY_XML</b> в этом файле — единственный источник правды.</li>
+<li>Открой константу <b>REGISTRY_YAML</b> в этом файле (или <code>data/registry.yaml</code> в исходниках) — единственный источник правды.</li>
 <li>Добавь запись <b>&lt;tag name="mytag" ru="Название" category="act" family="node" kind="s"&gt;</b>.</li>
 <li>Атрибуты: <b>&lt;attribute key="…" ru="…" type="text|number|decimal|select|item|mob|npc|recipe|quest|step|ui|color|sprite" required="true" default="…" options="a|b"/&gt;</b>.</li>
 <li>Дети: <b>&lt;allowed&gt;tag1 tag2&lt;/allowed&gt;</b> — кто может лежать внутри.</li>
@@ -1850,7 +1999,7 @@ const body=ui.regTab==="tags"?`<div class="regwrap"><div class="reglist">${group
 openModal(`<h3>Реестр тегов <span class="devtag">XML · DEV</span></h3>
 <div class="regnote">Реестр — данные, не код. Конечные пользователи его не редактируют: он вшивается при сборке.</div>
 <div class="seg" style="margin-bottom:12px"><button data-act="reg-tab" data-t="tags" class="${ui.regTab==="tags"?"on":""}">Теги</button><button data-act="reg-tab" data-t="guide" class="${ui.regTab==="guide"?"on":""}">Как добавлять</button></div>
-${body}<div class="dfoot"><button class="btn" data-act="reg-dl">⇩ registry.xml</button></div>`,true)}
+${body}<div class="dfoot"><button class="btn" data-act="reg-dl">⇩ registry.yaml</button></div>`,true)}
 /* МУТАЦИИ */
 function newQuestNode(folderId){const used=new Set(allQuests(proj().tree).map(x=>x.q.file));let i=1,f="NewQuest.xml";while(used.has(f))f="NewQuest"+(++i)+".xml";
 const nq=Q(f,"Новый квест","Wizard",[B("step",{id:"#start"},[B("desc",{},[],"Привет, Наездник Дракона!"),B("option",{to:"#close",text:"Ок"})]),B("step",{id:"#end"},[B("desc",{},[],"Текст шага"),B("option",{to:"#close",text:"Ок"})]),B("step",{id:"#end_dark_side"},[B("desc",{},[],"Пока, Наездник Дракона. Был рад повидаться!"),B("option",{to:"#close",text:"Ок"})])]);
@@ -2084,7 +2233,7 @@ save();renderAll();toast("Проект удалён","Отменить",()=>{if(
 case"reg-sel":ui.regTag=d.tag;openRegistry();break;
 case"reg-tab":ui.regTab=d.t;openRegistry();break;case"export-dst":{ui.exportDst=d.dst;openExport();break}
 case"export-plugin-toggle":{const p=proj();if(!p||!d.name)break;setProjectPluginExport(p,d.name,el.checked);p.modified=Date.now();save();openExport();break}
-case"reg-dl":download("registry.xml",new Blob([REGISTRY_XML],{type:"application/xml"}));toast("registry.xml скачан");break;
+case"reg-dl":download("registry.yaml",new Blob([REGISTRY_YAML],{type:"text/yaml"}));toast("registry.yaml скачан");break;
 case"modal-close":newProjDraft=null;closeModal();break;
 case"confirm-ok":{const fn=confirmFn;closeModal();fn&&fn();break}
 case"prompt-ok":{const v=$("#modalInput")?.value??"";const fn=promptFn;closeModal();fn&&fn(v);break}
