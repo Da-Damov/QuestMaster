@@ -377,7 +377,7 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 </div>
 <div class="pbody" id="treeBody" data-drop="root"></div>
 <div class="tree-foot">
-<button class="btn primary" data-act="node-add">＋</button>
+<button class="btn primary" data-act="node-add">+</button>
 </div>
 </aside>
 <section id="canvasWrap">
@@ -386,7 +386,7 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 <div class="row" style="gap:4px">
 <button class="ibtn" data-act="zoom-out">−</button>
 <span class="mono" id="zoomLbl" style="font-size:11px;color:var(--dim);width:38px;text-align:center">100%</span>
-<button class="ibtn" data-act="zoom-in">＋</button>
+<button class="ibtn" data-act="zoom-in">+</button>
 </div>
 </div>
 <div id="canvasScroll"><div id="canvas"></div></div>
@@ -1598,7 +1598,7 @@ const inFam=PARAM_INNER.has(n.tag)?" in-param":"";
 const it0=!kids.length?" it0":"";
 const in0=!kids.length?" in0":"";
 const outer=(isStep?" nt nb step":(flatTop?" nt":""));
-const inner=kids.length?kids.map((c,i)=>blkHTML(c,i===0)).join(""):`<div class="empty">Пусто — перетащи блок сюда или выбери контейнер и нажми ＋ в палитре</div>`;
+const inner=kids.length?kids.map((c,i)=>blkHTML(c,i===0)).join(""):`<div class="empty">Пусто — перетащи блок сюда или выбери контейнер и нажми + в палитре</div>`;
 return`<div class="blk c${cat}${fam}${auto}${inFam}${outer}${it0}${in0}${s}" data-uid="${id}"${tint} draggable="true" data-drag="${id}">${shape}
 <div class="ct">
 <div class="chead" data-drop="head" data-uid="${id}">${hb}<button class="chev" data-act="b-col" data-id="${id}">▾</button>${label(n)}${ctlHTML(n)}</div>
@@ -1619,7 +1619,7 @@ return`<div class="blk s${cat}${fam}${auto}${nt}${s}" data-uid="${id}"${tint} dr
 ${d.text&&n.text?`<div class="btext">${paintText(n.text)}</div>`:""}</div></div>`}
 function renderCanvas(){const sc=$("#canvasScroll"),st=sc.scrollTop;const q=activeQuest();const cv=$("#canvas");
 cv.style.setProperty("--zoom",ui.zoom);$("#zoomLbl").textContent=Math.round(ui.zoom*100)+"%";
-if(!q){$("#crumb").innerHTML="";cv.innerHTML=`<div class="emptyBig"><h3>Квест не выбран</h3><p>Выбери квест в дереве проекта или создай новый — холст заполнится блоками.</p><button class="btn primary" data-act="new-quest">＋ Новый квест</button></div>`;return}
+if(!q){$("#crumb").innerHTML="";cv.innerHTML=`<div class="emptyBig"><h3>Квест не выбран</h3><p>Выбери квест в дереве проекта или создай новый — холст заполнится блоками.</p><button class="btn primary" data-act="new-quest">+ Новый квест</button></div>`;return}
 const path=questPath(q.id);
 $("#crumb").innerHTML=`<span>${esc(proj().name)}</span> ▸ ${path.map(esc).join(" ▸ ")}${path.length?" ▸":""} <b class="mono">${esc(q.file)}</b>`;
 const chips=[`<span class="chip">${esc(npcRu(q.npc))}</span>`,`<span class="chip mono">${esc(q.file)}</span>`,`<span class="chip">${q.steps.length} шагов</span>`];
@@ -1640,7 +1640,7 @@ const counts=new Map();
 const countQ=n=>{if(n.type==="quest")return 1;if(n.type!=="folder")return 0;let c=0;for(const x of n.children)c+=countQ(x);counts.set(n.id,c);return c};
 p.tree.forEach(countQ);
 const folderRow=f=>{const folded=ui.folded.includes(f.id);const cnt=counts.get(f.id)||0;const moveBtn=S.showMoveButtons?`<button data-act="node-move" data-id="${f.id}" title="Переместить"></button>`:"";const selOn=sel&&sel.type==="folder"&&sel.id===f.id;
-return`<div class="tnode${selOn?" picked":""}" draggable="true" data-drag-node="${f.id}" data-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span><span class="acts"><button data-act="node-rename" data-id="${f.id}" title="Переименовать"></button><button data-act="node-add" data-id="${f.id}" title="Добавить">＋</button>${moveBtn}<button data-act="node-del" data-id="${f.id}" title="Удалить"></button></span></div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
+return`<div class="tnode${selOn?" picked":""}" draggable="true" data-drag-node="${f.id}" data-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span><span class="acts"><button data-act="node-rename" data-id="${f.id}" title="Переименовать"></button><button data-act="node-add" data-id="${f.id}" title="Добавить">+</button>${moveBtn}<button data-act="node-del" data-id="${f.id}" title="Удалить"></button></span></div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
 const renderNodes=arr=>{let a=[...arr];if(ui.tsort==="name")a.sort((x,y)=>(x.name||x.title||"").localeCompare(y.name||y.title||"","ru"));
 return a.map(n=>n.type==="folder"?folderRow(n):questRow(n)).join("")};
 body.innerHTML=(p.tree.length?renderNodes(p.tree):`<div class="emptyBig" style="margin:30px auto"><h3>Пустой проект</h3><p>Создай папку и первый квест — структура попадёт в экспорт как есть.</p></div>`)+`<div class="rootdrop" data-drop="root">⤓ Перетащи сюда, чтобы вынести в корень</div>`;
@@ -1675,7 +1675,7 @@ const ok=!!resolveTarget(e.tag,aq,sf)&&!(e.sys&&qs.some(s=>s.attrs.id===e.preset
 const col=e.preset?.attrs?.auto!==undefined?"#6E5BFF":tagColor(e.tag);
 const sub=pl?`<span class="plgsrc"> <b>${esc(pl.plugin)}</b></span>`:`<span>&lt;${e.tag}&gt;</span>`;
 const ttl=pl?`Плагин «${pl.plugin}» · ${pl.block}${d.desc?" — "+d.desc:""}`:d.desc;
-return`<div class="pcard${pl?" plug":""}${ok?"":" dim"}" draggable="true" data-pal="${i}" data-act="pal-ins" data-i="${i}" title="${escA(ttl)}">${shapeFor({...d,tag:e.tag},col)}<span class="pt"><b>${esc(ru)}</b>${sub}</span><span class="plus">＋</span></div>`}).join("");
+return`<div class="pcard${pl?" plug":""}${ok?"":" dim"}" draggable="true" data-pal="${i}" data-act="pal-ins" data-i="${i}" title="${escA(ttl)}">${shapeFor({...d,tag:e.tag},col)}<span class="pt"><b>${esc(ru)}</b>${sub}</span><span class="plus">+</span></div>`}).join("");
 const legend=`<div class="legend"><span>Паз = семейство:</span>${SHAPES.step}<span>шаг</span>${SHAPES.node}<span>стек</span>${SHAPES.cond}<span>условие</span>${SHAPES.param}<span>параметр</span></div>`;
 return`<div class="insp"><input placeholder="Поиск блоков…" data-inp="pq" value="${escA(ui.pq)}"><div class="catchips">${chips}</div>${legend}<div class="ctxhint">${ctx}</div>${cards||`<div class="rootdrop pal-empty">Нет блоков по запросу</div>`}</div>`}
 function filterPalette(box=$("#rightBody .insp")){if(!box)return;const srch=ui.pq.trim().toLowerCase();let shown=0;
@@ -1791,8 +1791,8 @@ return`<div class="pcardP">
 <button class="ibtn" data-act="proj-dup" data-id="${p.id}" title="Дублировать"></button>
 <button class="ibtn" data-act="proj-del" data-id="${p.id}" title="Удалить"></button></div>
 </div></div>`}).join("");
-g.innerHTML=`<button class="newCard" data-act="proj-new-choice"><span class="plus">＋</span>Новый проект</button>`+cards;
-if(!list.length&&hq)g.innerHTML=`<button class="newCard" data-act="proj-new-choice"><span class="plus">＋</span>Новый проект</button><div class="rootdrop" style="grid-column:1/-1">Ничего не найдено по «${esc(ui.hq)}»</div>`}
+g.innerHTML=`<button class="newCard" data-act="proj-new-choice"><span class="plus">+</span>Новый проект</button>`+cards;
+if(!list.length&&hq)g.innerHTML=`<button class="newCard" data-act="proj-new-choice"><span class="plus">+</span>Новый проект</button><div class="rootdrop" style="grid-column:1/-1">Ничего не найдено по «${esc(ui.hq)}»</div>`}
 function renderAll(){_valCache=null;_aqHas=false;document.documentElement.dataset.theme=S.theme;
 $("#home").hidden=view!=="home";$("#app").hidden=view!=="editor";
 if(view==="home"){renderHome();return}
@@ -1843,7 +1843,7 @@ const GUIDE=`<h4>Как добавить новый тег</h4><ol>
 <p style="font-size:12.5px;color:var(--dim);margin-top:8px">Рендер рекурсивный: option → bossfight → phase → spawn/kill/reward отрисуется, вставится перетаскиванием, отредактируется в инспекторе и экспортируется в XML автоматически. Валидатор проверит required-атрибуты и allowed на каждом уровне.</p>`;
 function openNewProjectChoice(){openModal(`<h3>Новый проект</h3>
 <p style="font-size:12.5px;color:var(--dim);margin-bottom:14px">Создай пустой проект или импортируй папку с квестами</p>
-<div class="dfoot"><button class="btn" data-act="proj-import">⤓ Импорт проекта</button><button class="btn primary" data-act="proj-new">＋ Новый проект</button></div>`)}
+<div class="dfoot"><button class="btn" data-act="proj-import">⤓ Импорт проекта</button><button class="btn primary" data-act="proj-new">+ Новый проект</button></div>`)}
 function openRegistry(){const t=ui.regTag;
 const groups=ALL_CATS.map(c=>{const[ru]=catInfo(c);return`<div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--dim);padding:7px 9px 3px">${ru.toUpperCase()}</div>`+Object.entries(TAGS).filter(([,x])=>x.cat===c&&!x.plug).map(([k])=>`<button data-act="reg-sel" data-tag="${k}" class="${k===t?"on":""}">&lt;${k}&gt;</button>`).join("")}).join("");
 const body=ui.regTab==="tags"?`<div class="regwrap"><div class="reglist">${groups}</div><pre class="xml regjson">${hlXML(xmlOfTag(t))}</pre></div>`:GUIDE;
