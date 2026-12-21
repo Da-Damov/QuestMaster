@@ -96,11 +96,12 @@ svg.logo{width:26px;height:26px;flex:none}
 .tnode{position:relative;border-radius:8px;padding:6px 84px 6px 8px;display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none;min-height:34px}
 .tnode:hover{background:var(--sf2)}
 .tnode.on{background:var(--sf3);box-shadow:inset 2px 0 0 var(--acc)}
+.tnode.picked{background:var(--sf3);box-shadow:inset 2px 0 0 var(--info)}
 .tnode .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:13px}
 .tnode .sub{font-size:10.5px;color:var(--dim);font-weight:400;display:block;overflow:hidden;text-overflow:ellipsis}
 .tnode .caret{width:15px;flex:none;color:var(--dim);font-size:10px;text-align:center}
 .tnode .acts{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:2px;opacity:0;transition:opacity .12s}
-.tnode:hover .acts,.tnode.on .acts{opacity:1}
+.tnode:hover .acts,.tnode.on .acts,.tnode.picked .acts{opacity:1}
 .tnode .acts button{width:23px;height:23px;border-radius:6px;font-size:11px;color:var(--dim);background:var(--sf2);border:1px solid var(--line)}
 .tnode .acts button:hover{color:var(--tx);border-color:var(--dim)}
 .tnode.drop-hint{outline:1.5px dashed var(--acc);outline-offset:-1px}
@@ -1639,7 +1640,7 @@ const counts=new Map();
 const countQ=n=>{if(n.type==="quest")return 1;if(n.type!=="folder")return 0;let c=0;for(const x of n.children)c+=countQ(x);counts.set(n.id,c);return c};
 p.tree.forEach(countQ);
 const folderRow=f=>{const folded=ui.folded.includes(f.id);const cnt=counts.get(f.id)||0;const moveBtn=S.showMoveButtons?`<button data-act="node-move" data-id="${f.id}" title="Переместить"></button>`:"";const selOn=sel&&sel.type==="folder"&&sel.id===f.id;
-return`<div class="tnode${selOn?" on":""}" draggable="true" data-drag-node="${f.id}" data-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span><span class="acts"><button data-act="node-rename" data-id="${f.id}" title="Переименовать"></button><button data-act="node-add" data-id="${f.id}" title="Добавить">＋</button>${moveBtn}<button data-act="node-del" data-id="${f.id}" title="Удалить"></button></span></div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
+return`<div class="tnode${selOn?" picked":""}" draggable="true" data-drag-node="${f.id}" data-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span><span class="acts"><button data-act="node-rename" data-id="${f.id}" title="Переименовать"></button><button data-act="node-add" data-id="${f.id}" title="Добавить">＋</button>${moveBtn}<button data-act="node-del" data-id="${f.id}" title="Удалить"></button></span></div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
 const renderNodes=arr=>{let a=[...arr];if(ui.tsort==="name")a.sort((x,y)=>(x.name||x.title||"").localeCompare(y.name||y.title||"","ru"));
 return a.map(n=>n.type==="folder"?folderRow(n):questRow(n)).join("")};
 body.innerHTML=(p.tree.length?renderNodes(p.tree):`<div class="emptyBig" style="margin:30px auto"><h3>Пустой проект</h3><p>Создай папку и первый квест — структура попадёт в экспорт как есть.</p></div>`)+`<div class="rootdrop" data-drop="root">⤓ Перетащи сюда, чтобы вынести в корень</div>`;
