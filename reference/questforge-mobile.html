@@ -2385,8 +2385,12 @@ function openSnippetMatchModal(pending){
     const where=`${_snipEsc(m.quest?.title||m.quest?.file||"?")}`;
     const what=m.count>1?`${m.count} блоков подряд`:`&lt;${_snipEsc(m.node?.tag||"?")}&gt;`;
     const amb = m.ambiguous ? `<div class="fhint">Неоднозначно: ${m.candidates.map((cc,ci)=>`<label style="display:inline-flex;gap:4px;margin-right:10px"><input type="radio" name="snipamb${i}" data-act="snip-amb" data-i="${i}" data-c="${ci}" ${ci===0?"checked":""}>${_snipEsc(cc.plugin.name)}/${_snipEsc(cc.block.name)}</label>`).join("")}</div>` : (m.close?`<div class="fhint" style="color:var(--warn,#f6c36a)">Близкое совпадение (проверьте вручную; авто не применяет)</div>`:`<div class="fhint">Однозначное совпадение</div>`);
+    const attrs = c?.attrs||{};
+    const keys = Object.keys(attrs);
+    const cur = (m.node&&m.node.attrs)||{};
+    const diff = keys.length ? keys.map(k=>{const nv=String(attrs[k]??""); const ov=String(cur[k]??""); const changed=ov!==nv; return `<div class="fhint" style="margin-left:10px">${_snipEsc(k)}: ${changed?`<span style="color:var(--warn,#f6c36a)">${_snipEsc(ov||"∅")} → ${_snipEsc(nv||"∅")}</span>`:`${_snipEsc(nv||"∅")}`}</div>`;}).join("") : `<div class="fhint" style="margin-left:10px">(без атрибутов)</div>`;
     const checked = m.close ? false : (!m.ambiguous || pending.mode==="ambiguous");
-    return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="snip-pick" data-i="${i}" ${checked?"checked":""} style="margin-top:3px"><div><div><b>${title}</b> <span class="mono">${what}</span></div><div class="fhint">Квест: ${where}</div>${amb}</div></label>`;
+    return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="snip-pick" data-i="${i}" ${checked?"checked":""} style="margin-top:3px"><div><div><b>${title}</b> <span class="mono">${what}</span></div><div class="fhint">Квест: ${where}</div>${amb}<details style="margin-top:4px"><summary class="fhint" style="cursor:pointer">Атрибуты</summary>${diff}</details></div></label>`;
   }).join("");
   const head = pending.mode==="ambiguous"
     ? `<h3>Неоднозначные сниппеты</h3><p style="font-size:12.5px;color:var(--dim)">Однозначные совпадения уже применены. Выберите, какие спорные совпадения заменить.</p>`
