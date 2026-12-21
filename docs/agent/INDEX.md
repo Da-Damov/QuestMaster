@@ -8,8 +8,8 @@
 | Область / симптом | Карточка | Стартовая grep-команда |
 |---|---|---|
 | Сборка `dist/`, зоны QF, маппинг словарей, `</body>` | `cards/build-pipeline.md` | `grep -n 'QF-REGISTRY-BEGIN\|QF-REGISTRY-END\|QF-DATA-BEGIN\|QF-DATA-END\|</body>' reference/*.html scripts/prepare-web.sh` |
-| Реестр тегов, `<attr>`/`<attribute>`, справочники, палитра | `cards/registry-dicts.md` | `grep -n 'REGISTRY_XML\|querySelectorAll("attr,attribute")\|const TAGS\|buildPalette\|QF-DATA' reference/*.html` |
-| Плагины: манифест, установка, блоки в палитре, экспорт expand | `cards/plugins.md` | `grep -n 'parsePluginManifest\|syncPluginTags\|pluginExpandNode\|openPlugins\|PLUGIN_STORE_KEY' reference/questforge-desktop.html` |
+| Реестр тегов, `attributes`, справочники, палитра | `cards/registry-dicts.md` | `grep -n 'REGISTRY_YAML\|qfYamlParse\|const TAGS\|buildPalette\|QF-DATA' reference/*.html` |
+| Плагины: манифест YAML, установка, блоки в палитре, экспорт expand | `cards/plugins.md` | `grep -n 'parsePluginManifest\|PLUGIN_MANIFEST_NAMES\|syncPluginTags\|pluginExpandNode\|openPlugins\|PLUGIN_STORE_KEY' reference/questforge-desktop.html` |
 | Экспорт квеста, `questXML/nodeXML/attrStr`, пустые строки | `cards/xml-export.md` | `grep -n 'function attrStr\|function nodeXML\|function questXML\|function zipStore\|function download' reference/*.html` |
 | Импорт XML, парсер, валидатор, тексты ошибок | `cards/xml-import.md` | `grep -n 'function parseQuestXML\|function cleanWrappedXMLText\|function validate' reference/*.html` |
 | Дерево шагов, палитра, DnD, уникальность системных шагов | `cards/step-tree.md` | `grep -n 'SYS_STEPS\|uniqStepId\|function resolveTarget\|function insertPal\|dragstart\|touchstart' reference/*.html` |
@@ -19,7 +19,7 @@
 | Mobile: selbar, шторка, тап, тач-драг, color-scheme | `cards/mobile-ui.md` | `grep -n 'selbar\|#sheet\|ui.sheet\|renderSelbar\|touchstart\|color-scheme' reference/questforge-mobile.html` |
 | UI-ядро: делегация `data-act`, модалки, тосты, CSS/clip-path | `cards/ui-core.md` | `grep -n 'document.addEventListener("click"\|openModal\|function toast\|clip-path\|\.btn{' reference/*.html` |
 | Проекты, модель узлов, undo/redo, сохранение, дерево проекта | `cards/project-storage.md` | `grep -n 'const LS=\|function seed\|function commit\|function undo\|function save\|function syncProjectFolder' reference/*.html` |
-| Формат XML-квестов игры: теги, атрибуты, шаблоны, авто-опции | `DOMAIN.md`, `../guide-quest-xml.md` | `grep -n '<tag name=\|<attr key=' data/registry.xml` |
+| Формат XML-квестов игры: теги, атрибуты, шаблоны, авто-опции | `DOMAIN.md`, `../guide-quest-xml.md` | `grep -n 'name:\|key:' data/registry.yaml \| head` |
 | Протокол сессии, багфикс, фичи, смоук, resume | `PROTOCOL.md` | `sed -n '1,120p' docs/agent/PROTOCOL.md` |
 | Состояние передачи между сессиями | `HANDOFF.md` | `cat docs/agent/HANDOFF.md` |
 | Плейбуки (скиллы OpenCode V2) | `.opencode/skills/*/SKILL.md` | `ls .opencode/skills` |
@@ -28,8 +28,8 @@
 ## Карточки
 
 - `cards/build-pipeline.md` — `scripts/prepare-web.sh`, зоны `QF-*`, `dist/`.
-- `cards/registry-dicts.md` — `data/registry.xml`, парсер `TAGS`, словари.
-- `cards/plugins.md` — манифест, установка, блоки `@plugin/block`, экспорт `expand`.
+- `cards/registry-dicts.md` — `data/registry.yaml`, парсер `TAGS`, словари.
+- `cards/plugins.md` — манифест YAML, установка, блоки `@plugin/block`, экспорт `expand`.
 - `cards/xml-export.md` — `attrStr`, `nodeXML`, `questXML`, ZIP/скачивание.
 - `cards/xml-import.md` — `parseQuestXML`, `buildImportedProject`, `validate`.
 - `cards/step-tree.md` — палитра, добавление/удаление/дубли/перемещение, DnD.

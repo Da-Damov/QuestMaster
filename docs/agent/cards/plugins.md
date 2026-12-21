@@ -1,6 +1,6 @@
 # Карточка: плагины
 
-Актуально на момент коммита `665e47d`. Назад: [INDEX](../INDEX.md).
+Актуально на момент этапа 4 YAML-миграции (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -16,30 +16,25 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'parsePluginManifest\|rebuildPluginIndex\|syncPluginTags\|rebuildPalette\|loadPluginRegistry\|savePluginStorage\|loadPluginsFromEntries\|openPlugins\|importPluginsFromFolder\|pluginExpandNode\|pluginValidateNode\|pluginBaseTag\|setProjectPlugin\|pickPluginsFolder\|readPluginsDir' reference/questforge-desktop.html web/bridge.js
+grep -n 'parsePluginManifest\|PLUGIN_MANIFEST_NAMES\|syncPluginTags\|pluginExpandNode\|openPlugins\|PLUGIN_STORE_KEY' reference/questforge-desktop.html
 ```
 
 ## Границы и строки (desktop; mobile сдвинут)
 
-| Что | Строки desktop |
+| Что | Строки desktop (ориентир) |
 |---|---:|
-| `parsePluginManifest` / `validatePluginManifest` | ~659–670 |
-| `rebuildPluginIndex`, `PLUGIN_CAT_BASE`, `pluginBaseTag`, `pluginFieldFor` | ~671–686 |
-| `syncPluginTags`, `rebuildPalette` | ~687–699 |
-| `savePluginStorage` / `loadPluginRegistry` | ~700–717 |
-| `loadPluginsFromEntries`, `removePlugin`, refs проекта | ~718–775 |
-| `openPlugins` / `pluginsHTML` (проект-контекст) | ~776–810 |
-| чтение папки (Tauri/web), `importPluginsFromFolder` | ~810–900 |
-| `pluginExpandNode` / `pluginValidateNode` / диагностика экспорта | ~1000–1120 |
-| экспорт: `pluginQuestFilesForProject`, `exportFiles`, `openExport` | ~1720–1775 |
-| вставка блока плагина в проект (`setProjectPlugin`) | ~1695, ~2055 |
-| кейсы `plugins`, `plugin-import/del/reload/proj-add/proj-remove`, `export-plugin-toggle` | ~1815+ |
-| загрузка при старте: `loadPluginRegistry()` | ~2075 |
+| `PLUGIN_MANIFEST_NAMES` / `parsePluginManifest` | ~723 / ~815 |
+| `syncPluginTags` / `loadPluginRegistry` | ~843 / ~859 |
+| `openPlugins` | ~930 |
+| `pluginExpandNode` / `pluginValidateNode` | ~1351 / ~1391 |
+| экспорт с квестами плагинов | `exportFiles` ~2096 |
+| хранение | `PLUGIN_STORE_KEY="questforge_plugins_v1"` |
 
 ## Инварианты
 
-- Манифест: `manifest.json` или `plugin.json` в папке плагина. Обязательные
-  поля: `name`, `version`, `blocks[]` (`name`, `expand`); опционально `author`,
+- Манифест: только YAML-файл `manifest.yaml`, `manifest.yml`, `plugin.yaml` или `plugin.yml` в папке плагина. JSON-манифесты не поддерживаются.
+- Парсинг манифеста: `qfYamlParse(...)` (тот же YAML-парсер, что и для реестра).
+- Обязательные поля: `name`, `version`, `blocks[]` (`name`, `expand`); опционально `author`,
   `description`, `quests[]`, атрибуты блока (`key`, `ru`, `type`, `required`,
   `default`, `options`).
 - Установленные плагины хранятся в `localStorage["questforge_plugins_v1"]`
@@ -73,7 +68,7 @@ grep -n 'parsePluginManifest\|rebuildPluginIndex\|syncPluginTags\|rebuildPalette
 
 ## Входы, выходы, структуры
 
-- Вход: папка с манифестом и файлами квестов (браузерный picker / Tauri
+- Вход: папка с YAML-манифестом и файлами квестов (браузерный picker / Tauri
   `pickPluginsFolder` + `readPluginsDir`/`readTextFile`).
 - Выход: `PLUGINS[]`, `PLUGIN_BLOCK_INDEX`, записи в `TAGS`/`PALETTE`,
   `p.plugins` в проекте, диагностика `PLUGIN_DIAG`/`_pluginExportDiag`.
@@ -95,9 +90,10 @@ grep -n 'parsePluginManifest\|rebuildPluginIndex\|syncPluginTags\|rebuildPalette
 | Задача | Где править |
 |---|---|
 | Формат/валидация манифеста | `parsePluginManifest`/`validatePluginManifest` |
+| Поддерживаемые имена манифеста | `PLUGIN_MANIFEST_NAMES` |
 | Категория/базовый тег блока | `PLUGIN_CAT_BASE`, `pluginBaseTag`, `syncPluginTags` |
 | UI установки/удаления плагинов | `openPlugins`, `pluginsHTML`, кейсы `plugin-*` |
-| Плагины в проекте (добавить/убрать/использование) | `addPluginToProject`, `removeProjectPlugin`, `projectUsesPlugin`, `countPluginUsage` |
+| Плагины в проекте (добавить/убрать/использование) | `setProjectPlugin`, `projectUsesPlugin`, `countPluginUsage` |
 | Разворачивание в XML | `pluginExpandNode`, `pluginEscXml`, `pluginIndentFragment` |
 | Диагностика экспорта | `_pluginExportDiag`, `pluginExportDiagHTML`, `exportFiles` |
 | Квесты плагинов в экспорте/ZIP/папке | `pluginQuestFilesForProject`, `exportFiles`, `openExport`, `syncProjectFolder` |
@@ -115,7 +111,7 @@ grep -n 'parsePluginManifest\|rebuildPluginIndex\|syncPluginTags\|rebuildPalette
 ## Локальный смоук-чек
 
 1. Открыть `dist/index.html` после сборки.
-2. `🧩 Плагины` → импортировать папку с `manifest.json` — плагин в списке.
+2. ` Плагины` → импортировать папку с `manifest.yaml` — плагин в списке.
 3. В палитре появляется категория/блок плагина; вставка работает в допустимый контейнер.
 4. В инспекторе видны описание/поля блока; обязательные поля валидируются.
 5. Экспорт XML: блок плагина развёрнут в `expand`-фрагмент; ошибки дают диагностику/комментарий.
