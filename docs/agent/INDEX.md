@@ -7,9 +7,9 @@
 
 | Область / симптом | Карточка | Стартовая grep-команда |
 |---|---|---|
-| Сборка `dist/`, зоны QF, маппинг словарей, `</body>` | `cards/build-pipeline.md` | `grep -n 'QF-REGISTRY-BEGIN\|QF-REGISTRY-END\|QF-DATA-BEGIN\|QF-DATA-END\|</body>' reference/*.html scripts/prepare-web.sh` |
+| Сборка `dist/`, зоны QF, маппинг словарей, bundled-плагины, `</body>` | `cards/build-pipeline.md` | `grep -n 'QF-REGISTRY-BEGIN\|QF-REGISTRY-END\|QF-DATA-BEGIN\|QF-DATA-END\|QF-BUNDLED-PLUGINS-BEGIN\|</body>' reference/*.html scripts/prepare-web.sh` |
 | Реестр тегов, `attributes`, справочники, палитра | `cards/registry-dicts.md` | `grep -n 'REGISTRY_YAML\|qfYamlParse\|const TAGS\|buildPalette\|QF-DATA' reference/*.html` |
-| Плагины: манифест YAML, установка, блоки в палитре, экспорт expand | `cards/plugins.md` | `grep -n 'parsePluginManifest\|PLUGIN_MANIFEST_NAMES\|syncPluginTags\|pluginExpandNode\|openPlugins\|PLUGIN_STORE_KEY' reference/questforge-desktop.html` |
+| Плагины: манифест YAML, установка, builtin/global bundled, экспорт expand | `cards/plugins.md` | `grep -n 'BUNDLED_PLUGINS\|parsePluginManifest\|PLUGIN_MANIFEST_NAMES\|syncPluginTags\|pluginExpandNode\|openPlugins\|PLUGIN_STORE_KEY' reference/questforge-desktop.html` |
 | Экспорт квеста, `questXML/nodeXML/attrStr`, пустые строки | `cards/xml-export.md` | `grep -n 'function attrStr\|function nodeXML\|function questXML\|function zipStore\|function download' reference/*.html` |
 | Импорт XML, парсер, валидатор, тексты ошибок | `cards/xml-import.md` | `grep -n 'function parseQuestXML\|function cleanWrappedXMLText\|function validate' reference/*.html` |
 | Дерево шагов, палитра, DnD, уникальность системных шагов | `cards/step-tree.md` | `grep -n 'SYS_STEPS\|uniqStepId\|function resolveTarget\|function insertPal\|dragstart\|touchstart' reference/*.html` |

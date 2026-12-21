@@ -12,6 +12,14 @@
 
 ## Сделано (эта сессия)
 
+- Этап 5 плана YAML-миграции (`docs/agent/plan-yaml-migration/stage-5-bundled-plugins.md`): встроенные/bundled плагины.
+- `reference/questforge-desktop.html` + `reference/questforge-mobile.html`: добавлена зона `QF-BUNDLED-PLUGINS-*` (`const BUNDLED_PLUGINS`), загрузка/слияние bundled-плагинов в `loadPluginRegistry()`, origin (`builtin`/`bundled-global`/`user`), запрет удаления/переключения глобальности и отключения builtin в проекте; UI показывает источник.
+- `scripts/prepare-web.sh`: сканирует `data/plugins/builtin/*/` и `data/plugins/global/*/`, вшивает манифесты + quest-файлы в `BUNDLED_PLUGINS`.
+- Созданы `data/plugins/builtin/.gitkeep`, `data/plugins/global/.gitkeep`, `data/plugins/README.md`.
+- Обновлены доки: `docs/agent/cards/plugins.md`, `docs/agent/cards/build-pipeline.md`, `docs/agent/INDEX.md`, `docs/agent/HANDOFF.md`.
+
+## Сделано (предыдущая сессия)
+
 - Этап 4 плана YAML-миграции (`docs/agent/plan-yaml-migration/stage-4-docs-smoke.md`): синхронизированы контракты/доки с фактическим YAML-состоянием.
 - `AGENTS.md`: словари в контракте переведены на `data/dictionaries/*.yaml`.
 - Обновлены `docs/agent/INDEX.md`, `docs/agent/cards/build-pipeline.md`, `docs/agent/cards/registry-dicts.md`, `docs/agent/cards/plugins.md`, `docs/agent/cards/xml-export.md`, `.opencode/skills/bugfix/SKILL.md` (убраны stale `registry.xml`/`REGISTRY_XML`/`manifest.json`/`.json`-словари).
@@ -25,9 +33,9 @@
 
 ## Ключевые якоря
 
-- Зоны сборки desktop: `reference/questforge-desktop.html:412/414/636/644`, mobile: `reference/questforge-mobile.html:422/424/644/652`, `</body>` 2526/2548.
+- Зоны сборки desktop: `reference/questforge-desktop.html:412/414/636/644/723-725` (registry/data/bundled-plugins), mobile: `reference/questforge-mobile.html:422/424/644/652/728-730`, `</body>` 2529/2551.
 - Реестр: `const REGISTRY_YAML` desktop:413 / mobile:423; `qfYamlParse` desktop:416 / mobile:426; `const TAGS={}` desktop:415 / mobile:425; `qfYamlParse(REGISTRY_YAML)` desktop:567 / mobile:577.
-- Плагины: `parsePluginManifest` desktop:815, `syncPluginTags` 843, `loadPluginRegistry` 859, `openPlugins` 930, `pluginExpandNode` 1351, `pluginValidateNode` 1391 (mobile сдвинут).
+- Плагины: `BUNDLED_PLUGINS` desktop:724 / mobile:729, `parsePluginManifest` desktop:823, `syncPluginTags` 851, `loadPluginRegistry` 867, `openPlugins` 970, `pluginExpandNode` 1399, `pluginValidateNode` 1439 (mobile сдвинут).
 - Экспорт: `nodeXML` desktop:1441, `questXML` 1452, `exportFiles` 2096.
 - Импорт: `parseQuestXML` desktop:1513 (mobile сдвинут); DOMParser используется только для игрового quest XML.
 - Валидатор: `validate` desktop:1633 (mobile сдвинут).

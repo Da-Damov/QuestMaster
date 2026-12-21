@@ -103,6 +103,46 @@ else:
         html = pat.sub(lambda mm: f'const {k}={v};', html, count=1)
     print('  [ok] словари (regex-фолбэк): ' + ', '.join(consts))
 
+# ── bundled plugins ──
+bundled = []
+for origin, base in [('builtin', D/'plugins'/'builtin'), ('bundled-global', D/'plugins'/'global')]:
+    if not base.exists():
+        continue
+    for pdir in sorted([p for p in base.iterdir() if p.is_dir()]):
+        mf = None
+        for nm in ('manifest.yaml','manifest.yml','plugin.yaml','plugin.yml'):
+            cand = pdir / nm
+            if cand.exists():
+                mf = cand
+                break
+        if not mf:
+            print(f'  [!] bundled plugin: нет манифеста в {pdir}')
+            continue
+        raw = yaml.safe_load(mf.read_text(encoding='utf-8')) or {}
+        quest_files = {}
+        for qp in (raw.get('quests') or []):
+            if not isinstance(qp, str) or not qp.strip():
+                continue
+            rel = qp.replace('\\','/').lstrip('./').strip()
+            if rel.startswith('/') or '..' in rel.split('/'):
+                print(f'  [!] bundled plugin {pdir.name}: пропуск небезопасного пути quest {qp!r}')
+                continue
+            qf = pdir / rel
+            if qf.exists():
+                quest_files[rel] = qf.read_text(encoding='utf-8')
+            else:
+                print(f'  [!] bundled plugin {pdir.name}: quest не найден {rel}')
+        bundled.append({'origin': origin, 'folder': pdir.name, 'manifest': raw, 'questFiles': quest_files})
+        print(f'  [ok] bundled plugin ({origin}): {pdir.name}')
+
+new = 'const BUNDLED_PLUGINS=' + J(bundled) + ';'
+m = re.search(r'/\*QF-BUNDLED-PLUGINS-BEGIN\*/[\s\S]*?/\*QF-BUNDLED-PLUGINS-END\*/', html)
+if m:
+    html = html[:m.start()] + '/*QF-BUNDLED-PLUGINS-BEGIN*/\n' + new + '\n/*QF-BUNDLED-PLUGINS-END*/' + html[m.end():]
+    print('  [ok] BUNDLED_PLUGINS (маркеры): ' + str(len(bundled)))
+else:
+    print('  [!] BUNDLED_PLUGINS: маркеры не найдены — пропуск')
+
 html = html.replace('</body>', '<script src="./bridge.js"></script>\n</body>')
 pathlib.Path('dist/index.html').write_text(html, encoding='utf-8')
 print('dist/index.html <-', src.name)

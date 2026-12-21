@@ -1,6 +1,6 @@
 # Карточка: плагины
 
-Актуально на момент этапа 4 YAML-миграции (ветка `slop`). Назад: [INDEX](../INDEX.md).
+Актуально на момент этапа 5 YAML-миграции (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -9,6 +9,10 @@
 этих блоков в игровой XML при экспорте. Плагин не меняет формат игры — при
 экспорте его блоки превращаются в обычный XML-фрагмент (`expand`).
 
+Источники плагинов: пользовательские (импорт из папки, localStorage),
+встроенные `data/plugins/builtin/` (системные) и предустановленные
+`data/plugins/global/` (bundled-global) — последние два вшиваются в билд.
+
 ## Входной якорь
 
 - `reference/questforge-desktop.html` — `function parsePluginManifest(text,sourceName){`
@@ -16,18 +20,19 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'parsePluginManifest\|PLUGIN_MANIFEST_NAMES\|syncPluginTags\|pluginExpandNode\|openPlugins\|PLUGIN_STORE_KEY' reference/questforge-desktop.html
+grep -n 'BUNDLED_PLUGINS\|QF-BUNDLED-PLUGINS\|parsePluginManifest\|PLUGIN_MANIFEST_NAMES\|syncPluginTags\|pluginExpandNode\|openPlugins\|PLUGIN_STORE_KEY' reference/questforge-desktop.html
 ```
 
 ## Границы и строки (desktop; mobile сдвинут)
 
 | Что | Строки desktop (ориентир) |
 |---|---:|
-| `PLUGIN_MANIFEST_NAMES` / `parsePluginManifest` | ~723 / ~815 |
-| `syncPluginTags` / `loadPluginRegistry` | ~843 / ~859 |
-| `openPlugins` | ~930 |
-| `pluginExpandNode` / `pluginValidateNode` | ~1351 / ~1391 |
-| экспорт с квестами плагинов | `exportFiles` ~2096 |
+| `BUNDLED_PLUGINS` (зона `QF-BUNDLED-PLUGINS-*`) | рядом с `PLUGIN_STORE_KEY` |
+| `PLUGIN_MANIFEST_NAMES` / `parsePluginManifest` | ниже зоны bundled-плагинов |
+| `syncPluginTags` / `loadPluginRegistry` | ниже |
+| `openPlugins` | ниже |
+| `pluginExpandNode` / `pluginValidateNode` | ниже |
+| экспорт с квестами плагинов | `exportFiles` |
 | хранение | `PLUGIN_STORE_KEY="questforge_plugins_v1"` |
 
 ## Инварианты
@@ -37,17 +42,30 @@ grep -n 'parsePluginManifest\|PLUGIN_MANIFEST_NAMES\|syncPluginTags\|pluginExpan
 - Обязательные поля: `name`, `version`, `blocks[]` (`name`, `expand`); опционально `author`,
   `description`, `quests[]`, атрибуты блока (`key`, `ru`, `type`, `required`,
   `default`, `options`).
-- Установленные плагины хранятся в `localStorage["questforge_plugins_v1"]`
+- Источники/origin: `builtin` (системный, из `data/plugins/builtin/`), `bundled-global`
+  (предустановленный глобальный, из `data/plugins/global/`), `user` (импорт из папки).
+  Builtin/global-bundled вшиваются в `const BUNDLED_PLUGINS` между маркерами
+  `QF-BUNDLED-PLUGINS-BEGIN/END` скриптом `scripts/prepare-web.sh`.
+- `builtin`: всегда активен, нельзя удалить/отключить в проекте/переключить глобальность;
+  считается установленным всегда.
+- `bundled-global`: виден как глобальный, можно включать/выключать для проекта;
+  удаление/переключение глобальности в UI запрещены (поставляется с билдом).
+- Пользовательские плагины хранятся в `localStorage["questforge_plugins_v1"]`
   (`PLUGIN_STORE_KEY`): манифест, questFiles, dir/source/folder, `global`.
-  Проект хранит локальные refs `p.plugins=[{name,version,exportQuests}]`
+  Bundled-плагины в localStorage не сохраняются и при загрузке имеют приоритет.
+- Конфликты имён: `builtin` побеждает; bundled-плагин побеждает над пользовательской копией
+  с тем же именем (импорт/локальная копия пропускается с диагностикой).
+- Проект хранит локальные refs `p.plugins=[{name,version,exportQuests}]`
   (`ensureProjectPlugins`, `setProjectPlugin`) и состояние глобальных:
   `p.disabledGlobalPlugins`, `p.enabledGlobalPlugins`, `p.globalSeen`.
-- «Глобальные плагины» (`openPlugins`, кнопка в главном меню): импорт/удаление,
-  переключение глобальности (`plugin-toggle-global`). Импорт из этого окна
-  помечает плагин глобальным (`pluginImportTarget.mode="global"`).
+- «Глобальные плагины» (`openPlugins`, кнопка в главном меню): импорт/удаление
+  только для пользовательских плагинов, переключение глобальности (`plugin-toggle-global`)
+  только для пользовательских. Импорт из этого окна помечает плагин глобальным
+  (`pluginImportTarget.mode="global"`).
 - «Настройки проекта» (`openProjectSettings`): имя проекта, вкл/выкл глобальных
   плагинов для проекта (`isGlobalPluginActiveForProject`/`setGlobalPluginActiveForProject`),
   добавление/удаление/вкл локальных плагинов (`proj-lplug-*`, `plugin-import-local`).
+  Builtin-плагины отображаются как всегда активные (чекбокс disabled).
 - Блоки плагинов регистрируются в `TAGS` как `@<плагин>/<блок>` с
   `plug:{plugin,block,version,expand}`, `base` (из `PLUGIN_CAT_BASE`) и
   `attrs` (из манифеста). `rebuildPluginIndex()` → `syncPluginTags()` →
@@ -99,6 +117,7 @@ grep -n 'parsePluginManifest\|PLUGIN_MANIFEST_NAMES\|syncPluginTags\|pluginExpan
 | Квесты плагинов в экспорте/ZIP/папке | `pluginQuestFilesForProject`, `exportFiles`, `openExport`, `syncProjectFolder` |
 | Валидация значений плагинного блока | `pluginValidateNode`, `validate` |
 | Хранение списка плагинов | `PLUGIN_STORE_KEY`, `loadPluginRegistry`, `savePluginStorage` |
+| Встроенные/bundled плагины | `data/plugins/builtin/`, `data/plugins/global/`, `scripts/prepare-web.sh` (`QF-BUNDLED-PLUGINS`), `loadPluginRegistry` |
 
 ## Отличия desktop / mobile
 

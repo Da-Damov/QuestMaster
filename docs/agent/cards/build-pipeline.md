@@ -1,12 +1,13 @@
 # Карточка: сборка и зоны QF
 
-Актуально на момент этапа 4 YAML-миграции (ветка `slop`). Назад: [INDEX](../INDEX.md).
+Актуально на момент этапа 5 YAML-миграции (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
 `scripts/prepare-web.sh` превращает single-file HTML из `reference/` в
-`dist/index.html` для Tauri/браузера: подставляет YAML-реестр и YAML-словари в зоны
-`QF-*`, внедряет `bridge.js` перед `</body>`, копирует мост в `dist/`.
+`dist/index.html` для Tauri/браузера: подставляет YAML-реестр, YAML-словари и
+встроенные плагины в зоны `QF-*`, внедряет `bridge.js` перед `</body>`,
+копирует мост в `dist/`.
 
 ## Входной якорь
 
@@ -15,30 +16,32 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'QF-REGISTRY-BEGIN\|QF-REGISTRY-END\|QF-DATA-BEGIN\|QF-DATA-END\|</body>' \
+grep -n 'QF-REGISTRY-BEGIN\|QF-REGISTRY-END\|QF-DATA-BEGIN\|QF-DATA-END\|QF-BUNDLED-PLUGINS-BEGIN\|QF-BUNDLED-PLUGINS-END\|</body>' \
   reference/questforge-desktop.html reference/questforge-mobile.html scripts/prepare-web.sh
-sed -n '1,120p' scripts/prepare-web.sh
+sed -n '1,160p' scripts/prepare-web.sh
 ```
 
 ## Границы и строки
 
 | Файл | Что | Строки (ориентир) |
 |---|---|---:|
-| `scripts/prepare-web.sh` | выбор исходника, реестр, словари, мост | 1–120 |
+| `scripts/prepare-web.sh` | выбор исходника, реестр, словари, bundled-плагины, мост | 1–160 |
 | `scripts/prepare-web.sh` | выбор desktop/mobile (`QF_TARGET=android`) | 5–8 |
 | `scripts/prepare-web.sh` | вставка `REGISTRY_YAML` | ~43–59 |
 | `scripts/prepare-web.sh` | маппинг словарей YAML | ~61–97 |
 | `scripts/prepare-web.sh` | зона `QF-DATA-*` | ~99+ |
-| `reference/questforge-desktop.html` | маркеры реестра/данных и `</body>` | 412/414, 636/644, 2526 |
-| `reference/questforge-mobile.html` | маркеры реестра/данных и `</body>` | 422/424, 644/652, 2548 |
+| `scripts/prepare-web.sh` | зона `QF-BUNDLED-PLUGINS-*` | ~после DATA, до `</body>` |
+| `reference/questforge-desktop.html` | маркеры реестра/данных/bundled-плагинов и `</body>` | 412/414, 636/644, рядом с `PLUGIN_STORE_KEY`, 2526 |
+| `reference/questforge-mobile.html` | маркеры реестра/данных/bundled-плагинов и `</body>` | 422/424, 644/652, рядом с `PLUGIN_STORE_KEY`, 2548 |
 | `src-tauri/tauri.conf.json` | `frontendDist`, `beforeDev/BuildCommand`, `withGlobalTauri` | 1–40 |
 | `.gitignore` | `dist/` игнорируется | — |
 
 ## Инварианты
 
-- Зоны между `/*QF-REGISTRY-BEGIN*/…/*QF-REGISTRY-END*/` и
-  `/*QF-DATA-BEGIN*/…/*QF-DATA-END*/` заменяются целиком; маркеры не двигать,
-  не удалять и не добавлять внутрь код.
+- Зоны между `/*QF-REGISTRY-BEGIN*/…/*QF-REGISTRY-END*/`,
+  `/*QF-DATA-BEGIN*/…/*QF-DATA-END*/` и
+  `/*QF-BUNDLED-PLUGINS-BEGIN*/…/*QF-BUNDLED-PLUGINS-END*/` заменяются целиком;
+  маркеры не двигать, не удалять и не добавлять внутрь код.
 - `</body>` — последний тег исходника; мост вставляется перед ним.
 - Реестр берётся из `data/registry.yaml`; при отсутствии маркеров есть
   regex-фолбэк (`const REGISTRY_YAML=\`…\`;`).
@@ -48,6 +51,9 @@ sed -n '1,120p' scripts/prepare-web.sh
 - Новый справочный список: файл YAML + строка маппинга здесь + константа внутри
   зоны `QF-DATA-*` (правило 8 `AGENTS.md`). Правки в `data/` — только после
   согласования с пользователем.
+- Bundled-плагины читаются из `data/plugins/builtin/*/` и `data/plugins/global/*/`
+  (манифест YAML + quest-файлы по списку `quests`), вшиваются как
+  `const BUNDLED_PLUGINS=[...]` в зону `QF-BUNDLED-PLUGINS-*`.
 - `dist/` — генерируемый артефакт, не коммитится (`.gitignore`).
 - Сборка зависит от Python 3 + PyYAML (`python3 -c 'import yaml'`).
 
