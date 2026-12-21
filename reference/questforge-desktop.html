@@ -1229,6 +1229,7 @@ function openProjectSettings(pid){
     <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="plugin-import-local" data-pid="${escA(p.id)}">⤓ Добавить локальный плагин</button></div>
     ${PLUGINS.filter(pl=>!pl.global && !projectPluginRef(p,pl.name)).length?`<div style="margin-top:10px"><div class="fhint">Можно подключить:</div>${PLUGINS.filter(pl=>!pl.global && !projectPluginRef(p,pl.name)).map(pl=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span></span><button class="btn small" data-act="proj-lplug-add" data-pid="${escA(p.id)}" data-name="${escA(pl.name)}">Подключить</button></div>`).join("")}</div>`:""}
   </div>
+  <div style="margin-top:16px"><b>Инструменты</b><div class="fhint">Попробовать свернуть развёрнутые XML-блоки обратно в сниппеты установленных плагинов.</div><div style="margin-top:8px"><button class="btn" data-act="project-recognize-snippets" data-pid="${escA(p.id)}"> Распознать сниппеты</button></div></div>
   <div class="dfoot"><button class="btn" data-act="modal-close">Закрыть</button></div>`,true);
 }
 function openEditorSettingsChoice(){
@@ -1347,6 +1348,9 @@ else files.push({path:f.path,text:f.data});
 const parts=f.path.split("/").filter(Boolean);parts.pop();let acc="";for(const part of parts){acc=acc?acc+"/"+part:part;if(!dirs.includes(acc))dirs.push(acc)}
 }
 if(_coll.length)console.info(pluginExportCollisionText(_coll));
+const projectMetaPath=".questforge/project.json";
+files.push({path:projectMetaPath,text:JSON.stringify({format:"questforge-project",version:2,exportedAt:new Date().toISOString(),project:sanitizeProjectForExport(p),bundledPlugins:bundledPluginsForProject(p)},null,2)});
+if(!dirs.includes(".questforge")) dirs.push(".questforge");
 const desired=new Set(files.map(f=>f.path));
 const stale=(p.diskFiles||[]).filter(x=>!desired.has(x));
 if(window.QF&&typeof window.QF.saveProjectFolder==="function"){
@@ -2158,13 +2162,30 @@ function sanitizeProjectForExport(p){
     return v;
   }));
 }
+function bundledPluginsForProject(p){
+  const out=[]; const seen=new Set();
+  const add=(pl)=>{ if(!pl||seen.has(pl.name)) return; seen.add(pl.name);
+    out.push({
+      name:pl.name, version:pl.version||"0.0.0", origin:pluginOrigin(pl), global:!!pl.global,
+      manifest:pl.manifest||null,
+      questFiles:pl.questFiles||{},
+    });
+  };
+  for(const pl of PLUGINS){
+    if(!pl) continue;
+    const used=countPluginUsage(p,pl.name)>0 || !!projectPluginRef(p,pl.name) || (pl.global && isGlobalPluginActiveForProject(p,pl.name)) || pluginIsBuiltin(pl);
+    if(used) add(pl);
+  }
+  return out;
+}
 function exportProjectJSON(){
   const p=proj(); if(!p){toast("Нет открытого проекта"); return;}
   const data={
     format:"questforge-project",
-    version:1,
+    version:2,
     exportedAt:new Date().toISOString(),
-    project:sanitizeProjectForExport(p)
+    project:sanitizeProjectForExport(p),
+    bundledPlugins:bundledPluginsForProject(p)
   };
   download(safeName(p.name||"project")+".qfproject.json", new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
   toast("Проект экспортирован (JSON)");
@@ -2207,17 +2228,15 @@ function _snipTemplateFromExpand(expand){
     if(!doc || doc.querySelector("parsererror")) return null;
     const root=doc.documentElement;
     const els=[...root.children];
-    if(els.length!==1) return null; // v1: only single-root expansion
-    // disallow significant top-level text
+    if(!els.length) return null;
     for(const n of root.childNodes){ if(n.nodeType===3 && String(n.nodeValue||"").trim()) return null; }
-    return els[0];
+    return els; // sequence of root elements
   }catch(e){ return null; }
 }
 function _snipMatchNodeToTemplate(node, tplEl, attrKeys){
   if(!node||!tplEl) return null;
   if(node.tag!==tplEl.localName) return null;
   const out={};
-  // attributes
   const tplAttrs=[...tplEl.attributes];
   const nodeAttrs={...(node.attrs||{})};
   for(const a of tplAttrs){
@@ -2226,9 +2245,7 @@ function _snipMatchNodeToTemplate(node, tplEl, attrKeys){
     if(ph){ if(attrKeys && !attrKeys.has(ph)) return null; out[ph]=nodeAttrs[k]??""; delete nodeAttrs[k]; }
     else { if(String(nodeAttrs[k]??"")!==String(tv)) return null; delete nodeAttrs[k]; }
   }
-  // node must not have extra attrs (conservative)
   for(const k of Object.keys(nodeAttrs)){ if(String(nodeAttrs[k]??"")!=="") return null; }
-  // text
   const tplText=_snipNorm(tplEl.textContent||"");
   const nodeText=_snipNorm(node.text||"");
   const tplChildren=[...tplEl.children];
@@ -2239,7 +2256,6 @@ function _snipMatchNodeToTemplate(node, tplEl, attrKeys){
     if((node.children||[]).length) return null;
     return out;
   } else {
-    // if template has children, ignore text except empty
     if(nodeText) return null;
     const kids=node.children||[];
     if(kids.length!==tplChildren.length) return null;
@@ -2251,46 +2267,73 @@ function _snipMatchNodeToTemplate(node, tplEl, attrKeys){
     return out;
   }
 }
+function _snipMatchSequence(nodes, start, tplEls, attrKeys){
+  if(start + tplEls.length > nodes.length) return null;
+  const out={};
+  for(let i=0;i<tplEls.length;i++){
+    const m=_snipMatchNodeToTemplate(nodes[start+i], tplEls[i], attrKeys);
+    if(!m) return null;
+    for(const [mk,mv] of Object.entries(m)){ if(out[mk]!==undefined && String(out[mk])!==String(mv)) return null; out[mk]=mv; }
+  }
+  return out;
+}
 function _snipBuildPluginNode(plugin, block, attrs){
   const tag=pluginTagName(plugin.name,block.name);
   const node=B(tag,{} ,[], "");
   node.plugin=plugin.name; node.pblock=block.name; node.pver=plugin.version||"";
   const d=TAGS[tag];
-  // defaults then captured
   const base = pluginDefaultAttrs(tag);
   for(const k of Object.keys(base)) node.attrs[k]=base[k];
   for(const [k,v] of Object.entries(attrs||{})) node.attrs[k]=String(v);
-  // preserve required structure? none for plugin node
   node.children=[]; node.text="";
-  // ensure tag exists in TAGS by syncing
   if(!d) syncPluginTags();
   return node;
 }
 function _snipFindMatchesInNodes(nodes, ctx){
   const out=[];
-  for(let i=0;i<(nodes||[]).length;i++){
+  let i=0;
+  while(i<(nodes||[]).length){
     const n=nodes[i];
     let matched=null;
     for(const {plugin,block} of allPluginBlocks()){
       if(!block||typeof block.expand!=="string") continue;
-      const tpl=_snipTemplateFromExpand(block.expand);
-      if(!tpl) continue;
+      const tplEls=_snipTemplateFromExpand(block.expand);
+      if(!tplEls || !tplEls.length) continue;
       const attrKeys=new Set((block.attrs||[]).map(a=>a.key));
-      const cap=_snipMatchNodeToTemplate(n,tpl,attrKeys);
+      const cap=_snipMatchSequence(nodes,i,tplEls,attrKeys);
       if(!cap) continue;
-      matched={index:i,node:n,plugin,block,attrs:cap};
-      break; // first match
+      matched={index:i,count:tplEls.length,nodes:nodes.slice(i,i+tplEls.length),node:n,plugin,block,attrs:cap};
+      break;
     }
-    if(matched) out.push(matched);
-    // recurse
-    if(n && Array.isArray(n.children) && n.children.length) out.push(..._snipFindMatchesInNodes(n.children,ctx));
+    if(matched){ out.push(matched); i += matched.count; continue; }
+    if(n && Array.isArray(n.children) && n.children.length){
+      // recurse into children (replace inside children later)
+      const childMatches=_snipFindMatchesInNodes(n.children,ctx);
+      for(const cm of childMatches){ cm.parentNode=n; out.push(cm); }
+    }
+    i++;
   }
   return out;
+}
+function _snipApplyMatchesToArray(arr, matches){
+  if(!Array.isArray(arr)||!matches.length) return 0;
+  // apply from end to keep indices stable
+  const list=[...matches].sort((a,b)=>b.index-a.index);
+  let applied=0;
+  for(const m of list){
+    if(m.index<0 || m.index+m.count>arr.length) continue;
+    // verify identity
+    let ok=true;
+    for(let i=0;i<m.count;i++){ if(arr[m.index+i]!==m.nodes[i]) { ok=false; break; } }
+    if(!ok) continue;
+    arr.splice(m.index, m.count, _snipBuildPluginNode(m.plugin,m.block,m.attrs));
+    applied++;
+  }
+  return applied;
 }
 function applySnippetRecognitionToProject(p, opts={}){
   const mode=opts.mode||S.snippetMatchMode||"manual";
   if(mode==="off") return {applied:0,found:0};
-  // ensure plugin tags exist
   syncPluginTags();
   const matches=[];
   for(const q of allQuests(p.tree||[])){
@@ -2298,38 +2341,58 @@ function applySnippetRecognitionToProject(p, opts={}){
     for(const m of ms) matches.push({quest:q.q, ...m});
   }
   if(!matches.length) return {applied:0,found:0};
-  if(mode==="auto"){
-    for(const m of matches){
-      // replace in tree by identity
-      (function repl(arr){
-        for(let i=0;i<arr.length;i++){
-          if(arr[i]===m.node){ arr[i]=_snipBuildPluginNode(m.plugin,m.block,m.attrs); return true; }
-          if(arr[i]&&Array.isArray(arr[i].children) && repl(arr[i].children)) return true;
-        }
-        return false;
-      })(m.quest.steps);
-    }
-    toast(`Распознано сниппетов: ${matches.length}`);
-    return {applied:matches.length,found:matches.length};
-  }
-  // manual: ask once
-  const list = matches.slice(0,20).map(m=>`• ${m.plugin.name}/${m.block.name} ← <${m.node.tag}> (${m.quest.title||m.quest.file})`).join("\n");
+  // group for manual preview
+  const list = matches.slice(0,20).map(m=>`• ${m.plugin.name}/${m.block.name} ← ${m.count>1?`${m.count} блоков`: `<${m.node.tag}>`} (${m.quest.title||m.quest.file})`).join("\n");
   const more = matches.length>20 ? `\n… и ещё ${matches.length-20}` : "";
+  if(mode==="auto"){
+    // auto: apply only unambiguous (we already pick first candidate; keep conservative)
+    let applied=0;
+    for(const q of allQuests(p.tree||[])){
+      const ms=matches.filter(m=>m.quest===q.q && !m.parentNode);
+      applied += _snipApplyMatchesToArray(q.q.steps, ms);
+      // child matches
+      for(const m of matches.filter(x=>x.quest===q.q && x.parentNode)) applied += _snipApplyMatchesToArray(m.parentNode.children||[], [m]);
+    }
+    if(applied) toast(`Распознано сниппетов: ${applied}`);
+    return {applied,found:matches.length};
+  }
   const ok = window.confirm(`Найдены возможные сниппеты плагинов: ${matches.length}\n\n${list}${more}\n\nЗаменить найденные блоки на блоки плагинов?`);
   if(!ok) return {applied:0,found:matches.length};
-  for(const m of matches){
-    (function repl(arr){
-      for(let i=0;i<arr.length;i++){
-        if(arr[i]===m.node){ arr[i]=_snipBuildPluginNode(m.plugin,m.block,m.attrs); return true; }
-        if(arr[i]&&Array.isArray(arr[i].children) && repl(arr[i].children)) return true;
-      }
-      return false;
-    })(m.quest.steps);
+  let applied=0;
+  for(const q of allQuests(p.tree||[])){
+    const ms=matches.filter(m=>m.quest===q.q && !m.parentNode);
+    applied += _snipApplyMatchesToArray(q.q.steps, ms);
   }
-  toast(`Заменено на сниппеты: ${matches.length}`);
-  return {applied:matches.length,found:matches.length};
+  for(const m of matches.filter(x=>x.parentNode)) applied += _snipApplyMatchesToArray(m.parentNode.children||[], [m]);
+  if(applied) toast(`Заменено на сниппеты: ${applied}`);
+  return {applied,found:matches.length};
 }
 
+function installBundledPluginsFromProject(data){
+  const list = Array.isArray(data?.bundledPlugins) ? data.bundledPlugins : [];
+  if(!list.length) return {installed:0,skipped:0};
+  const missing = list.filter(x=>x && x.name && !PLUGINS.find(p=>p.name===x.name));
+  if(!missing.length) return {installed:0,skipped:0};
+  const names = missing.map(x=>`${x.name} v${x.version||"?"}`).slice(0,15).join("\n• ");
+  const more = missing.length>15 ? `\n• ... и ещё ${missing.length-15}` : "";
+  const ok = window.confirm(`В файле проекта есть плагины (${missing.length}), которых нет у вас:\n• ${names}${more}\n\nУстановить недостающие плагины из файла проекта?`);
+  if(!ok) return {installed:0,skipped:missing.length};
+  let installed=0;
+  for(const bp of missing){
+    try{
+      const man = bp.manifest && typeof bp.manifest==="object" ? bp.manifest : null;
+      if(!man) continue;
+      const parsed = validatePluginManifest(man, `project:${bp.name}`);
+      if(!parsed.valid){ parsed.errors.forEach(m=>pluginDiag("error",bp.name||"",m,"project import")); continue; }
+      const m=parsed.manifest;
+      const questFiles = (bp.questFiles && typeof bp.questFiles==="object") ? bp.questFiles : {};
+      PLUGINS.push({name:m.name,version:m.version,author:m.author,description:m.description,manifest:m,blocks:m.blocks,quests:m.quests.slice(),questFiles,dir:null,source:"project-import",folder:"",installedAt:Date.now(),global:!!bp.global,origin:"user"});
+      installed++;
+    }catch(e){ pluginDiag("error",bp?.name||"", "Не удалось установить плагин из проекта: "+(e?.message||e)); }
+  }
+  if(installed){ rebuildPluginIndex(); savePluginStorage(); }
+  return {installed,skipped:missing.length-installed};
+}
 function importProjectJSONFromText(text,fileName){
   let data; try{data=JSON.parse(String(text||"").replace(/^\uFEFF/,""))}catch(e){toast("Не удалось прочитать JSON проекта"); return;}
   const p=normalizeImportedProject(data);
@@ -2337,10 +2400,12 @@ function importProjectJSONFromText(text,fileName){
   // avoid id collision
   if(S.projects.some(x=>x.id===p.id)) p.id=uid();
   if(S.projects.some(x=>x.name===p.name)) p.name = p.name + " (импорт)";
+  const plugRes = installBundledPluginsFromProject(data);
   ensureProjectPlugins(p); ensureProjectGlobalPluginState(p);
   if(S.snippetMatchMode!=="off") applySnippetRecognitionToProject(p,{mode:S.snippetMatchMode,interactive:true});
   S.projects.push(p); S.pid=p.id; S.qid=allQuests(p.tree)[0]?.q.id||null; clearSel(); undoStack=[]; redoStack=[]; view="editor"; save(true); renderAll();
-  toast(`Импортирован проект: ${p.name}`);
+  const plugMsg = plugRes.installed ? ` · плагинов установлено: ${plugRes.installed}` : "";
+  toast(`Импортирован проект: ${p.name}${plugMsg}`);
 }
 function openImportProjectInput(){
   const inp=document.createElement("input"); inp.type="file"; inp.accept=".json,.qfproject.json,application/json";
@@ -2353,9 +2418,10 @@ function openImportProjectInput(){
 }
 function exportFiles(opts={}){const p=proj();const files=[];const diag=_pluginExportDiag;diag.length=0;_pluginExportCollisions.length=0;(function walk(arr,path){for(const n of arr){if(n.type==="folder"){const fp=path+n.name+"/";files.push({path:fp,data:""});walk(n.children,fp)}else files.push({path:path+n.file,data:questXML(n,diag)})}})(p.tree,"");
 const pfiles=pluginQuestFilesForProject(p,{...opts,collisions:_pluginExportCollisions});for(const f of pfiles){if(!files.some(x=>x.path===f.path))files.push({path:f.path,data:f.data})}
+files.push({path:".questforge/project.json",data:JSON.stringify({format:"questforge-project",version:2,exportedAt:new Date().toISOString(),project:sanitizeProjectForExport(p),bundledPlugins:bundledPluginsForProject(p)},null,2)});
 return files}
 function exportDstPath(){return ui.exportDst==="android"?"Android/data/com.mindblocks.blocks/files/Quests":"Документы/Cube Story/Quests"}
-function openExport(){const p=proj();const files=exportFiles();const xmls=files.filter(f=>!f.path.endsWith("/"));
+function openExport(){const p=proj();const files=exportFiles();const xmls=files.filter(f=>f.path.toLowerCase().endsWith(".xml")); const metas=files.filter(f=>!f.path.endsWith("/")&&!f.path.toLowerCase().endsWith(".xml"));
 const choices=exportPluginChoices(p);
 const collHTML=_pluginExportCollisions.length?`<div class="regnote" style="margin-top:10px"><b>Переименованы квесты плагинов</b><div class="fhint">Одинаковые имена файлов внутри одного плагина были переименованы при экспорте:</div>${_pluginExportCollisions.map(c=>`<div class="fhint">• ${esc(c.plugin)}: <span class="mono">${esc(c.from)}</span> → <span class="mono">${esc(c.to)}</span></div>`).join("")}</div>`:"";
 const plugHTML=choices.length?`<div class="regnote" style="margin-top:10px"><b>Квесты плагинов</b><div class="fhint">Отметь плагины, чьи квесты нужно положить в подпапку <span class="mono">${esc(pluginExportSubdir())}/</span> внутри экспорта. Квесты проекта остаются в корне.</div>
@@ -2366,7 +2432,7 @@ openModal(`<h3>⇩ Экспорт проекта «${esc(p.name)}»</h3>
 <p style="font-size:12.5px;color:var(--dim)">ZIP повторяет дерево папок 1:1. Распакуй содержимое в <span class="mono">${exportDstPath()}</span> и перезайди в мир.</p>
 ${plugHTML}
 <pre class="xml exptree">${esc(p.name+"/\n"+files.map(f=>"  "+f.path).join("\n"))}</pre>
-<p style="font-size:12px;color:var(--dim)">${xmls.length} XML · ${files.length-xmls.length} папок</p>
+<p style="font-size:12px;color:var(--dim)">${xmls.length} XML · ${files.length-xmls.length-metas.length} папок · ${metas.length} служебн.</p>
 ${collHTML}
 ${pluginExportDiagHTML(_pluginExportDiag)}
 <div class="dfoot"><button class="btn" data-act="export-project-json">⇩ Проект (JSON)</button><button class="btn" data-act="export-xml" ${activeQuest()?"":"disabled"}>⇩ XML текущего квеста</button><button class="btn primary" data-act="export-zip">⇩ Скачать ZIP проекта</button></div>`,true)}
@@ -2471,6 +2537,7 @@ case"plugin-del":{const nm=d.name;const pl=PLUGINS.find(x=>x.name===nm);if(!pl||
 case"proj-import":closeModal();importProjectFromFolder();break;
 case"proj-import-json":closeModal();openImportProjectInput();break;
 case"export-project-json":exportProjectJSON();break;
+case"project-recognize-snippets":{const p=S.projects.find(x=>x.id===d.pid)||proj(); if(!p){toast("Проект не найден");break;} const mode=S.snippetMatchMode==="off"?"manual":S.snippetMatchMode; const before=JSON.stringify(p.tree); const res=applySnippetRecognitionToProject(p,{mode,interactive:true}); if(res.applied>0 && JSON.stringify(p.tree)!==before){ p.modified=Date.now(); save(); renderAll(); openProjectSettings(p.id); } else { if(!res.found) toast("Совпадающих сниппетов не найдено"); } break;}
 case"proj-new-choice":openNewProjectChoice();break;
 case"proj-new":{newProjDraft=null;openNewProjectModal();break}
 case"newproj-gplug-toggle":{if(!newProjDraft||!d.name)break;const pl=PLUGINS.find(x=>x.name===d.name); if(pluginIsBuiltin(pl))break; syncNewProjDraftName();const on=el.checked;newProjDraft.disabledGlobal=newProjDraft.disabledGlobal.filter(x=>x!==d.name);if(!on)newProjDraft.disabledGlobal.push(d.name);openNewProjectModal();break}
