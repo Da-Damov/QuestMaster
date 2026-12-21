@@ -89,6 +89,7 @@ svg.logo{width:24px;height:24px;flex:none}
 .tnode{position:relative;border-radius:9px;padding:9px 118px 9px 8px;display:flex;align-items:center;gap:8px;user-select:none;min-height:46px}
 .tnode:active{background:var(--sf2)}
 .tnode.on{background:var(--sf3);box-shadow:inset 2px 0 0 var(--acc)}
+.tnode.picked{background:var(--sf3);box-shadow:inset 2px 0 0 var(--info)}
 .tnode.drop-hint{outline:1.5px dashed var(--acc);outline-offset:-1px}
 .tnode.dragging{opacity:.35}
 #treeBody.drop-hint{outline:1.5px dashed var(--acc);outline-offset:-6px}
@@ -1916,7 +1917,7 @@ function renderTree(){const body=$("#treeBody"),st=body.scrollTop;const p=proj()
  const countQ=n=>{if(n.type==="quest")return 1;if(n.type!=="folder")return 0;let c=0;for(const x of n.children)c+=countQ(x);counts.set(n.id,c);return c};
  p.tree.forEach(countQ);
  const folderRow=f=>{const folded=ui.folded.includes(f.id);const cnt=counts.get(f.id)||0;const moveBtn=S.showMoveButtons?`<button data-act="node-move" data-id="${f.id}" title="Переместить"></button>`:"";const selOn=sel&&sel.type==="folder"&&sel.id===f.id;
-  return`<div class="tnode${selOn?" on":""}" data-node="${f.id}" data-drag-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span><span class="acts"><button data-act="node-rename" data-id="${f.id}" title="Переименовать"></button><button data-act="node-add" data-id="${f.id}" title="Добавить">＋</button>${moveBtn}<button data-act="node-del" data-id="${f.id}" title="Удалить"></button></span></div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
+  return`<div class="tnode${selOn?" picked":""}" data-node="${f.id}" data-drag-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span><span class="acts"><button data-act="node-rename" data-id="${f.id}" title="Переименовать"></button><button data-act="node-add" data-id="${f.id}" title="Добавить">＋</button>${moveBtn}<button data-act="node-del" data-id="${f.id}" title="Удалить"></button></span></div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
  const renderNodes=arr=>{let a=[...arr];if(ui.tsort==="name")a.sort((x,y)=>(x.name||x.title||"").localeCompare(y.name||y.title||"","ru"));
   return a.map(n=>n.type==="folder"?folderRow(n):questRow(n)).join("")};
  body.innerHTML=p.tree.length?renderNodes(p.tree):`<div class="emptyBig" style="margin:30px auto"><h3>Пустой проект</h3><p>Создай папку и первый квест — структура попадёт в экспорт как есть.</p></div>`;
