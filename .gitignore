@@ -12,7 +12,6 @@ src-tauri/gen/apple/**/DerivedData/
 # ── Сгенерированное веб-содержимое ────────────────────────────
 dist/
 *.tmp
-.opencode/skills
 
 # ── Артефакты сборки ──────────────────────────────────────────
 artifacts/
@@ -61,5 +60,6 @@ desktop.ini
 *~
 *.swp
 *.log
-/.opencode
-.opencode/
+.opencode/*
+!.opencode/skills/
+!.opencode/skills/**
