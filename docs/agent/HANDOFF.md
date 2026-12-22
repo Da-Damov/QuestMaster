@@ -39,16 +39,23 @@
 - Карточки обновлены под shared-якоря: `build-pipeline.md`, `xml-export.md`, `registry-dicts.md`.
 - Проверки: `bash scripts/agent-check-anchors.sh`, `git diff --check`, `bash scripts/prepare-web.sh`, `QF_TARGET=android bash scripts/prepare-web.sh` — OK.
 
+## Сделано (эта сессия, Stage 4 follow-up — text/model utils)
+
+- Diff-аудит desktop/mobile `30-registry-data-state.js`: text/model utils (`esc/escA/paintText/stripMarkers/textTokens/tokensRaw/stackAt/stackDiff/insertTokenIdx/replaceVisible/applyVisibleEdit/visibleUnits/serializeUnits/wrapVisibleColor/clone`) логически идентичны; у блока paintText..wrapVisibleColor в mobile были отличия только в отступах.
+- Вынесено в `reference/src/shared/28-text-model-utils.js` (канон = desktop-форматирование, логика без изменений). Дубли удалены из `reference/src/desktop/30-registry-data-state.js` и `reference/src/mobile/30-registry-data-state.js`.
+- Не выносилось: `uid/_u/qfKeyBuf`, `B/F/Q/LS`, `captureTextFocus/restoreTextFocus` (зависит от DOM/`lastTa`/`$$`), состояние/селекторы/UI (`sel/selIds/ui` и т.п.) — target-специфично или связано с состоянием/DOM.
+- Обновлены якоря: `docs/agent/cards/text-editor.md`, `docs/agent/INDEX.md`, `docs/agent/cards/build-pipeline.md`.
+
 ## Дальше
 
-- Доделать Stage 4 (по плану): вынести оставшиеся безопасные общие блоки (`validate`, plugin-core/независимые части, text/model utils) после сверки на идентичность; не трогать расходящийся UI (`60-ui.js`, render/selbar/touch). Каждый вынос — отдельный коммит + сборка + смоук.
+- Доделать Stage 4 (по плану): вынести оставшиеся безопасные общие блоки (`validate`, plugin-core/независимые части) после сверки на идентичность; не трогать расходящийся UI (`60-ui.js`, render/selbar/touch). Каждый вынос — отдельный коммит + сборка + смоук.
 - Типовые задачи: багфикс/фича по карточкам, ручной смоук.
 - При изменении якорей/подсистем обновлять карточку + `INDEX.md`/`HANDOFF.md`.
 - Перед релизными правками плагинов сверяться с `docs/agent/cards/plugins.md`.
 
 ## Ключевые якоря
 
-- Shared: `reference/src/shared/29-qf-yaml.js` (`qfYamlParse`), `reference/src/shared/50-xml-core.js` (`attrStr`/`nodeXML`/`questXML`/`hlXML`/`xmlOfTag`/zip).
+- Shared: `reference/src/shared/28-text-model-utils.js` (`esc`/`paintText`/`stripMarkers`/text tokens/`clone`), `reference/src/shared/29-qf-yaml.js` (`qfYamlParse`), `reference/src/shared/50-xml-core.js` (`attrStr`/`nodeXML`/`questXML`/`hlXML`/`xmlOfTag`/zip).
 - Source desktop: `reference/src/desktop/30-registry-data-state.js` (registry 3–5, data ~227–235), `reference/src/desktop/40-plugins.js` (bundled 3–5), `reference/src/desktop/50-xml-io.js` (`parseQuestXML`/`validate`), `reference/src/desktop/99-tail.html` (`</body>` строка 2).
 - Source mobile: `reference/src/mobile/30-registry-data-state.js` (2–4, data ~224–232), `reference/src/mobile/40-plugins.js` (3–5), `reference/src/mobile/50-xml-io.js` (`parseQuestXML`/`validate`), `reference/src/mobile/99-tail.html` (`</body>` строка 2).
 - Реестр: `const REGISTRY_YAML` desktop:4 / mobile:3; `const TAGS={}` desktop:6 / mobile:5.

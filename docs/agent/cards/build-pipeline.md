@@ -30,7 +30,7 @@ sed -n '1,120p' scripts/assemble.py
 |---|---|
 | `scripts/assemble.py` | merge `reference/src/shared/*` + `reference/src/<target>/*` по basename, проверка маркеров/хвоста |
 | `scripts/prepare-web.sh` | выбор target, вызов ассемблера, инъекции, bridge, fonts, named artifact |
-| `reference/src/shared/*.js` | общий JS (сейчас: `29-qf-yaml.js`, `50-xml-core.js`) |
+| `reference/src/shared/*.js` | общий JS (сейчас: `28-text-model-utils.js`, `29-qf-yaml.js`, `50-xml-core.js`) |
 | `reference/src/desktop/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` |
 | `reference/src/desktop/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` |
 | `reference/src/mobile/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` |
