@@ -53,6 +53,13 @@
 - Остальной код `50-xml-io.js` (import/parse/render blocks) не выносился: есть target-специфичные различия (UI/селекторы/обвязка, `renderSelbar/closeSheet` vs `clearSel`, drag/ctrl в desktop render и т.д.).
 - Обновлены якоря: `docs/agent/cards/xml-import.md`, `docs/agent/INDEX.md`, `docs/agent/HANDOFF.md`.
 
+## Сделано (эта сессия, Stage 4 follow-up — plugin core)
+
+- Diff-аудит `reference/src/desktop/40-plugins.js` vs `reference/src/mobile/40-plugins.js` (оба 778 строк, общий diff большой из-за отступов): после нормализации реальных семантических различий только 3 (не plugin-core) — `syncCanvasSel()`/`pruneSel()`/`walkSkip()` есть только в mobile, `topSelected()` есть только в desktop (selection/model-специфика). Остальная логика плагинов идентична.
+- Вынесено в `reference/src/shared/35-plugin-core.js` (канон = desktop, без изменений логики/текстов): manifest/validate/parse/index helpers (`pluginOrigin*`/`pluginDiag`/`normalizePluginAttrType`/`parsePluginAttr`/`validatePluginManifest`/`parsePluginManifest`/entry/index/findBlock) и expand/diag/validate helpers (`pluginExportCollisionText`/`pluginEscXml`/`pluginXmlComment`/`pluginResolveBlock`/`pluginIndentFragment`/`pluginExpandNode`/`pluginKnown*`/`pluginEntityRefBad`/`pluginValidateNode`/`pluginExport*`).
+- Не выносилось (осталось в target `40-plugins.js`): маркер/зона `QF-BUNDLED-PLUGINS` и `BUNDLED_PLUGINS`, state-константы/глобалы (`PLUGINS/PLUGIN_BLOCK_INDEX/PLUGIN_DIAG/PLUGIN_STORE_KEY/...`), DOM/UI (`openPlugins`/`pluginsHTML`/`finishPluginImport`/`openPluginImportInput`), `removePlugin` (вызывает `renderAll`), storage/sync-tag/palette/load-логика, смешанный app-state блок (seed/fonts/settings/save/project tree/selection helpers) с target-различиями.
+- Обновлены якоря: `docs/agent/cards/plugins.md`, `docs/agent/INDEX.md`, `docs/agent/HANDOFF.md`, `docs/agent/cards/build-pipeline.md`.
+
 ## Дальше
 
 - Доделать Stage 4 (по плану): вынести оставшиеся безопасные общие блоки (plugin-core/независимые части) после сверки на идентичность; `validate` уже вынесен в shared. Не трогать расходящийся UI (`60-ui.js`, render/selbar/touch). Каждый вынос — отдельный коммит + сборка + смоук.
@@ -62,7 +69,7 @@
 
 ## Ключевые якоря
 
-- Shared: `reference/src/shared/28-text-model-utils.js` (`esc`/`paintText`/`stripMarkers`/text tokens/`clone`), `reference/src/shared/29-qf-yaml.js` (`qfYamlParse`), `reference/src/shared/50-xml-core.js` (`attrStr`/`nodeXML`/`questXML`/`hlXML`/`xmlOfTag`/zip), `reference/src/shared/50-validate.js` (`validate`, общее ядро).
+- Shared: `reference/src/shared/28-text-model-utils.js` (`esc`/`paintText`/`stripMarkers`/text tokens/`clone`), `reference/src/shared/29-qf-yaml.js` (`qfYamlParse`), `reference/src/shared/35-plugin-core.js` (plugin manifest/parse/expand/validate/diag core, без DOM), `reference/src/shared/50-xml-core.js` (`attrStr`/`nodeXML`/`questXML`/`hlXML`/`xmlOfTag`/zip), `reference/src/shared/50-validate.js` (`validate`, общее ядро).
 - Source desktop: `reference/src/desktop/30-registry-data-state.js` (registry 3–5, data ~227–235), `reference/src/desktop/40-plugins.js` (bundled 3–5), `reference/src/desktop/50-xml-io.js` (`parseQuestXML`/import), `reference/src/desktop/99-tail.html` (`</body>` строка 2).
 - Source mobile: `reference/src/mobile/30-registry-data-state.js` (2–4, data ~224–232), `reference/src/mobile/40-plugins.js` (3–5), `reference/src/mobile/50-xml-io.js` (`parseQuestXML`/import), `reference/src/mobile/99-tail.html` (`</body>` строка 2).
 - Реестр: `const REGISTRY_YAML` desktop:4 / mobile:3; `const TAGS={}` desktop:6 / mobile:5.

@@ -15,25 +15,26 @@
 
 ## Входной якорь
 
-- `reference/src/desktop/40-plugins.js` — `function parsePluginManifest(text,sourceName){`
+- `reference/src/shared/35-plugin-core.js` — `function parsePluginManifest(text,sourceName){`
+- `reference/src/desktop/40-plugins.js` — `const PLUGIN_STORE_KEY="questforge_plugins_v1";`
 
 ## Быстрый вход
 
 ```bash
-grep -n 'BUNDLED_PLUGINS\|QF-BUNDLED-PLUGINS\|parsePluginManifest\|PLUGIN_MANIFEST_NAMES\|syncPluginTags\|pluginExpandNode\|openPlugins\|PLUGIN_STORE_KEY' reference/src/desktop/40-plugins.js
+grep -n 'parsePluginManifest\|syncPluginTags\|pluginExpandNode\|pluginValidateNode\|rebuildPluginIndex' reference/src/shared/35-plugin-core.js reference/src/desktop/40-plugins.js
+grep -n 'BUNDLED_PLUGINS\|QF-BUNDLED-PLUGINS\|openPlugins\|PLUGIN_STORE_KEY\|finishPluginImport' reference/src/desktop/40-plugins.js
 ```
 
 ## Границы и строки (desktop; mobile сдвинут)
 
-| Что | Строки desktop (ориентир) |
-|---|---:|
-| `BUNDLED_PLUGINS` (зона `QF-BUNDLED-PLUGINS-*`) | рядом с `PLUGIN_STORE_KEY` |
-| `PLUGIN_MANIFEST_NAMES` / `parsePluginManifest` | ниже зоны bundled-плагинов |
-| `syncPluginTags` / `loadPluginRegistry` | ниже |
-| `openPlugins` | ниже |
-| `pluginExpandNode` / `pluginValidateNode` | ниже |
-| экспорт с квестами плагинов | `exportFiles` |
-| хранение | `PLUGIN_STORE_KEY="questforge_plugins_v1"` |
+| Что | Где |
+|---|---|
+| `parsePluginManifest` / `validatePluginManifest` / index helpers | `reference/src/shared/35-plugin-core.js` |
+| `pluginExpandNode` / `pluginValidateNode` / export diag | `reference/src/shared/35-plugin-core.js` |
+| `BUNDLED_PLUGINS` (зона `QF-BUNDLED-PLUGINS-*`) | `reference/src/desktop/40-plugins.js` (рядом с `PLUGIN_STORE_KEY`) |
+| `syncPluginTags` / `loadPluginRegistry` / storage | `reference/src/desktop/40-plugins.js` |
+| UI: `openPlugins` / `pluginsHTML` / import flow | `reference/src/desktop/40-plugins.js` |
+| экспорт с квестами плагинов | `exportFiles` (`50-xml-io.js` / UI flow) |
 
 ## Инварианты
 
@@ -107,21 +108,22 @@ grep -n 'BUNDLED_PLUGINS\|QF-BUNDLED-PLUGINS\|parsePluginManifest\|PLUGIN_MANIFE
 
 | Задача | Где править |
 |---|---|
-| Формат/валидация манифеста | `parsePluginManifest`/`validatePluginManifest` |
+| Формат/валидация манифеста | `parsePluginManifest`/`validatePluginManifest` (`shared/35-plugin-core.js`) |
 | Поддерживаемые имена манифеста | `PLUGIN_MANIFEST_NAMES` |
 | Категория/базовый тег блока | `PLUGIN_CAT_BASE`, `pluginBaseTag`, `syncPluginTags` |
 | UI установки/удаления плагинов | `openPlugins`, `pluginsHTML`, кейсы `plugin-*` |
 | Плагины в проекте (добавить/убрать/использование) | `setProjectPlugin`, `projectUsesPlugin`, `countPluginUsage` |
-| Разворачивание в XML | `pluginExpandNode`, `pluginEscXml`, `pluginIndentFragment` |
-| Диагностика экспорта | `_pluginExportDiag`, `pluginExportDiagHTML`, `exportFiles` |
+| Разворачивание в XML | `pluginExpandNode`, `pluginEscXml`, `pluginIndentFragment` (`shared/35-plugin-core.js`) |
+| Диагностика экспорта | `pluginExport*` (`shared/35-plugin-core.js`), `_pluginExportDiag`/`exportFiles` (`50-xml-io.js`) |
 | Квесты плагинов в экспорте/ZIP/папке | `pluginQuestFilesForProject`, `exportFiles`, `openExport`, `syncProjectFolder` |
-| Валидация значений плагинного блока | `pluginValidateNode`, `validate` |
+| Валидация значений плагинного блока | `pluginValidateNode` (`shared/35-plugin-core.js`), `validate` (`shared/50-validate.js`) |
 | Хранение списка плагинов | `PLUGIN_STORE_KEY`, `loadPluginRegistry`, `savePluginStorage` |
 | Встроенные/bundled плагины | `data/plugins/builtin/`, `data/plugins/global/`, `scripts/prepare-web.sh` (`QF-BUNDLED-PLUGINS`), `loadPluginRegistry` |
 
 ## Отличия desktop / mobile
 
-- Логика одинаковая в обоих `reference/src/desktop/40-plugins.js reference/src/mobile/40-plugins.js` (функции дублируются).
+- Часть plugin-core (manifest/parse/expand/validate/diag helpers) вынесена в `reference/src/shared/35-plugin-core.js` (общая).
+- В `reference/src/desktop/40-plugins.js` и `reference/src/mobile/40-plugins.js` остаются state/storage/UI/load-обвязка и смешанный app-state блок; файлы в основном идентичны, но есть target-различия вне plugin-core (`syncCanvasSel/pruneSel/walkSkip` vs `topSelected`, indentation в seed/save).
 - Mobile использует те же модалки/кейсы; UI компактнее, но точки входа
   (`data-act="plugins"`, `plugin-import`) те же.
 - Нативное чтение папки плагинов идёт через `window.QF.pickPluginsFolder` /

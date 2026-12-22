@@ -9,7 +9,7 @@
 |---|---|---|
 | Сборка `dist/`, ассемблер, зоны QF, маппинг словарей, bundled-плагины | `cards/build-pipeline.md` | `grep -n 'QF-REGISTRY-BEGIN\|QF-DATA-BEGIN\|QF-BUNDLED-PLUGINS-BEGIN' reference/src/desktop/30-registry-data-state.js reference/src/desktop/40-plugins.js scripts/prepare-web.sh` |
 | Реестр тегов, `attributes`, справочники, палитра | `cards/registry-dicts.md` | `grep -n 'REGISTRY_YAML\|qfYamlParse\|const TAGS\|buildPalette' reference/src/desktop/30-registry-data-state.js` |
-| Плагины: манифест YAML, установка, builtin/global bundled, экспорт expand | `cards/plugins.md` | `grep -n 'BUNDLED_PLUGINS\|parsePluginManifest\|PLUGIN_MANIFEST_NAMES\|syncPluginTags\|pluginExpandNode\|openPlugins\|PLUGIN_STORE_KEY' reference/src/desktop/40-plugins.js` |
+| Плагины: манифест YAML, установка, builtin/global bundled, экспорт expand | `cards/plugins.md` | `grep -n 'parsePluginManifest\|syncPluginTags\|pluginExpandNode\|pluginValidateNode' reference/src/shared/35-plugin-core.js; grep -n 'BUNDLED_PLUGINS\|openPlugins\|PLUGIN_STORE_KEY' reference/src/desktop/40-plugins.js` |
 | Экспорт квеста, `questXML/nodeXML/attrStr`, пустые строки | `cards/xml-export.md` | `grep -n 'function attrStr\|function nodeXML\|function questXML\|function zipStore\|function download' reference/src/desktop/50-xml-io.js` |
 | Импорт XML, парсер, валидатор, тексты ошибок | `cards/xml-import.md` | `grep -n 'function parseQuestXML\|function cleanWrappedXMLText' reference/src/desktop/50-xml-io.js; grep -n 'function validate' reference/src/shared/50-validate.js` |
 | Дерево шагов, палитра, DnD, уникальность системных шагов | `cards/step-tree.md` | `grep -n 'SYS_STEPS\|uniqStepId\|function resolveTarget\|function insertPal\|dragstart\|touchstart' reference/src/desktop/60-ui.js` |
