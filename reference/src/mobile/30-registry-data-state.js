@@ -94,10 +94,7 @@ function hsvToHex(o){const{h,s,v}=o;const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v
  const to=n=>Math.round((n+m)*255).toString(16).padStart(2,"0");return("#"+to(r)+to(g)+to(b)).toUpperCase()}
 /* ══════════ STATE ══════════ */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let qfKeyBuf="",_u=0;const uid=()=>"n"+(++_u).toString(36)+Math.random().toString(36).slice(2,7);
-const B=(tag,attrs={},children=[],text="")=>({id:uid(),tag,attrs,children,text});
-const F=(name,children=[])=>({id:uid(),type:"folder",name,children});
-const Q=(file,title,npc,steps,x={})=>Object.assign({id:uid(),type:"quest",file,title,npc,daily:false,gate:null,steps},x);
+let qfKeyBuf="";
 const LS="questforge_v5";
 let S,view="home",undoStack=[],redoStack=[],sel=null,confirmFn=null,promptFn=null,toastN=0,saveT=null,folderSaveChain=Promise.resolve(),folderSaveGen=0,lastDeleted=null,renameQ=null,cpDrag=null;
 let _aqHas=false,_aqCache=null;
