@@ -1,7 +1,7 @@
 Ты правишь редактор квестов QuestForge для Cube Story 15. Это два редактора (desktop и mobile)
 на чистом JS+CSS внутри HTML, без внешних зависимостей.
-Source of truth — модули в `reference/src/desktop/` и `reference/src/mobile/` (HTML/CSS/JS части).
-`scripts/assemble.py` детерминированно склеивает их в монолитный HTML; `scripts/prepare-web.sh`
+Source of truth — `reference/src/shared/` (общий код) и `reference/src/desktop|mobile/` (target-специфичное).
+`scripts/assemble.py` склеивает shared+target в монолитный HTML; `scripts/prepare-web.sh`
 подставляет реестр/словари/встроенные плагины и внедряет `web/bridge.js`, собирая `dist/`.
 Файлы `dist/` затем оборачивает Tauri. Собранное приложение обязано работать и при открытии
 напрямую в обычном браузере. (Исключение: локальные шрифты из `reference/fonts/`, копируются в
@@ -35,9 +35,9 @@ Source of truth — модули в `reference/src/desktop/` и `reference/src/m
 5. Возможности ОС (сохранение файла, диалоги) — только через `window.QF` / `window.__TAURI__`
    с проверкой наличия и фолбэком на текущее браузерное поведение (Blob + a.download,
    localStorage). Приложение без Tauri должно работать как раньше.
-6. Правку вноси в ОБА таргета (`reference/src/desktop/` и `reference/src/mobile/`), если задача
-   явно не говорит иное. В mobile нет hover и клавиатуры: всё должно достигаться тапом; учти
-   selbar/шторку. (После появления `reference/src/shared/` общую логику править там.)
+6. Общее поведение — в `reference/src/shared/`. Target-специфичный UI — только в своём target
+   (`reference/src/desktop/` или `reference/src/mobile/`). Любая правка shared проверяется на
+   desktop и mobile. В mobile нет hover и клавиатуры: всё должно достигаться тапом; учти selbar/шторку.
 7. Формат экспорта квеста (`questXML/nodeXML/attrStr`), структура тегов и тексты валидатора —
    это интерфейс к игре. Не меняй их, если задача не требует этого прямо.
 8. Новый справочный список (не предметы/мобы/NPC/рецепты/цвета/ui/спрайты) добавляй так:

@@ -24,30 +24,37 @@
 - `scripts/build-all.sh`, `src-tauri/tauri.conf.json`, `.github/workflows/build-all-in-one.yml` не менялись (уже совместимы).
 - `README.md`: короткие команды сборки.
 
-## Сделано (эта сессия, Stage 3 split-monolith)
+## Сделано (Stage 3 split-monolith)
 
 - `AGENTS.md` переписан под модель source+assemble+dist (контракты сохранены, пути/термины обновлены; лимит ≤ 250).
 - Обновлены `docs/agent/INDEX.md`, `docs/agent/DOMAIN.md`, `docs/agent/PROTOCOL.md`, карточки `docs/agent/cards/*.md` (пути на `reference/src/<target>/*.js|css|html`, build-pipeline описывает assembler/targets).
 - `.opencode/skills/feature/SKILL.md` обновлён под `reference/src/desktop|mobile/`.
 - `scripts/agent-check-anchors.sh`: добавлена проверка наличия 3 маркерных зон и хвоста `</body>/</html>` в source desktop+mobile.
-- Проверки пройдены: `bash scripts/agent-check-anchors.sh`, `git diff --check`, `bash scripts/prepare-web.sh`, `QF_TARGET=android bash scripts/prepare-web.sh`.
+
+## Сделано (эта сессия, Stage 4 shared-core — частично)
+
+- `scripts/assemble.py`: поддержка `reference/src/shared/*` (merge с target по basename, конфликт = ошибка).
+- Вынесено в shared (идентичная логика): `reference/src/shared/29-qf-yaml.js` (`qfYamlParse`), `reference/src/shared/50-xml-core.js` (`attrStr/nodeXML/questXML/hlXML/xmlOfTag`, CRC32/zip/download/safeName). Из target `30/50` дубли удалены.
+- `AGENTS.md` обновлён: source of truth включает shared; правило 6 — общее в shared, UI-специфика в target, любая правка shared проверяется на desktop+mobile.
+- Карточки обновлены под shared-якоря: `build-pipeline.md`, `xml-export.md`, `registry-dicts.md`.
+- Проверки: `bash scripts/agent-check-anchors.sh`, `git diff --check`, `bash scripts/prepare-web.sh`, `QF_TARGET=android bash scripts/prepare-web.sh` — OK.
 
 ## Дальше
 
-- Stage 4 плана split-monolith: общий shared-core desktop/mobile (`reference/src/shared/`, рефакторинг с сохранением поведения).
+- Доделать Stage 4 (по плану): вынести оставшиеся безопасные общие блоки (`validate`, plugin-core/независимые части, text/model utils) после сверки на идентичность; не трогать расходящийся UI (`60-ui.js`, render/selbar/touch). Каждый вынос — отдельный коммит + сборка + смоук.
 - Типовые задачи: багфикс/фича по карточкам, ручной смоук.
 - При изменении якорей/подсистем обновлять карточку + `INDEX.md`/`HANDOFF.md`.
 - Перед релизными правками плагинов сверяться с `docs/agent/cards/plugins.md`.
 
 ## Ключевые якоря
 
-- Source desktop: `reference/src/desktop/30-registry-data-state.js` (registry 3–5, data 227–235), `reference/src/desktop/40-plugins.js` (bundled 3–5), `reference/src/desktop/99-tail.html` (`</body>` строка 2).
-- Source mobile: `reference/src/mobile/30-registry-data-state.js` (2–4, 224–232), `reference/src/mobile/40-plugins.js` (3–5), `reference/src/mobile/99-tail.html` (`</body>` строка 2).
-- Реестр: `const REGISTRY_YAML` desktop:4 / mobile:3; `qfYamlParse` desktop:7 / mobile:6; `const TAGS={}` desktop:6 / mobile:5.
-- Плагины: `BUNDLED_PLUGINS` desktop `40-plugins.js:4` / mobile `40-plugins.js:4`; `parsePluginManifest` desktop `40-plugins.js:103`.
-- Экспорт/импорт: `attrStr`/`nodeXML`/`questXML`/`parseQuestXML`/`validate` в `reference/src/*/50-xml-io.js`.
+- Shared: `reference/src/shared/29-qf-yaml.js` (`qfYamlParse`), `reference/src/shared/50-xml-core.js` (`attrStr`/`nodeXML`/`questXML`/`hlXML`/`xmlOfTag`/zip).
+- Source desktop: `reference/src/desktop/30-registry-data-state.js` (registry 3–5, data ~227–235), `reference/src/desktop/40-plugins.js` (bundled 3–5), `reference/src/desktop/50-xml-io.js` (`parseQuestXML`/`validate`), `reference/src/desktop/99-tail.html` (`</body>` строка 2).
+- Source mobile: `reference/src/mobile/30-registry-data-state.js` (2–4, data ~224–232), `reference/src/mobile/40-plugins.js` (3–5), `reference/src/mobile/50-xml-io.js` (`parseQuestXML`/`validate`), `reference/src/mobile/99-tail.html` (`</body>` строка 2).
+- Реестр: `const REGISTRY_YAML` desktop:4 / mobile:3; `const TAGS={}` desktop:6 / mobile:5.
+- Плагины: `BUNDLED_PLUGINS` desktop/mobile `40-plugins.js:4`; `parsePluginManifest` desktop `40-plugins.js:103`.
 - UI: делегация/инспектор/палитра в `reference/src/*/60-ui.js`; мобильный `renderSelbar` в `reference/src/mobile/60-ui.js`.
-- Сборка: `scripts/assemble.py`, `scripts/prepare-web.sh` (`# ── реестр ──`).
+- Сборка: `scripts/assemble.py` (merge shared+target), `scripts/prepare-web.sh` (`# ── реестр ──`).
 - Мост: `web/bridge.js` (`const T = window.__TAURI__`).
 
 ## Открытые вопросы

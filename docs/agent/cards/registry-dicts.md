@@ -16,7 +16,8 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'const TAGS={}\|function qfYamlParse\|REGISTRY_YAML\|buildPalette\|const CATS=\|const TINT=' reference/src/desktop/30-registry-data-state.js reference/src/mobile/30-registry-data-state.js
+grep -n 'function qfYamlParse' reference/src/shared/29-qf-yaml.js
+grep -n 'const TAGS={}\|REGISTRY_YAML\|buildPalette\|const CATS=\|const TINT=' reference/src/desktop/30-registry-data-state.js reference/src/mobile/30-registry-data-state.js
 sed -n '412,470p' reference/src/desktop/30-registry-data-state.js
 sed -n '1,120p' data/registry.yaml
 ```
@@ -25,7 +26,8 @@ sed -n '1,120p' data/registry.yaml
 
 | Файл | Что | Строки (ориентир) |
 |---|---|---:|
-| `reference/src/desktop/30-registry-data-state.js` | `REGISTRY_YAML` (пустая заглушка), `TAGS`, `qfYamlParse` | 412–418 |
+| `reference/src/shared/29-qf-yaml.js` | `qfYamlParse` (общий) | — |
+| `reference/src/desktop/30-registry-data-state.js` | `REGISTRY_YAML` (заглушка), `TAGS`, разбор/палитра | 3–7, далее |
 | `reference/src/desktop/30-registry-data-state.js` | парсинг реестра в `TAGS`, оверлей при пустом реестре | ~567–610 |
 | `reference/src/desktop/30-registry-data-state.js` | `CATS`, `buildPalette`, `PALETTE` | ниже парсера (по grep) |
 | `reference/src/mobile/30-registry-data-state.js` | те же якоря (сдвиг) | 422–430, ~577+ |
@@ -86,7 +88,7 @@ sed -n '1,120p' data/registry.yaml
 ## Отличия desktop / mobile
 
 - Desktop/mobile source-файлы оба содержат пустую заглушку `REGISTRY_YAML`; рабочий реестр подставляется сборкой.
-- Парсер/палитра в mobile сдвинуты по строкам, но логика `qfYamlParse` → `TAGS` → `buildPalette` та же.
+- Логика `qfYamlParse` → `TAGS` → `buildPalette` общая; рантайм-парсер вынесен в `reference/src/shared/29-qf-yaml.js` (Stage 4).
 - Просмотр реестра — модалка `openRegistry`/`GUIDE` в обоих вариантах.
 
 ## Локальный смоук-чек

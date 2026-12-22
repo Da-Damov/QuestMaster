@@ -1,13 +1,13 @@
 # Карточка: сборка и зоны QF
 
-Актуально на момент Stage 3 split-monolith (ветка `slop`). Назад: [INDEX](../INDEX.md).
+Актуально на момент Stage 4 (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
-Source of truth — `reference/src/<target>/` (desktop/mobile). `scripts/assemble.py`
-детерминированно склеивает части в монолитный HTML. `scripts/prepare-web.sh`
-собирает source, подставляет YAML-реестр/словари/bundled-плагины в зоны `QF-*`,
-внедряет `bridge.js` перед `</body>`, копирует мост/шрифты в `dist/`.
+Source of truth — `reference/src/shared/` + `reference/src/<target>/` (desktop/mobile).
+`scripts/assemble.py` детерминированно склеивает shared + target части в монолитный HTML.
+`scripts/prepare-web.sh` собирает source, подставляет YAML-реестр/словари/bundled-плагины
+в зоны `QF-*`, внедряет `bridge.js` перед `</body>`, копирует мост/шрифты в `dist/`.
 
 ## Входной якорь
 
@@ -19,23 +19,23 @@ Source of truth — `reference/src/<target>/` (desktop/mobile). `scripts/assembl
 grep -n 'QF-REGISTRY-BEGIN\|QF-DATA-BEGIN\|QF-BUNDLED-PLUGINS-BEGIN' \
   reference/src/desktop/30-registry-data-state.js reference/src/desktop/40-plugins.js \
   reference/src/mobile/30-registry-data-state.js reference/src/mobile/40-plugins.js
+ls reference/src/shared/
 sed -n '1,120p' scripts/prepare-web.sh
 sed -n '1,120p' scripts/assemble.py
 ```
 
-## Границы и строки
+## Границы
 
-| Файл | Что | Строки (ориентир) |
-|---|---|---:|
-| `scripts/assemble.py` | сборка `reference/src/<target>/*` → монолит HTML, проверка маркеров/хвоста | 1–120 |
-| `scripts/prepare-web.sh` | выбор target, вызов ассемблера, инъекции, bridge, fonts, named artifact | 1–190 |
-| `reference/src/desktop/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` | 3–5, 227–235 |
-| `reference/src/desktop/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` | 3–5 |
-| `reference/src/mobile/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` | 2–4, 224–232 |
-| `reference/src/mobile/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` | 3–5 |
-| `reference/src/*/99-tail.html` | `</script></body></html>` (хвост для bridge-инъекции) | 1 |
-| `src-tauri/tauri.conf.json` | `frontendDist`, `beforeDev/BuildCommand` | 1–40 |
-| `.gitignore` | `dist/` игнорируется | — |
+| Файл | Что |
+|---|---|
+| `scripts/assemble.py` | merge `reference/src/shared/*` + `reference/src/<target>/*` по basename, проверка маркеров/хвоста |
+| `scripts/prepare-web.sh` | выбор target, вызов ассемблера, инъекции, bridge, fonts, named artifact |
+| `reference/src/shared/*.js` | общий JS (сейчас: `29-qf-yaml.js`, `50-xml-core.js`) |
+| `reference/src/desktop/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` |
+| `reference/src/desktop/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` |
+| `reference/src/mobile/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` |
+| `reference/src/mobile/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` |
+| `reference/src/*/99-tail.html` | `</script></body></html>` (хвост для bridge-инъекции) |
 
 ## Инварианты
 
