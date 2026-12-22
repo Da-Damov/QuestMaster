@@ -40,7 +40,7 @@
 | `src-tauri/src/main.rs` | 6 | точка входа Rust |
 | `src-tauri/src/lib.rs` | 18 | инициализация Tauri-приложения |
 | `.github/workflows/build-all-in-one.yml` | 361 | CI-сборка (вызывает `scripts/prepare-web.sh`) |
-| `xlsx2json.py` | 374 | конвертер `GigaListBS-10.xlsx` → `data/dictionaries/*.json` |
+| `xlsx2yaml.py` | 374 | конвертер `GigaListBS-10.xlsx` → `data/dictionaries/*.yaml` |
 | `GigaListBS-10.xlsx` | — | исходная таблица-источник справочников (бинарник) |
 | `.gitignore` | 59 | игнорирование `dist/`, target, артефактов |
 | `LICENSE` | 661 | лицензия |
