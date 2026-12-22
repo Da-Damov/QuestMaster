@@ -58,6 +58,15 @@ sed -n '1,120p' scripts/assemble.py
   `data/plugins/*`, `web/bridge.js`, `reference/fonts/`.
 - Выходы: `dist/index.html`, `dist/bridge.js`, `dist/fonts/`, именованный web-артефакт
   (`dist/web-version.html` для desktop, `dist/web-mobile.html` для mobile).
+- Поведение web-артефактов `dist/`:
+  - `dist/index.html` — результат последней сборки (таргет зависит от `QF_TARGET`);
+    это же путь использует Tauri (`frontendDist`).
+  - `dist/web-version.html` — последний desktop web-монолит.
+  - `dist/web-mobile.html` — последний mobile web-монолит.
+  - Именованные web-файлы не удаляются при сборке другого таргета (могут оставаться
+    от предыдущей сборки этого же таргета) — `prepare-web.sh` только перезаписывает
+    `index.html` и именованный файл текущего таргета.
+  - Старые файлы в `dist/` можно удалить локально вручную перед проверкой; `dist/` не коммитится.
 - Target: `QF_TARGET=desktop|mobile|android` (или `--target ...`), по умолчанию desktop;
   `android` = alias mobile.
 - Маппинг словарей: `items.yaml→ITEMS`, `mobs.yaml→MOBS`, `npcs.yaml→NPC`,
