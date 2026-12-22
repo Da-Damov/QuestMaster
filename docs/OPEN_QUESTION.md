@@ -4,6 +4,22 @@
 
 ## Открытые
 
+### Stage 4 follow-up — plugin core (2026-12-22)
+
+- **Вынесено только безопасное подмножество plugin-core (parse/validate/index + expand/diag/validate helpers) в `reference/src/shared/35-plugin-core.js`. Идентичная no-DOM логика `syncPluginTags/rebuildPalette/paletteCats/savePluginStorage/loadPluginRegistry/loadPluginsFromEntries` и project-plugin state helpers всё ещё дублируется в `reference/src/desktop|mobile/40-plugins.js`.**
+  Причина: эти функции перемежаются с маркером `QF-BUNDLED-PLUGINS`, state-глобалами и UI/импорт-обвязкой; вынос требует аккуратного разрезания без сдвига маркера.
+  Рекомендация: следующим шагом вынести связный блок state+no-DOM helpers (сохранив `BUNDLED_PLUGINS`/маркеры в `40-plugins.js`), либо сначала перенести только константы/чистые функции вокруг storage/project-state отдельными микро-коммитами с проверкой сборки.
+
+- **`removePlugin()` идентичен в desktop/mobile, но вызывает `renderAll()` (DOM/UI side-effect), поэтому оставлен в target.**
+  Рекомендация: не выносить без явного разделения на pure-remove + UI refresh; текущая форма безопаснее.
+
+- **Смешанный не-plugin блок в `40-plugins.js` (seed/fonts/settings/save/project tree/selection) имеет реальные target-различия.**
+  Факт из diff-аудита: в mobile есть `syncCanvasSel()`/`pruneSel()`/`walkSkip()`, в desktop есть `topSelected()` и другой selection-модельный код; `seed/save/syncProjectFolder` различаются только отступами.
+  Рекомендация: не объединять этот блок. Если когда-то выносить, то только после выделения реально общего поднабора (например `projectPaths/syncProjectFolder/save` после подтверждения идентичности) отдельным аудитом.
+
+- **Ручной браузерный смоук UI плагинов после выноса не выполнялся (проверены сборки, anchors, git diff --check, наличие ключевых символов в dist).**
+  Рекомендация: открыть desktop и mobile сборку, проверить ` Плагины` (открытие модалки), импорт/установку тестового плагина, вставку блока плагина в допустимый контейнер, валидацию и экспорт с разворачиванием `expand`.
+
 ### Stage 4 follow-up — validate core (2026-12-22)
 
 - **`validate()` вынесен в `reference/src/shared/50-validate.js`; `cleanWrappedXMLText/cleanMixedXMLText/parseQuestXML/buildImportedProject` в `50-xml-io.js` выглядят одинаковыми, но не выносились в этой сессии.**
