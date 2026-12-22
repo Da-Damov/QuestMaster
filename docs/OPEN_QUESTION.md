@@ -4,6 +4,15 @@
 
 ## Открытые
 
+### Stage 4 follow-up (2026-12-22)
+
+- **Вынесены только text/model utils (`esc/escA/paintText/stripMarkers/textTokens*/clone`). `uid/_u/B/F/Q/LS` не вынесены.**
+  Причина: `B/F/Q` вызывают `uid()`, а `uid/_u/qfKeyBuf` сейчас объявлены одной строкой в target-`30-registry-data-state.js`; чистый вынос требует маленького разделения строки без смены логики.
+  Рекомендация: отдельным микро-коммитом разделить `qfKeyBuf` и `uid/_u`, вынести `uid/_u/clone/B/F/Q` в shared; перед этим подтвердить, что `cloneIds`/DOM-зависимые helper'ы не попадают в shared.
+
+- **Браузерный смоук после выноса text utils не выполнялся (проверены только сборка/якоря/grep).**
+  Рекомендация: открыть desktop/mobile сборку, проверить ввод текста с цветовыми маркерами, `toggle-syms`, вставку цвета/переноса и экспорт.
+
 ### Cleanup после Stage 3/4 (2026-12-22)
 
 - **В рабочем дереве есть неотслеживаемые `docs/agent/plan-split-monolith/` и `docs/agent/plan-yaml-migration/`.**
