@@ -4,6 +4,18 @@
 
 ## Открытые
 
+### Stage 4 follow-up — validate core (2026-12-22)
+
+- **`validate()` вынесен в `reference/src/shared/50-validate.js`; `cleanWrappedXMLText/cleanMixedXMLText/parseQuestXML/buildImportedProject` в `50-xml-io.js` выглядят одинаковыми, но не выносились в этой сессии.**
+  Причина: задача ограничена diff-аудитом/выносом validate; остальные функции не аудировались на полную идентичность построчно.
+  Рекомендация: следующим микро-шагом сделать точный diff-аудит этих четырёх функций и при подтверждённой идентичности вынести в shared `50-xml-io-core.js` (или аналог), оставив `finishImportProject/openImportInput/importProjectFromFolder` и render-блоки target-специфичными.
+
+- **В задаче указан `docs/agent/cards/validator.md`, но фактическая карточка — `docs/agent/cards/xml-import.md`.**
+  Рекомендация: не плодить дубль; считать `xml-import.md` канонической карточкой валидатора/импорта (уже обновлена). Если нужна discoverability — добавить короткую ссылку/alias только по отдельному решению.
+
+- **Ручной браузерный смоук после выноса validate не выполнялся (проверены сборка, anchors, diff --check, наличие функции в обоих dist).**
+  Рекомендация: открыть desktop/mobile сборку, загрузить/создать проект, внести ошибку (например пустой title/дубликат id шага), убедиться что валидатор показывает проблему, затем исправить и проверить экспорт.
+
 ### Stage 4 follow-up (2026-12-22)
 
 - **Вынесены только text/model utils (`esc/escA/paintText/stripMarkers/textTokens*/clone`). `uid/_u/B/F/Q/LS` не вынесены.**

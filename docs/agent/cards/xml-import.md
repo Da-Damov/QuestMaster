@@ -1,6 +1,6 @@
 # Карточка: импорт XML и валидатор
 
-Актуально на момент коммита `0e4e5e0`. Назад: [INDEX](../INDEX.md).
+Актуально на момент Stage 4 (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -10,26 +10,26 @@
 ## Входной якорь
 
 - `reference/src/desktop/50-xml-io.js` — `function parseQuestXML(text,file){`
+- `reference/src/shared/50-validate.js` — `function validate(){` (общее ядро)
 
 ## Быстрый вход
 
 ```bash
-grep -n 'function cleanWrappedXMLText\|function cleanMixedXMLText\|function parseQuestXML\|function buildImportedProject\|function finishImportProject\|function openImportInput\|function importProjectFromFolder\|function validate' reference/src/desktop/50-xml-io.js reference/src/mobile/50-xml-io.js
-sed -n '738,917p' reference/src/desktop/50-xml-io.js
+grep -n 'function cleanWrappedXMLText\|function cleanMixedXMLText\|function parseQuestXML\|function buildImportedProject\|function finishImportProject\|function openImportInput\|function importProjectFromFolder' reference/src/desktop/50-xml-io.js reference/src/mobile/50-xml-io.js
+grep -n 'function validate\|_valCache' reference/src/shared/50-validate.js
 ```
 
 ## Границы и строки
 
 | Файл | Что | Строки |
 |---|---|---:|
-| `reference/src/desktop/50-xml-io.js` | `cleanWrappedXMLText`, `cleanMixedXMLText` | 718–737 |
-| `reference/src/desktop/50-xml-io.js` | `parseQuestXML` | 738–767 |
-| `reference/src/desktop/50-xml-io.js` | `buildImportedProject`, `finishImportProject` | 768–796 |
-| `reference/src/desktop/50-xml-io.js` | `openImportInput` | 797–823 |
-| `reference/src/desktop/50-xml-io.js` | `importProjectFromFolder` | 824–857 |
-| `reference/src/desktop/50-xml-io.js` | `validate` | 858–917 |
-| `reference/src/mobile/50-xml-io.js` | импорт (clean/parse/build/finish/input/folder) | 976–1115 |
-| `reference/src/mobile/50-xml-io.js` | `validate` | 1116–1176 |
+| `reference/src/desktop/50-xml-io.js` | `cleanWrappedXMLText`, `cleanMixedXMLText` | 2–21 |
+| `reference/src/desktop/50-xml-io.js` | `parseQuestXML` | 22–51 |
+| `reference/src/desktop/50-xml-io.js` | `buildImportedProject`, `finishImportProject` | 52–82 |
+| `reference/src/desktop/50-xml-io.js` | `openImportInput` | 83–109 |
+| `reference/src/desktop/50-xml-io.js` | `importProjectFromFolder` | 110–143 |
+| `reference/src/shared/50-validate.js` | `_valCache`, `validate` (общее ядро, desktop+mobile) | 2–67 |
+| `reference/src/mobile/50-xml-io.js` | импорт (clean/parse/build/finish/input/folder) | 2–143 |
 
 ## Инварианты
 
@@ -78,12 +78,12 @@ sed -n '738,917p' reference/src/desktop/50-xml-io.js
 | Разбор атрибутов/шапки квеста | `parseQuestXML` в обоих HTML |
 | Правила импорта папок/сортировки | `buildImportedProject` |
 | Выбор источника папки | `importProjectFromFolder`, `web/bridge.js`, `openImportInput` |
-| Новое правило проверки | `validate` в обоих HTML (сначала сверить с `DOMAIN.md`) |
+| Новое правило проверки | `reference/src/shared/50-validate.js` (`validate`, общее ядро; сначала сверить с `DOMAIN.md`) |
 | Отображение/переход к проблеме | `problemsHTML`, `prob-goto` |
 
 ## Отличия desktop / mobile
 
-- Код импорта/валидатора тот же; mobile-строки сдвинуты и имеют отступы.
+- Код импорта тот же по логике, но mobile-версия имеет отличия форматирования/мелкие target-специфичные детали в обвязке (см. diff 50-xml-io.js); `validate` вынесен в shared (общее ядро).
 - В mobile импорт открывается с домашнего экрана/шторки; в desktop — с
   домашнего экрана (`proj-import`); оба используют `webkitdirectory` как
   последний фолбэк (на мобильных браузерах может быть недоступен).

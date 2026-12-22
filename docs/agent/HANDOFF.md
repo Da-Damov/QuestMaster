@@ -46,18 +46,25 @@
 - Не выносилось: `uid/_u/qfKeyBuf`, `B/F/Q/LS`, `captureTextFocus/restoreTextFocus` (зависит от DOM/`lastTa`/`$$`), состояние/селекторы/UI (`sel/selIds/ui` и т.п.) — target-специфично или связано с состоянием/DOM.
 - Обновлены якоря: `docs/agent/cards/text-editor.md`, `docs/agent/INDEX.md`, `docs/agent/cards/build-pipeline.md`.
 
+## Сделано (эта сессия, Stage 4 follow-up — validate core)
+
+- Diff-аудит `reference/src/desktop/50-xml-io.js` vs `reference/src/mobile/50-xml-io.js`: `validate()` + `_valCache` логически идентичны (различия только в отступах/форматировании); DOM/target-специфичного кода внутри нет. Зависимости (`proj/allQuests/walkBlk/TAGS/SYS_STEPS/COND/TPL_COND/plugin*`) — общие глобалы, доступны к моменту загрузки 50-модуля.
+- Чистое ядро вынесено в `reference/src/shared/50-validate.js` (канон = читаемое форматирование mobile, логика/тексты без изменений). Дубли удалены из desktop/mobile `50-xml-io.js`.
+- Остальной код `50-xml-io.js` (import/parse/render blocks) не выносился: есть target-специфичные различия (UI/селекторы/обвязка, `renderSelbar/closeSheet` vs `clearSel`, drag/ctrl в desktop render и т.д.).
+- Обновлены якоря: `docs/agent/cards/xml-import.md`, `docs/agent/INDEX.md`, `docs/agent/HANDOFF.md`.
+
 ## Дальше
 
-- Доделать Stage 4 (по плану): вынести оставшиеся безопасные общие блоки (`validate`, plugin-core/независимые части) после сверки на идентичность; не трогать расходящийся UI (`60-ui.js`, render/selbar/touch). Каждый вынос — отдельный коммит + сборка + смоук.
+- Доделать Stage 4 (по плану): вынести оставшиеся безопасные общие блоки (plugin-core/независимые части) после сверки на идентичность; `validate` уже вынесен в shared. Не трогать расходящийся UI (`60-ui.js`, render/selbar/touch). Каждый вынос — отдельный коммит + сборка + смоук.
 - Типовые задачи: багфикс/фича по карточкам, ручной смоук.
 - При изменении якорей/подсистем обновлять карточку + `INDEX.md`/`HANDOFF.md`.
 - Перед релизными правками плагинов сверяться с `docs/agent/cards/plugins.md`.
 
 ## Ключевые якоря
 
-- Shared: `reference/src/shared/28-text-model-utils.js` (`esc`/`paintText`/`stripMarkers`/text tokens/`clone`), `reference/src/shared/29-qf-yaml.js` (`qfYamlParse`), `reference/src/shared/50-xml-core.js` (`attrStr`/`nodeXML`/`questXML`/`hlXML`/`xmlOfTag`/zip).
-- Source desktop: `reference/src/desktop/30-registry-data-state.js` (registry 3–5, data ~227–235), `reference/src/desktop/40-plugins.js` (bundled 3–5), `reference/src/desktop/50-xml-io.js` (`parseQuestXML`/`validate`), `reference/src/desktop/99-tail.html` (`</body>` строка 2).
-- Source mobile: `reference/src/mobile/30-registry-data-state.js` (2–4, data ~224–232), `reference/src/mobile/40-plugins.js` (3–5), `reference/src/mobile/50-xml-io.js` (`parseQuestXML`/`validate`), `reference/src/mobile/99-tail.html` (`</body>` строка 2).
+- Shared: `reference/src/shared/28-text-model-utils.js` (`esc`/`paintText`/`stripMarkers`/text tokens/`clone`), `reference/src/shared/29-qf-yaml.js` (`qfYamlParse`), `reference/src/shared/50-xml-core.js` (`attrStr`/`nodeXML`/`questXML`/`hlXML`/`xmlOfTag`/zip), `reference/src/shared/50-validate.js` (`validate`, общее ядро).
+- Source desktop: `reference/src/desktop/30-registry-data-state.js` (registry 3–5, data ~227–235), `reference/src/desktop/40-plugins.js` (bundled 3–5), `reference/src/desktop/50-xml-io.js` (`parseQuestXML`/import), `reference/src/desktop/99-tail.html` (`</body>` строка 2).
+- Source mobile: `reference/src/mobile/30-registry-data-state.js` (2–4, data ~224–232), `reference/src/mobile/40-plugins.js` (3–5), `reference/src/mobile/50-xml-io.js` (`parseQuestXML`/import), `reference/src/mobile/99-tail.html` (`</body>` строка 2).
 - Реестр: `const REGISTRY_YAML` desktop:4 / mobile:3; `const TAGS={}` desktop:6 / mobile:5.
 - Плагины: `BUNDLED_PLUGINS` desktop/mobile `40-plugins.js:4`; `parsePluginManifest` desktop `40-plugins.js:103`.
 - UI: делегация/инспектор/палитра в `reference/src/*/60-ui.js`; мобильный `renderSelbar` в `reference/src/mobile/60-ui.js`.
