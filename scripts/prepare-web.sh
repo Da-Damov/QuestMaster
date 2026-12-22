@@ -2,8 +2,25 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-TARGET="desktop"
-[ "${QF_TARGET:-}" = "android" ] && TARGET="mobile"
+TARGET="${QF_TARGET:-desktop}"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --target) TARGET="${2:?--target requires a value}"; shift 2 ;;
+    --target=*) TARGET="${1#--target=}"; shift ;;
+    -h|--help)
+      echo "Usage: bash scripts/prepare-web.sh [--target desktop|mobile|android]"
+      echo "  Env: QF_TARGET=desktop|mobile|android (default: desktop)."
+      echo "  Outputs: dist/index.html (+ dist/web-version.html for desktop, dist/web-mobile.html for mobile), dist/bridge.js, dist/fonts/"
+      exit 0 ;;
+    *) echo "Unknown arg: $1" >&2; exit 2 ;;
+  esac
+done
+case "$TARGET" in
+  android|mobile) TARGET="mobile" ;;
+  desktop|"") TARGET="desktop" ;;
+  *) echo "Unknown target: $TARGET (expected desktop|mobile|android)" >&2; exit 2 ;;
+esac
+
 mkdir -p dist
 TMP="$(mktemp /tmp/qf-assemble.XXXXXX.html)"
 trap 'rm -f "$TMP"' EXIT
@@ -156,3 +173,11 @@ cp web/bridge.js dist/bridge.js
 rm -rf dist/fonts
 cp -r reference/fonts dist/fonts
 printf '  [ok] fonts -> dist/fonts\n'
+
+if [ "$TARGET" = "mobile" ]; then
+  cp dist/index.html dist/web-mobile.html
+  printf '  [ok] named web artifact -> dist/web-mobile.html\n'
+else
+  cp dist/index.html dist/web-version.html
+  printf '  [ok] named web artifact -> dist/web-version.html\n'
+fi

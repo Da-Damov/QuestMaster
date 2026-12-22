@@ -34,10 +34,17 @@
 - Старые монолитные `reference/questforge-*.html` удалены (source of truth — `reference/src/`).
 - Якоря карточек `docs/agent/cards/*.md`, указывавшие на удалённые монолиты, переключены на новые source-файлы (минимально, чтобы `agent-check-anchors.sh` проходил; полное обновление доков — Stage 3).
 
+## Сделано (эта сессия, Stage 2 split-monolith)
+
+- Выполнен этап 2 плана `docs/agent/plan-split-monolith/stage-2-build-targets.md`.
+- `scripts/prepare-web.sh`: явный выбор таргета (`QF_TARGET=desktop|mobile|android` или `--target ...`), по умолчанию desktop; обратная совместимость `QF_TARGET=android` сохранена.
+- Именованные web-артефакты: desktop → `dist/index.html` + `dist/web-version.html`; mobile/android → `dist/index.html` + `dist/web-mobile.html` (копия после инъекций, без дублирования логики).
+- `scripts/build-all.sh`, `src-tauri/tauri.conf.json`, `.github/workflows/build-all-in-one.yml` не требовали правок: уже используют `QF_TARGET=android` для Android и desktop по умолчанию; ссылок на удалённые `reference/questforge-*.html` нет.
+- `README.md`: добавлены короткие команды сборки.
+
 ## Дальше
 
-- Stage 2 плана split-monolith: сборка/таргеты/артефакты/CI (`dist/web-version.html`, `dist/web-mobile.html` и т.п. по плану).
-- Stage 3: документация/контракты/якоря (AGENTS.md, cards, INDEX) под новую модель source.
+- Stage 3 плана split-monolith: документация/контракты/якоря (AGENTS.md, cards, INDEX, HANDOFF якоря) под новую модель source.
 - Stage 4: общий shared-core desktop/mobile (рефакторинг, после Stage 1-3).
 - Типовые задачи: багфикс/фича по карточкам, ручной смоук.
 - При изменении якорей/подсистем обновлять карточку + `INDEX.md`/`HANDOFF.md`.
