@@ -1,13 +1,13 @@
 # Карточка: сборка и зоны QF
 
-Актуально на момент этапа 5 YAML-миграции (ветка `slop`). Назад: [INDEX](../INDEX.md).
+Актуально на момент Stage 3 split-monolith (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
-`scripts/prepare-web.sh` превращает single-file HTML из `reference/` в
-`dist/index.html` для Tauri/браузера: подставляет YAML-реестр, YAML-словари и
-встроенные плагины в зоны `QF-*`, внедряет `bridge.js` перед `</body>`,
-копирует мост в `dist/`.
+Source of truth — `reference/src/<target>/` (desktop/mobile). `scripts/assemble.py`
+детерминированно склеивает части в монолитный HTML. `scripts/prepare-web.sh`
+собирает source, подставляет YAML-реестр/словари/bundled-плагины в зоны `QF-*`,
+внедряет `bridge.js` перед `</body>`, копирует мост/шрифты в `dist/`.
 
 ## Входной якорь
 
@@ -16,82 +16,77 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'QF-REGISTRY-BEGIN\|QF-REGISTRY-END\|QF-DATA-BEGIN\|QF-DATA-END\|QF-BUNDLED-PLUGINS-BEGIN\|QF-BUNDLED-PLUGINS-END\|</body>' \
-  reference/questforge-desktop.html reference/questforge-mobile.html scripts/prepare-web.sh
-sed -n '1,160p' scripts/prepare-web.sh
+grep -n 'QF-REGISTRY-BEGIN\|QF-DATA-BEGIN\|QF-BUNDLED-PLUGINS-BEGIN' \
+  reference/src/desktop/30-registry-data-state.js reference/src/desktop/40-plugins.js \
+  reference/src/mobile/30-registry-data-state.js reference/src/mobile/40-plugins.js
+sed -n '1,120p' scripts/prepare-web.sh
+sed -n '1,120p' scripts/assemble.py
 ```
 
 ## Границы и строки
 
 | Файл | Что | Строки (ориентир) |
 |---|---|---:|
-| `scripts/prepare-web.sh` | выбор исходника, реестр, словари, bundled-плагины, мост | 1–160 |
-| `scripts/prepare-web.sh` | выбор desktop/mobile (`QF_TARGET=android`) | 5–8 |
-| `scripts/prepare-web.sh` | вставка `REGISTRY_YAML` | ~43–59 |
-| `scripts/prepare-web.sh` | маппинг словарей YAML | ~61–97 |
-| `scripts/prepare-web.sh` | зона `QF-DATA-*` | ~99+ |
-| `scripts/prepare-web.sh` | зона `QF-BUNDLED-PLUGINS-*` | ~после DATA, до `</body>` |
-| `reference/questforge-desktop.html` | маркеры реестра/данных/bundled-плагинов и `</body>` | 412/414, 636/644, рядом с `PLUGIN_STORE_KEY`, 2526 |
-| `reference/questforge-mobile.html` | маркеры реестра/данных/bundled-плагинов и `</body>` | 422/424, 644/652, рядом с `PLUGIN_STORE_KEY`, 2548 |
-| `src-tauri/tauri.conf.json` | `frontendDist`, `beforeDev/BuildCommand`, `withGlobalTauri` | 1–40 |
+| `scripts/assemble.py` | сборка `reference/src/<target>/*` → монолит HTML, проверка маркеров/хвоста | 1–120 |
+| `scripts/prepare-web.sh` | выбор target, вызов ассемблера, инъекции, bridge, fonts, named artifact | 1–190 |
+| `reference/src/desktop/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` | 3–5, 227–235 |
+| `reference/src/desktop/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` | 3–5 |
+| `reference/src/mobile/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` | 2–4, 224–232 |
+| `reference/src/mobile/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` | 3–5 |
+| `reference/src/*/99-tail.html` | `</script></body></html>` (хвост для bridge-инъекции) | 1 |
+| `src-tauri/tauri.conf.json` | `frontendDist`, `beforeDev/BuildCommand` | 1–40 |
 | `.gitignore` | `dist/` игнорируется | — |
 
 ## Инварианты
 
-- Зоны между `/*QF-REGISTRY-BEGIN*/…/*QF-REGISTRY-END*/`,
-  `/*QF-DATA-BEGIN*/…/*QF-DATA-END*/` и
-  `/*QF-BUNDLED-PLUGINS-BEGIN*/…/*QF-BUNDLED-PLUGINS-END*/` заменяются целиком;
-  маркеры не двигать, не удалять и не добавлять внутрь код.
-- `</body>` — последний тег исходника; мост вставляется перед ним.
-- Реестр берётся из `data/registry.yaml`; при отсутствии маркеров есть
-  regex-фолбэк (`const REGISTRY_YAML=\`…\`;`).
-- Словари читаются из `data/dictionaries/*.yaml` (табличный формат `rows: [...]`)
-  только при наличии файла; отсутствующие молча пропускаются, старые `const`
-  из HTML сохраняются, если для них нет нового значения (`keep`).
-- Новый справочный список: файл YAML + строка маппинга здесь + константа внутри
-  зоны `QF-DATA-*` (правило 8 `AGENTS.md`). Правки в `data/` — только после
-  согласования с пользователем.
+- Зоны `QF-REGISTRY-*`, `QF-DATA-*`, `QF-BUNDLED-PLUGINS-*` заменяются целиком;
+  маркеры не двигать/не удалять/не добавлять внутрь код.
+- `</body>` — последний значимый тег собранного HTML; мост вставляется перед ним.
+- Реестр берётся из `data/registry.yaml`; при отсутствии маркеров есть regex-фолбэк.
+- Словари читаются из `data/dictionaries/*.yaml` (`rows: [...]`) только при наличии файла;
+  отсутствующие молча пропускаются.
+- Новый справочный список: YAML + маппинг в `prepare-web.sh` + константа внутри
+  зоны `QF-DATA-*` в source JS-модулях обоих таргетов (правило 8 `AGENTS.md`).
 - Bundled-плагины читаются из `data/plugins/builtin/*/` и `data/plugins/global/*/`
-  (манифест YAML + quest-файлы по списку `quests`), вшиваются как
-  `const BUNDLED_PLUGINS=[...]` в зону `QF-BUNDLED-PLUGINS-*`.
-- `dist/` — генерируемый артефакт, не коммитится (`.gitignore`).
+  (манифест YAML + quest-файлы), вшиваются как `const BUNDLED_PLUGINS=[...]`.
+- `dist/` — генерируемый артефакт, не коммитится.
 - Сборка зависит от Python 3 + PyYAML (`python3 -c 'import yaml'`).
 
 ## Входы, выходы, структуры
 
-- Входы: `reference/questforge-desktop.html` (или mobile при
-  `QF_TARGET=android`), `data/registry.yaml`, `data/dictionaries/*.yaml`,
-  `web/bridge.js`.
-- Выходы: `dist/index.html`, `dist/bridge.js`.
-- Маппинг словарей (имена берутся из колонки «Системное имя», `npcs/pets` —
-  пары `[имя, русский перевод]`, `sprites` — атлас → список):
-  `items.yaml→ITEMS`, `mobs.yaml→MOBS`, `npcs.yaml→NPC`, `pets.yaml→PETS`,
-  `colors_text.yaml→COLORS`, `ui_ids.yaml→UIIDS`,
-  `recipes_all/table/furnace/cauldron.yaml→RECIPES` (объединение + сортировка),
-  `sprites.yaml→SPRITES`.
+- Входы: `reference/src/<target>/*`, `data/registry.yaml`, `data/dictionaries/*.yaml`,
+  `data/plugins/*`, `web/bridge.js`, `reference/fonts/`.
+- Выходы: `dist/index.html`, `dist/bridge.js`, `dist/fonts/`, именованный web-артефакт
+  (`dist/web-version.html` для desktop, `dist/web-mobile.html` для mobile).
+- Target: `QF_TARGET=desktop|mobile|android` (или `--target ...`), по умолчанию desktop;
+  `android` = alias mobile.
+- Маппинг словарей: `items.yaml→ITEMS`, `mobs.yaml→MOBS`, `npcs.yaml→NPC`,
+  `pets.yaml→PETS`, `colors_text.yaml→COLORS`, `ui_ids.yaml→UIIDS`,
+  `recipes_*.yaml→RECIPES` (объединение+сортировка), `sprites.yaml→SPRITES`.
 
 ## Связи
 
 - Реестр/справочники: [registry-dicts.md](registry-dicts.md).
+- Плагины: [plugins.md](plugins.md).
 - Мост Tauri и фолбэки: [tauri-bridge.md](tauri-bridge.md).
-- Экспорт/импорт: [xml-export.md](xml-export.md), [xml-import.md](xml-import.md).
 
 ## Типовая задача → куда править
 
 | Задача | Где править |
 |---|---|
-| Добавить словарь в сборку | `data/dictionaries/<имя>.yaml` + `scripts/prepare-web.sh` (список `file, const, fn`) + константа в `QF-DATA-*` |
-| Поменять теги/атрибуты | `data/registry.yaml` (не HTML-литерал) |
+| Добавить словарь в сборку | `data/dictionaries/<имя>.yaml` + `scripts/prepare-web.sh` (маппинг) + константа в `QF-DATA-*` в обоих source-модулях |
+| Поменять теги/атрибуты | `data/registry.yaml` (не source-литерал) |
+| Изменить порядок/состав source-частей | файлы в `reference/src/<target>/` (лексикографический порядок) / `scripts/assemble.py` |
 | Изменить подключение моста | `scripts/prepare-web.sh` (блок внедрения `bridge.js`) |
-| Проверить выбор mobile | `QF_TARGET=android bash scripts/prepare-web.sh` |
+| Проверить mobile-сборку | `QF_TARGET=android bash scripts/prepare-web.sh` |
 | Поменять Tauri-сборку | `src-tauri/tauri.conf.json` |
 
 ## Отличия desktop / mobile
 
-- Desktop-исходник по умолчанию; `QF_TARGET=android` выбирает mobile.
-- В обоих source-файлах `REGISTRY_YAML` — пустой литерал-заглушка; рабочий реестр
+- Desktop-исходник по умолчанию; `QF_TARGET=android`/`mobile` выбирает mobile.
+- В обоих таргетах `REGISTRY_YAML` — пустая заглушка между маркерами; рабочий реестр
   попадает в `dist/index.html` при сборке.
-- Оба файла имеют одинаковые имена зон и один `</body>`.
+- Именованный артефакт: desktop → `web-version.html`, mobile → `web-mobile.html`.
 
 ## Локальный смоук-чек
 

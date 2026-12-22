@@ -16,9 +16,9 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'const LS=\|function seed\|function load\|function snap\|function restore\|function commit\|function undo\|function redo\|function save\|function queueFolderSave\|function projectPaths' reference/*.html
-sed -n '471,657p' reference/questforge-desktop.html
-sed -n '1596,1608p' reference/questforge-desktop.html
+grep -n 'const LS=\|function seed\|function load\|function snap\|function restore\|function commit\|function undo\|function redo\|function save\|function queueFolderSave\|function projectPaths' reference/src/desktop/30-registry-data-state.js reference/src/desktop/50-xml-io.js
+sed -n '471,657p' reference/src/desktop/30-registry-data-state.js
+sed -n '1596,1608p' reference/src/desktop/30-registry-data-state.js
 ```
 
 ## Границы и строки
@@ -107,7 +107,7 @@ sed -n '1596,1608p' reference/questforge-desktop.html
 ## Локальный смоук-чек
 
 ```bash
-grep -n 'const LS=\|function commit\|function save\|function syncProjectFolder' reference/*.html | head -20
+grep -n 'const LS=\|function commit\|function save\|function syncProjectFolder' reference/src/desktop/30-registry-data-state.js reference/src/desktop/50-xml-io.js | head -20
 # в браузере:
 # 1) создать проект/папку/квест, добавить блок;
 # 2) Undo/Redo (стрелки в холст, кнопки или Ctrl+Z/Y) откатывает/повторяет действие;

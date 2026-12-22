@@ -14,22 +14,22 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'function cleanWrappedXMLText\|function cleanMixedXMLText\|function parseQuestXML\|function buildImportedProject\|function finishImportProject\|function openImportInput\|function importProjectFromFolder\|function validate' reference/*.html
-sed -n '738,917p' reference/questforge-desktop.html
+grep -n 'function cleanWrappedXMLText\|function cleanMixedXMLText\|function parseQuestXML\|function buildImportedProject\|function finishImportProject\|function openImportInput\|function importProjectFromFolder\|function validate' reference/src/desktop/50-xml-io.js reference/src/mobile/50-xml-io.js
+sed -n '738,917p' reference/src/desktop/50-xml-io.js
 ```
 
 ## Границы и строки
 
 | Файл | Что | Строки |
 |---|---|---:|
-| `reference/questforge-desktop.html` | `cleanWrappedXMLText`, `cleanMixedXMLText` | 718–737 |
-| `reference/questforge-desktop.html` | `parseQuestXML` | 738–767 |
-| `reference/questforge-desktop.html` | `buildImportedProject`, `finishImportProject` | 768–796 |
-| `reference/questforge-desktop.html` | `openImportInput` | 797–823 |
-| `reference/questforge-desktop.html` | `importProjectFromFolder` | 824–857 |
-| `reference/questforge-desktop.html` | `validate` | 858–917 |
-| `reference/questforge-mobile.html` | импорт (clean/parse/build/finish/input/folder) | 976–1115 |
-| `reference/questforge-mobile.html` | `validate` | 1116–1176 |
+| `reference/src/desktop/50-xml-io.js` | `cleanWrappedXMLText`, `cleanMixedXMLText` | 718–737 |
+| `reference/src/desktop/50-xml-io.js` | `parseQuestXML` | 738–767 |
+| `reference/src/desktop/50-xml-io.js` | `buildImportedProject`, `finishImportProject` | 768–796 |
+| `reference/src/desktop/50-xml-io.js` | `openImportInput` | 797–823 |
+| `reference/src/desktop/50-xml-io.js` | `importProjectFromFolder` | 824–857 |
+| `reference/src/desktop/50-xml-io.js` | `validate` | 858–917 |
+| `reference/src/mobile/50-xml-io.js` | импорт (clean/parse/build/finish/input/folder) | 976–1115 |
+| `reference/src/mobile/50-xml-io.js` | `validate` | 1116–1176 |
 
 ## Инварианты
 

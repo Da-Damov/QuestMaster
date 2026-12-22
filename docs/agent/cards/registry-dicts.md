@@ -16,8 +16,8 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'const TAGS={}\|function qfYamlParse\|REGISTRY_YAML\|buildPalette\|const CATS=\|const TINT=' reference/*.html
-sed -n '412,470p' reference/questforge-desktop.html
+grep -n 'const TAGS={}\|function qfYamlParse\|REGISTRY_YAML\|buildPalette\|const CATS=\|const TINT=' reference/src/desktop/30-registry-data-state.js reference/src/mobile/30-registry-data-state.js
+sed -n '412,470p' reference/src/desktop/30-registry-data-state.js
 sed -n '1,120p' data/registry.yaml
 ```
 
@@ -25,12 +25,12 @@ sed -n '1,120p' data/registry.yaml
 
 | Файл | Что | Строки (ориентир) |
 |---|---|---:|
-| `reference/questforge-desktop.html` | `REGISTRY_YAML` (пустая заглушка), `TAGS`, `qfYamlParse` | 412–418 |
-| `reference/questforge-desktop.html` | парсинг реестра в `TAGS`, оверлей при пустом реестре | ~567–610 |
-| `reference/questforge-desktop.html` | `CATS`, `buildPalette`, `PALETTE` | ниже парсера (по grep) |
-| `reference/questforge-mobile.html` | те же якоря (сдвиг) | 422–430, ~577+ |
+| `reference/src/desktop/30-registry-data-state.js` | `REGISTRY_YAML` (пустая заглушка), `TAGS`, `qfYamlParse` | 412–418 |
+| `reference/src/desktop/30-registry-data-state.js` | парсинг реестра в `TAGS`, оверлей при пустом реестре | ~567–610 |
+| `reference/src/desktop/30-registry-data-state.js` | `CATS`, `buildPalette`, `PALETTE` | ниже парсера (по grep) |
+| `reference/src/mobile/30-registry-data-state.js` | те же якоря (сдвиг) | 422–430, ~577+ |
 | `data/registry.yaml` | монолитный YAML-реестр (`tags[].attributes[]`) | 1+ |
-| `reference/questforge-desktop.html` | просмотр реестра `openRegistry` / `GUIDE` | по grep |
+| `reference/src/desktop/30-registry-data-state.js` | просмотр реестра `openRegistry` / `GUIDE` | по grep |
 
 ## Инварианты
 
@@ -52,7 +52,7 @@ sed -n '1,120p' data/registry.yaml
   и валидаторе.
 - Новые справочники — только через `data/dictionaries/<имя>.yaml` +
   `scripts/prepare-web.sh` + константа в зоне `QF-DATA-*`.
-- Не менять зоны `QF-REGISTRY-*`/`QF-DATA-*` в `reference/*.html` вручную.
+- Не менять зоны `QF-REGISTRY-*`/`QF-DATA-*` в `reference/src/desktop/30-registry-data-state.js reference/src/mobile/30-registry-data-state.js` вручную.
 
 ## Входы, выходы, структуры
 

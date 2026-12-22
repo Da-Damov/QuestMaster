@@ -14,21 +14,21 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'function attrStr\|function nodeXML\|function questXML\|function hlXML\|function xmlOfTag\|function zipStore\|function exportFiles\|function openExport' reference/*.html
-sed -n '658,717p' reference/questforge-desktop.html
+grep -n 'function attrStr\|function nodeXML\|function questXML\|function hlXML\|function xmlOfTag\|function zipStore\|function exportFiles\|function openExport' reference/src/desktop/50-xml-io.js reference/src/mobile/50-xml-io.js
+sed -n '658,717p' reference/src/desktop/50-xml-io.js
 ```
 
 ## Границы и строки
 
 | Файл | Что | Строки |
 |---|---|---:|
-| `reference/questforge-desktop.html` | `attrStr` | 658–665 |
-| `reference/questforge-desktop.html` | `nodeXML`, `questXML` | 666–682 |
-| `reference/questforge-desktop.html` | `hlXML`, `xmlOfTag` | 683–703 |
-| `reference/questforge-desktop.html` | CRC32, `zipStore`, `download`, `safeName` | 703–716 |
-| `reference/questforge-mobile.html` | `attrStr`, `nodeXML`, `questXML` | 916–940 |
-| `reference/questforge-mobile.html` | `hlXML`, `xmlOfTag`, ZIP/download | 941–975 |
-| `reference/questforge-mobile.html` | `xmlTabHTML`, `exportFiles`, `openExport` | 1389–1390, 1535–1545 |
+| `reference/src/desktop/50-xml-io.js` | `attrStr` | 658–665 |
+| `reference/src/desktop/50-xml-io.js` | `nodeXML`, `questXML` | 666–682 |
+| `reference/src/desktop/50-xml-io.js` | `hlXML`, `xmlOfTag` | 683–703 |
+| `reference/src/desktop/50-xml-io.js` | CRC32, `zipStore`, `download`, `safeName` | 703–716 |
+| `reference/src/mobile/50-xml-io.js` | `attrStr`, `nodeXML`, `questXML` | 916–940 |
+| `reference/src/mobile/50-xml-io.js` | `hlXML`, `xmlOfTag`, ZIP/download | 941–975 |
+| `reference/src/mobile/50-xml-io.js` | `xmlTabHTML`, `exportFiles`, `openExport` | 1389–1390, 1535–1545 |
 | desktop / mobile | `xmlTabHTML` / `exportFiles` | 1124–1125 / 1267–1277 |
 
 ## Инварианты

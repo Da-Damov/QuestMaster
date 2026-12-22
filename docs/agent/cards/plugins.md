@@ -20,7 +20,7 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'BUNDLED_PLUGINS\|QF-BUNDLED-PLUGINS\|parsePluginManifest\|PLUGIN_MANIFEST_NAMES\|syncPluginTags\|pluginExpandNode\|openPlugins\|PLUGIN_STORE_KEY' reference/questforge-desktop.html
+grep -n 'BUNDLED_PLUGINS\|QF-BUNDLED-PLUGINS\|parsePluginManifest\|PLUGIN_MANIFEST_NAMES\|syncPluginTags\|pluginExpandNode\|openPlugins\|PLUGIN_STORE_KEY' reference/src/desktop/40-plugins.js
 ```
 
 ## Границы и строки (desktop; mobile сдвинут)
@@ -121,7 +121,7 @@ grep -n 'BUNDLED_PLUGINS\|QF-BUNDLED-PLUGINS\|parsePluginManifest\|PLUGIN_MANIFE
 
 ## Отличия desktop / mobile
 
-- Логика одинаковая в обоих `reference/*.html` (функции дублируются).
+- Логика одинаковая в обоих `reference/src/desktop/40-plugins.js reference/src/mobile/40-plugins.js` (функции дублируются).
 - Mobile использует те же модалки/кейсы; UI компактнее, но точки входа
   (`data-act="plugins"`, `plugin-import`) те же.
 - Нативное чтение папки плагинов идёт через `window.QF.pickPluginsFolder` /

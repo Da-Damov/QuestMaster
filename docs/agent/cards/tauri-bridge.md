@@ -15,10 +15,10 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'window.QF\|__TAURI__\|pickImportFolder\|saveProjectFolder\|pickPluginsFolder\|readPluginsDir\|nativeSave' web/bridge.js reference/*.html
+grep -n 'window.QF\|__TAURI__\|pickImportFolder\|saveProjectFolder\|pickPluginsFolder\|readPluginsDir\|nativeSave' web/bridge.js reference/src/desktop/50-xml-io.js web/bridge.js
 sed -n '1,170p' web/bridge.js
-sed -n '615,637p' reference/questforge-desktop.html
-sed -n '824,857p' reference/questforge-desktop.html
+sed -n '615,637p' reference/src/desktop/50-xml-io.js
+sed -n '824,857p' reference/src/desktop/50-xml-io.js
 ```
 
 ## Границы и строки

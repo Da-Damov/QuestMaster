@@ -15,10 +15,10 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'function paintText\|const stripMarkers\|function textTokens\|function wrapVisibleColor\|ui\.syms\|toggle-syms\|ins-color\|ins-nl' reference/*.html
-sed -n '476,515p' reference/questforge-desktop.html
-sed -n '1085,1116p' reference/questforge-desktop.html
-sed -n '1305,1337p' reference/questforge-desktop.html
+grep -n 'function paintText\|const stripMarkers\|function textTokens\|function wrapVisibleColor\|ui\.syms\|toggle-syms\|ins-color\|ins-nl' reference/src/desktop/30-registry-data-state.js reference/src/desktop/60-ui.js
+sed -n '476,515p' reference/src/desktop/30-registry-data-state.js
+sed -n '1085,1116p' reference/src/desktop/30-registry-data-state.js
+sed -n '1305,1337p' reference/src/desktop/30-registry-data-state.js
 ```
 
 ## Границы и строки
@@ -104,7 +104,7 @@ sed -n '1305,1337p' reference/questforge-desktop.html
 ## Локальный смоук-чек
 
 ```bash
-grep -n 'ui\.syms\|ins-color\|ins-nl\|toggle-syms' reference/*.html | head -20
+grep -n 'ui\.syms\|ins-color\|ins-nl\|toggle-syms' reference/src/desktop/30-registry-data-state.js reference/src/desktop/60-ui.js | head -20
 # в браузере:
 # 1) ввести текст, выделить слово, выбрать цвет в палитре, нажать «Вставить [цвет]…[-]»;
 # 2) превью окрашено, маркеры скрыты, курсор/выделение не потеряны;

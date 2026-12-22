@@ -1,8 +1,8 @@
 # DOMAIN — предметная область QuestForge (Cube Story 15)
 
-Актуально на момент коммита `0e4e5e0`. Источники: `data/registry.xml`,
-`reference/questforge-desktop.html` (экспорт/импорт/валидатор),
-`reference/questforge-mobile.html` (те же правила) и `scripts/prepare-web.sh`.
+Актуально на момент Stage 3 split-monolith (ветка `slop`). Источники: `data/registry.yaml`,
+`reference/src/desktop/50-xml-io.js` (экспорт/импорт/валидатор),
+`reference/src/mobile/50-xml-io.js` (те же правила) и `scripts/prepare-web.sh`.
 Краткий фактологичный гайд: `docs/guide-quest-xml.md`.
 
 ## 1. Что редактирует QuestForge
@@ -153,9 +153,6 @@
 
 ## 8. Проверенные ограничения и вопросы
 
-- Справочники `colors_text.json`, `ui_ids.json`, `sprites.json` ожидаются
-  `prepare-web.sh`, но в `data/dictionaries/` отсутствуют; `pets.json` есть, но
-  не маппится. Зона `data/` не изменялась.
-- В `reference/questforge-desktop.html` пустой `REGISTRY_XML`; рабочий
-  desktop-файл получается через `scripts/prepare-web.sh` (`dist/index.html`).
-  В `dist/` уже есть сгенерированные файлы (в `.gitignore`).
+- В source-модулях `REGISTRY_YAML` — пустая заглушка между маркерами; рабочий
+  реестр/словари подставляются в `dist/index.html` сборкой (`scripts/prepare-web.sh`).
+- `dist/` генерируется и не коммитится (`.gitignore`).
