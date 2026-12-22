@@ -10,7 +10,7 @@
 
 ## Входной якорь
 
-- `reference/questforge-desktop.html` — `function paintText(s){`
+- `reference/src/desktop/30-registry-data-state.js` — `function paintText(s){`
 
 ## Быстрый вход
 

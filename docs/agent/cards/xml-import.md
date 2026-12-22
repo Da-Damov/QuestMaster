@@ -9,7 +9,7 @@
 
 ## Входной якорь
 
-- `reference/questforge-desktop.html` — `function parseQuestXML(text,file){`
+- `reference/src/desktop/50-xml-io.js` — `function parseQuestXML(text,file){`
 
 ## Быстрый вход
 

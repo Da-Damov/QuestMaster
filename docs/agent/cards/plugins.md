@@ -15,7 +15,7 @@
 
 ## Входной якорь
 
-- `reference/questforge-desktop.html` — `function parsePluginManifest(text,sourceName){`
+- `reference/src/desktop/40-plugins.js` — `function parsePluginManifest(text,sourceName){`
 
 ## Быстрый вход
 

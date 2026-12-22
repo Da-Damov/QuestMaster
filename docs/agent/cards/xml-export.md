@@ -9,7 +9,7 @@
 
 ## Входной якорь
 
-- `reference/questforge-desktop.html` — `function attrStr(n){`
+- `reference/src/desktop/50-xml-io.js` — `function attrStr(n){`
 
 ## Быстрый вход
 

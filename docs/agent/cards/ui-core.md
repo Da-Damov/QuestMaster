@@ -11,7 +11,7 @@
 
 ## Входной якорь
 
-- `reference/questforge-desktop.html` — `document.addEventListener("click",e=>{`
+- `reference/src/desktop/60-ui.js` — `document.addEventListener("click",e=>{`
 
 ## Быстрый вход
 

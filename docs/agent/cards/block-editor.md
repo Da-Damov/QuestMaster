@@ -11,7 +11,7 @@
 
 ## Входной якорь
 
-- `reference/questforge-desktop.html` — `function inspectorHTML(){`
+- `reference/src/desktop/60-ui.js` — `function inspectorHTML(){`
 
 ## Быстрый вход
 

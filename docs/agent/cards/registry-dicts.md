@@ -11,7 +11,7 @@
 
 ## Входной якорь
 
-- `reference/questforge-desktop.html` — `const TAGS={};`
+- `reference/src/desktop/30-registry-data-state.js` — `const TAGS={};`
 
 ## Быстрый вход
 

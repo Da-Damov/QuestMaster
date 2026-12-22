@@ -11,7 +11,7 @@
 
 ## Входной якорь
 
-- `reference/questforge-desktop.html` — `const LS="questforge_v5";`
+- `reference/src/desktop/30-registry-data-state.js` — `const LS="questforge_v5";`
 
 ## Быстрый вход
 

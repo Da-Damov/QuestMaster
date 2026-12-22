@@ -2,11 +2,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-SRC="reference/questforge-desktop.html"
-[ "${QF_TARGET:-}" = "android" ] && SRC="reference/questforge-mobile.html"
+TARGET="desktop"
+[ "${QF_TARGET:-}" = "android" ] && TARGET="mobile"
 mkdir -p dist
+TMP="$(mktemp /tmp/qf-assemble.XXXXXX.html)"
+trap 'rm -f "$TMP"' EXIT
+python3 scripts/assemble.py --target "$TARGET" --out "$TMP"
 
-python3 - "$SRC" <<'PY'
+python3 - "$TMP" "$TARGET" <<'PY'
 import json, re, sys, pathlib
 
 try:
@@ -23,6 +26,7 @@ except Exception:
 
 src = pathlib.Path(sys.argv[1])
 html = src.read_text(encoding='utf-8')
+target = sys.argv[2]
 D = pathlib.Path('data')
 
 def rows(name):
@@ -145,7 +149,7 @@ else:
 
 html = html.replace('</body>', '<script src="./bridge.js"></script>\n</body>')
 pathlib.Path('dist/index.html').write_text(html, encoding='utf-8')
-print('dist/index.html <-', src.name)
+print('dist/index.html <-', target, '(assembled)')
 PY
 
 cp web/bridge.js dist/bridge.js

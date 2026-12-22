@@ -11,7 +11,7 @@
 
 ## Входной якорь
 
-- `reference/questforge-mobile.html` — `function renderSelbar(){`
+- `reference/src/mobile/60-ui.js` — `function renderSelbar(){`
 
 ## Быстрый вход
 

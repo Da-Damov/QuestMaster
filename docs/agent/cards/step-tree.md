@@ -11,7 +11,7 @@
 
 ## Входной якорь
 
-- `reference/questforge-desktop.html` — `function insertPal(i){`
+- `reference/src/desktop/60-ui.js` — `function insertPal(i){`
 
 ## Быстрый вход
 

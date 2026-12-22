@@ -25,8 +25,20 @@
 - Обновлены `docs/agent/INDEX.md`, `docs/agent/cards/build-pipeline.md`, `docs/agent/cards/registry-dicts.md`, `docs/agent/cards/plugins.md`, `docs/agent/cards/xml-export.md`, `.opencode/skills/bugfix/SKILL.md` (убраны stale `registry.xml`/`REGISTRY_XML`/`manifest.json`/`.json`-словари).
 - Проверено: `bash scripts/prepare-web.sh`, `bash scripts/agent-check-anchors.sh`, `git diff --check`.
 
+## Сделано (эта сессия, Stage 1 split-monolith)
+
+- Выполнен этап 1 плана `docs/agent/plan-split-monolith/stage-1-assembler-and-split.md` (механическое разрезание, без рефакторинга логики).
+- Добавлен `scripts/assemble.py`: детерминированная склейка `reference/src/<target>/*` (лексикографически) в монолитный HTML; проверки маркеров/`</script>`/`id="app"`/`</body></html>`.
+- `reference/questforge-desktop.html` и `reference/questforge-mobile.html` разрезаны на `reference/src/desktop|mobile/` (00-head, 10-styles, 20-body, 30-registry-data-state, 40-plugins, 50-xml-io, 60-ui, 99-tail). Сборка побайтово идентична оригиналам.
+- `scripts/prepare-web.sh` собирает source через ассемблер во временный файл, затем применяет прежние инъекции REGISTRY/DATA/BUNDLED-PLUGINS и `bridge.js`; `QF_TARGET=android` сохраняет mobile-режим.
+- Старые монолитные `reference/questforge-*.html` удалены (source of truth — `reference/src/`).
+- Якоря карточек `docs/agent/cards/*.md`, указывавшие на удалённые монолиты, переключены на новые source-файлы (минимально, чтобы `agent-check-anchors.sh` проходил; полное обновление доков — Stage 3).
+
 ## Дальше
 
+- Stage 2 плана split-monolith: сборка/таргеты/артефакты/CI (`dist/web-version.html`, `dist/web-mobile.html` и т.п. по плану).
+- Stage 3: документация/контракты/якоря (AGENTS.md, cards, INDEX) под новую модель source.
+- Stage 4: общий shared-core desktop/mobile (рефакторинг, после Stage 1-3).
 - Типовые задачи: багфикс/фича по карточкам, ручной смоук.
 - При изменении якорей/подсистем обновлять карточку + `INDEX.md`/`HANDOFF.md`.
 - Перед релизными правками плагинов сверяться с `docs/agent/cards/plugins.md` и `docs/OPEN_QUESTION.md`.
