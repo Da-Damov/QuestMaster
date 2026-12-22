@@ -21,20 +21,20 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'parsePluginManifest\|syncPluginTags\|pluginExpandNode\|pluginValidateNode\|rebuildPluginIndex' reference/src/shared/35-plugin-core.js reference/src/desktop/40-plugins.js
-grep -n 'BUNDLED_PLUGINS\|QF-BUNDLED-PLUGINS\|openPlugins\|PLUGIN_STORE_KEY\|finishPluginImport' reference/src/desktop/40-plugins.js
+grep -n 'parsePluginManifest\|pluginExpandNode\|syncPluginTags\|loadPluginRegistry\|loadPluginsFromEntries\|ensureProjectPlugins' reference/src/shared/35-plugin-core.js
+grep -n 'BUNDLED_PLUGINS\|QF-BUNDLED-PLUGINS\|openPlugins\|PLUGIN_STORE_KEY\|finishPluginImport\|removePlugin' reference/src/desktop/40-plugins.js
 ```
 
 ## Границы и строки (desktop; mobile сдвинут)
 
 | Что | Где |
 |---|---|
-| `parsePluginManifest` / `validatePluginManifest` / index helpers | `reference/src/shared/35-plugin-core.js` |
-| `pluginExpandNode` / `pluginValidateNode` / export diag | `reference/src/shared/35-plugin-core.js` |
-| `BUNDLED_PLUGINS` (зона `QF-BUNDLED-PLUGINS-*`) | `reference/src/desktop/40-plugins.js` (рядом с `PLUGIN_STORE_KEY`) |
-| `syncPluginTags` / `loadPluginRegistry` / storage | `reference/src/desktop/40-plugins.js` |
-| UI: `openPlugins` / `pluginsHTML` / import flow | `reference/src/desktop/40-plugins.js` |
-| экспорт с квестами плагинов | `exportFiles` (`50-xml-io.js` / UI flow) |
+| parse/validate/index/diag/expand + plugin-tag helpers | `reference/src/shared/35-plugin-core.js` |
+| константы плагинов, `syncPluginTags/rebuildPalette/paletteCats` | `reference/src/shared/35-plugin-core.js` |
+| `savePluginStorage/loadPluginRegistry/loadPluginsFromEntries` | `reference/src/shared/35-plugin-core.js` |
+| project-plugin state helpers (`ensureProjectPlugins`/`projectPlugin*`/usage) | `reference/src/shared/35-plugin-core.js` |
+| `BUNDLED_PLUGINS` (зона `QF-BUNDLED-PLUGINS-*`) + mutable globals | `reference/src/desktop/40-plugins.js` (верх файла) |
+| UI/bridge: `openPlugins`/`pluginsHTML`/import/reload/removePlugin | `reference/src/desktop/40-plugins.js` |
 
 ## Инварианты
 
@@ -109,30 +109,21 @@ grep -n 'BUNDLED_PLUGINS\|QF-BUNDLED-PLUGINS\|openPlugins\|PLUGIN_STORE_KEY\|fin
 | Задача | Где править |
 |---|---|
 | Формат/валидация манифеста | `parsePluginManifest`/`validatePluginManifest` (`shared/35-plugin-core.js`) |
-| Поддерживаемые имена манифеста | `PLUGIN_MANIFEST_NAMES` |
-| Категория/базовый тег блока | `PLUGIN_CAT_BASE`, `pluginBaseTag`, `syncPluginTags` |
-| UI установки/удаления плагинов | `openPlugins`, `pluginsHTML`, кейсы `plugin-*` |
-| Плагины в проекте (добавить/убрать/использование) | `setProjectPlugin`, `projectUsesPlugin`, `countPluginUsage` |
+| Поддерживаемые имена манифеста | `PLUGIN_MANIFEST_NAMES` (`shared/35-plugin-core.js`) |
+| Категория/базовый тег блока | `PLUGIN_CAT_BASE`, `pluginBaseTag`, `syncPluginTags` (`shared/35-plugin-core.js`) |
+| Регистрация/загрузка/хранилище плагинов | `loadPluginRegistry`, `savePluginStorage`, `loadPluginsFromEntries` (`shared/35-plugin-core.js`) |
+| UI установки/удаления плагинов | `openPlugins`, `pluginsHTML`, кейсы `plugin-*`, `removePlugin` (`desktop|mobile/40-plugins.js`) |
+| Плагины в проекте (добавить/убрать/использование) | `setProjectPlugin`, `projectUsesPlugin`, `countPluginUsage` (`shared/35-plugin-core.js`) |
 | Разворачивание в XML | `pluginExpandNode`, `pluginEscXml`, `pluginIndentFragment` (`shared/35-plugin-core.js`) |
 | Диагностика экспорта | `pluginExport*` (`shared/35-plugin-core.js`), `_pluginExportDiag`/`exportFiles` (`50-xml-io.js`) |
 | Квесты плагинов в экспорте/ZIP/папке | `pluginQuestFilesForProject`, `exportFiles`, `openExport`, `syncProjectFolder` |
 | Валидация значений плагинного блока | `pluginValidateNode` (`shared/35-plugin-core.js`), `validate` (`shared/50-validate.js`) |
-| Хранение списка плагинов | `PLUGIN_STORE_KEY`, `loadPluginRegistry`, `savePluginStorage` |
-| Встроенные/bundled плагины | `data/plugins/builtin/`, `data/plugins/global/`, `scripts/prepare-web.sh` (`QF-BUNDLED-PLUGINS`), `loadPluginRegistry` |
+| Маркер bundled-плагинов / mutable globals | `BUNDLED_PLUGINS`/`PLUGIN_STORE_KEY`/`PLUGINS` в `desktop|mobile/40-plugins.js` (не двигать маркеры) |
 
 ## Отличия desktop / mobile
 
-- Часть plugin-core (manifest/parse/expand/validate/diag helpers) вынесена в `reference/src/shared/35-plugin-core.js` (общая).
-- В `reference/src/desktop/40-plugins.js` и `reference/src/mobile/40-plugins.js` остаются state/storage/UI/load-обвязка и смешанный app-state блок; файлы в основном идентичны, но есть target-различия вне plugin-core (`syncCanvasSel/pruneSel/walkSkip` vs `topSelected`, indentation в seed/save).
-- Mobile использует те же модалки/кейсы; UI компактнее, но точки входа
-  (`data-act="plugins"`, `plugin-import`) те же.
-- Нативное чтение папки плагинов идёт через `window.QF.pickPluginsFolder` /
-  `window.QF.readPluginsDir` (Tauri) с фолбэком на web picker.
-
-## Локальный смоук-чек
-
-1. Открыть `dist/index.html` после сборки.
-2. ` Плагины` → импортировать папку с `manifest.yaml` — плагин в списке.
-3. В палитре появляется категория/блок плагина; вставка работает в допустимый контейнер.
-4. В инспекторе видны описание/поля блока; обязательные поля валидируются.
-5. Экспорт XML: блок плагина развёрнут в `expand`-фрагмент; ошибки дают диагностику/комментарий.
+- Desktop: менеджер открывается модалкой (`openPlugins`/`openModal`), обновляет
+  `#modal-body` при native-reload.
+- Mobile: та же логика, но `openPlugins` рендерит в шторку (`openSheet`),
+  обновляет `#sheet-body`; есть `pluginToggleBtn()`/compact-бейджи. Импорт и
+  Tauri-фолбэки такие же.
