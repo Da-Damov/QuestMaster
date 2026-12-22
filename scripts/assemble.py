@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Deterministic assembler for QuestForge HTML.
 
-Concatenates source parts from reference/src/<target>/ into a single monolith
-HTML file. Source of truth is the split files; the assembled HTML is an output.
+Concatenates source parts into a single monolith HTML file. Source of truth is
+the split files; the assembled HTML is an output.
 
 Layout (flat, deterministic):
-  reference/src/<target>/*   — all files sorted lexicographically by name.
-Concatenation is byte-exact UTF-8 text join with no added/removed content and no
-line-ending normalization.
+  reference/src/shared/*     — optional shared parts (included for both targets).
+  reference/src/<target>/*   — target-specific parts.
+Parts from shared and target are merged and sorted lexicographically by basename.
+A basename collision between shared and target is an error. Concatenation is a
+byte-exact UTF-8 text join with no added/removed content and no line-ending
+normalization.
 
 Usage:
   python3 scripts/assemble.py --target desktop --out dist/index.html
@@ -21,13 +24,25 @@ import pathlib
 import sys
 
 
-def collect_parts(src_dir: pathlib.Path) -> list[pathlib.Path]:
+def collect_parts(src_dir: pathlib.Path, *, include_shared: bool = True) -> list[pathlib.Path]:
     if not src_dir.is_dir():
         raise SystemExit(f"assemble: source directory not found: {src_dir}")
-    parts = sorted(p for p in src_dir.iterdir() if p.is_file())
-    if not parts:
+    target_parts = [p for p in src_dir.iterdir() if p.is_file()]
+    if not target_parts:
         raise SystemExit(f"assemble: no source parts in {src_dir}")
-    return parts
+    shared_dir = src_dir.parent / "shared"
+    shared_parts: list[pathlib.Path] = []
+    if include_shared and shared_dir.is_dir():
+        shared_parts = [p for p in shared_dir.iterdir() if p.is_file()]
+    seen: dict[str, pathlib.Path] = {}
+    merged: list[pathlib.Path] = []
+    for p in sorted(shared_parts + target_parts, key=lambda x: x.name):
+        if p.name in seen:
+            raise SystemExit(
+                f"assemble: basename collision {p.name!r}: {seen[p.name]} vs {p}")
+        seen[p.name] = p
+        merged.append(p)
+    return merged
 
 
 def assemble(parts: list[pathlib.Path]) -> str:
