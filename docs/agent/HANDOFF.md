@@ -69,9 +69,9 @@
 
 ## Ключевые якоря
 
-- Shared: `reference/src/shared/28-text-model-utils.js` (`esc`/`paintText`/`stripMarkers`/text tokens/`clone`), `reference/src/shared/29-qf-yaml.js` (`qfYamlParse`), `reference/src/shared/35-plugin-core.js` (plugin manifest/parse/expand/validate/diag core, без DOM), `reference/src/shared/50-xml-core.js` (`attrStr`/`nodeXML`/`questXML`/`hlXML`/`xmlOfTag`/zip), `reference/src/shared/50-validate.js` (`validate`, общее ядро).
-- Source desktop: `reference/src/desktop/30-registry-data-state.js` (registry 3–5, data ~227–235), `reference/src/desktop/40-plugins.js` (bundled 3–5), `reference/src/desktop/50-xml-io.js` (`parseQuestXML`/import), `reference/src/desktop/99-tail.html` (`</body>` строка 2).
-- Source mobile: `reference/src/mobile/30-registry-data-state.js` (2–4, data ~224–232), `reference/src/mobile/40-plugins.js` (3–5), `reference/src/mobile/50-xml-io.js` (`parseQuestXML`/import), `reference/src/mobile/99-tail.html` (`</body>` строка 2).
+- Shared: `reference/src/shared/28-text-model-utils.js` (`esc`/`paintText`/`stripMarkers`/text tokens/`clone`), `reference/src/shared/29-qf-yaml.js` (`qfYamlParse`), `reference/src/shared/35-plugin-core.js` (plugin manifest/parse/expand/validate/diag core, без DOM), `reference/src/shared/50-xml-core.js` (`attrStr`/`nodeXML`/`questXML`/`hlXML`/`xmlOfTag`/zip + `clean*/parseQuestXML/buildImportedProject`), `reference/src/shared/50-validate.js` (`validate`, общее ядро).
+- Source desktop: `reference/src/desktop/30-registry-data-state.js` (registry 3–5, data ~227–235), `reference/src/desktop/40-plugins.js` (bundled 3–5), `reference/src/desktop/50-xml-io.js` (import-обвязка: finish/input/folder), `reference/src/desktop/99-tail.html` (`</body>` строка 2).
+- Source mobile: `reference/src/mobile/30-registry-data-state.js` (2–4, data ~224–232), `reference/src/mobile/40-plugins.js` (3–5), `reference/src/mobile/50-xml-io.js` (import-обвязка: finish/input/folder), `reference/src/mobile/99-tail.html` (`</body>` строка 2).
 - Реестр: `const REGISTRY_YAML` desktop:4 / mobile:3; `const TAGS={}` desktop:6 / mobile:5.
 - Плагины: `BUNDLED_PLUGINS` desktop/mobile `40-plugins.js:4`; `parsePluginManifest` desktop `40-plugins.js:103`.
 - UI: делегация/инспектор/палитра в `reference/src/*/60-ui.js`; мобильный `renderSelbar` в `reference/src/mobile/60-ui.js`.

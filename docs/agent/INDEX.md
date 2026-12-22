@@ -11,7 +11,7 @@
 | Реестр тегов, `attributes`, справочники, палитра | `cards/registry-dicts.md` | `grep -n 'REGISTRY_YAML\|qfYamlParse\|const TAGS\|buildPalette' reference/src/desktop/30-registry-data-state.js` |
 | Плагины: манифест YAML, установка, builtin/global bundled, экспорт expand | `cards/plugins.md` | `grep -n 'parsePluginManifest\|syncPluginTags\|pluginExpandNode\|pluginValidateNode' reference/src/shared/35-plugin-core.js; grep -n 'BUNDLED_PLUGINS\|openPlugins\|PLUGIN_STORE_KEY' reference/src/desktop/40-plugins.js` |
 | Экспорт квеста, `questXML/nodeXML/attrStr`, пустые строки | `cards/xml-export.md` | `grep -n 'function attrStr\|function nodeXML\|function questXML\|function zipStore\|function download' reference/src/desktop/50-xml-io.js` |
-| Импорт XML, парсер, валидатор, тексты ошибок | `cards/xml-import.md` | `grep -n 'function parseQuestXML\|function cleanWrappedXMLText' reference/src/desktop/50-xml-io.js; grep -n 'function validate' reference/src/shared/50-validate.js` |
+| Импорт XML, парсер, валидатор, тексты ошибок | `cards/xml-import.md` | `grep -n 'function parseQuestXML\|function cleanWrappedXMLText\|function buildImportedProject' reference/src/shared/50-xml-core.js; grep -n 'function validate' reference/src/shared/50-validate.js` |
 | Дерево шагов, палитра, DnD, уникальность системных шагов | `cards/step-tree.md` | `grep -n 'SYS_STEPS\|uniqStepId\|function resolveTarget\|function insertPal\|dragstart\|touchstart' reference/src/desktop/60-ui.js` |
 | Редактор опций/наград/условий, инспектор, поля | `cards/block-editor.md` | `grep -n 'function inspectorHTML\|function fieldHTML\|opt-mode\|rew-mode\|data-fkey' reference/src/desktop/60-ui.js` |
 | Текст, маркеры `[RRGGBB]`/`[-]`, «Служебные символы» | `cards/text-editor.md` | `grep -n 'function paintText\|stripMarkers\|textTokens\|ui.syms\|toggle-syms\|ins-color' reference/src/shared/28-text-model-utils.js reference/src/desktop/60-ui.js` |
@@ -31,7 +31,7 @@
 - `cards/registry-dicts.md` — `data/registry.yaml`, парсер `TAGS`, словари в source `30-registry-data-state.js`.
 - `cards/plugins.md` — манифест YAML, установка, блоки `@plugin/block`, экспорт `expand` (source `40-plugins.js`).
 - `cards/xml-export.md` — `attrStr`, `nodeXML`, `questXML`, ZIP/скачивание (source `50-xml-io.js`).
-- `cards/xml-import.md` — `parseQuestXML`, `buildImportedProject` (`50-xml-io.js`), `validate` (`shared/50-validate.js`).
+- `cards/xml-import.md` — `parseQuestXML`, `buildImportedProject` (`shared/50-xml-core.js`), target-обвязка импорта (`50-xml-io.js`), `validate` (`shared/50-validate.js`).
 - `cards/step-tree.md` — палитра, добавление/удаление/дубли/перемещение, DnD (`60-ui.js`).
 - `cards/block-editor.md` — инспектор, `fieldHTML`, option/reward, условия (`60-ui.js`).
 - `cards/text-editor.md` — `paintText`, видимый текст vs raw-маркеры (`30-registry-data-state.js`/`60-ui.js`).
