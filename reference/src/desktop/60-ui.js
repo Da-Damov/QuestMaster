@@ -358,7 +358,6 @@ function exportProjectJSON(){
     bundledPlugins: includePlugins ? bundledPluginsForProject(p) : []
   };
   download(safeName(p.name||"project")+".qfproject.json", new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
-  toast(includePlugins?"Проект экспортирован (JSON, с плагинами)":"Проект экспортирован (JSON, без плагинов)");
 }
 function normalizeImportedProject(p){
   if(!p||typeof p!=="object") return null;
@@ -659,12 +658,10 @@ const choices=exportPluginChoices(p);
 const collHTML=_pluginExportCollisions.length?`<div class="regnote" style="margin-top:10px"><b>Переименованы квесты плагинов</b><div class="fhint">Одинаковые имена файлов внутри одного плагина были переименованы при экспорте:</div>${_pluginExportCollisions.map(c=>`<div class="fhint">• ${esc(c.plugin)}: <span class="mono">${esc(c.from)}</span> → <span class="mono">${esc(c.to)}</span></div>`).join("")}</div>`:"";
 const plugHTML=choices.length?`<div class="regnote" style="margin-top:10px"><b>Квесты плагинов</b><div class="fhint">Отметь плагины, чьи квесты нужно положить в подпапку <span class="mono">${esc(pluginExportSubdir())}/</span> внутри экспорта. Квесты проекта остаются в корне.</div>
 ${choices.map(c=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="export-plugin-toggle" data-name="${escA(c.name)}" ${c.enabled?"checked":""} ${(!c.installed||!c.questCount||c.locked)?"disabled":""} style="margin-top:3px"><div><div><b>${esc(c.name)}</b> <span class="mono">v${esc(c.version)}</span>${c.scope==="builtin"?` <span class="plgtag" style="color:var(--acc,#8ab4ff)">встроенный</span>`:c.scope==="global"?` <span class="plgtag">глобальный</span>`:""}${c.bundled&&c.scope!=="builtin"?` <span class="plgtag">в комплекте</span>`:""}${!c.installed?` <span class="plgtag">не установлен</span>`:""}${!c.questCount?` <span class="plgtag">нет квестов</span>`:` <span class="plgtag">${c.questCount} квест.</span>`}</div>${c.quests.length?`<div class="fhint">${c.quests.map(esc).join(", ")}</div>`:""}</div></label>`).join("")}</div>`:"";
-const dstBtns=`${["pc","android"].map(x=>`<button data-act="export-dst" data-dst="${x}" class="${ui.exportDst===x?"on":""}">${x==="pc"?"ПК":"Android"}</button>`).join("")}`;
 openModal(`<h3>⇩ Экспорт проекта «${esc(p.name)}»</h3>
-<div class="seg" style="margin-bottom:12px">${dstBtns}</div>
-<p style="font-size:12.5px;color:var(--dim)">ZIP повторяет дерево папок 1:1. Распакуй содержимое в <span class="mono">${exportDstPath()}</span> и перезайди в мир.</p>
+<p style="font-size:12.5px;color:var(--dim)">ZIP повторяет дерево папок проекта 1:1.</p>
 ${plugHTML}
-<label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0;cursor:pointer"><input type="checkbox" data-act="export-include-plugins" ${ui.exportIncludePlugins!==false?"checked":""} style="margin-top:3px"><div><b>Включать плагины в JSON проекта</b><div class="fhint">В \`.qfproject.json\` будут вложены манифесты/quests используемых плагинов (по умолчанию включено).</div></div></label>
+<label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer"><input type="checkbox" data-act="export-include-plugins" ${ui.exportIncludePlugins!==false?"checked":""} style="width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:2px 0 0;accent-color:var(--acc)"><div style="min-width:0;flex:1"><b>Включать плагины в JSON проекта</b><div class="fhint">В \`.qfproject.json\` будут вложены манифесты/quests используемых плагинов (по умолчанию включено).</div></div></label>
 <pre class="xml exptree">${esc(p.name+"/\n"+files.map(f=>"  "+f.path).join("\n"))}</pre>
 <p style="font-size:12px;color:var(--dim)">${xmls.length} XML · ${files.length-xmls.length-metas.length} папок · ${metas.length} служебн.</p>
 ${collHTML}
@@ -742,12 +739,12 @@ case"copy-xml":{const q=activeQuest();if(!q)break;const x=questXML(q);
 case"export":openExport();break;
 case"export-zip":{const files=exportFiles();if(!files.length){toast("Проект пуст — нечего экспортировать");break}
 const errTxt=pluginExportErrorText(_pluginExportDiag);const collTxt=pluginExportCollisionText(_pluginExportCollisions);
-const go=()=>{download(safeName(proj().name)+".zip",zipStore(files));toast(collTxt?"ZIP скачан (есть переименования квестов плагинов — см. экспорт)":"ZIP скачан — распакуй в "+exportDstPath());if(collTxt)console.info(collTxt)};
+const go=()=>{download(safeName(proj().name)+".zip",zipStore(files));if(collTxt)console.info(collTxt)};
 if(errTxt){openConfirm("Ошибка экспорта плагинов",errTxt+"\n\nЭкспорт будет содержать пометки об ошибках в местах блоков.","Скачать с пометками",go);break}
 go();break}
 case"export-xml":{const q=activeQuest();if(!q)break;const diag=[];const x=questXML(q,diag);
 const errTxt=pluginExportErrorText(diag);
-const go=()=>{download(q.file,new Blob([x],{type:"application/xml"}));toast(q.file+" скачан")};
+const go=()=>{download(q.file,new Blob([x],{type:"application/xml"}))};
 if(errTxt){openConfirm("Ошибка экспорта плагинов",errTxt+"\n\nXML будет содержать пометки об ошибках в местах блоков.","Скачать с пометками",go);break}
 go();break}
 case"prob-goto":{S.qid=d.q;d.uid?setSel(d.uid):(sel={type:"quest"},selIds.clear());ui.rtab="ins";save();renderAll();
@@ -803,7 +800,7 @@ if(!S.projects.length)S.projects.push({id:uid(),name:"Мой проект",plugi
 if(S.pid===p.id){S.pid=S.projects[0].id;S.qid=allQuests(proj().tree)[0]?.q.id||null}
 save();renderAll();toast("Проект удалён","Отменить",()=>{if(lastDeleted){S.projects.splice(Math.min(lastDeleted.idx,S.projects.length),0,lastDeleted.p);lastDeleted=null;save();renderAll()}})});break}
 case"reg-sel":ui.regTag=d.tag;openRegistry();break;
-case"reg-tab":ui.regTab=d.t;openRegistry();break;case"export-dst":{ui.exportDst=d.dst;openExport();break}
+case"reg-tab":ui.regTab=d.t;openRegistry();break;
 case"export-plugin-toggle":{const p=proj();if(!p||!d.name)break;const pl=PLUGINS.find(x=>x.name===d.name); if(pluginIsBuiltin(pl))break; setProjectPluginExport(p,d.name,el.checked);p.modified=Date.now();save();openExport();break}
 case"reg-dl":download("registry.yaml",new Blob([REGISTRY_YAML],{type:"text/yaml"}));toast("registry.yaml скачан");break;
 case"modal-close":newProjDraft=null;closeModal();break;
