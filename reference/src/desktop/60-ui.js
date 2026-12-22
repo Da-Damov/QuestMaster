@@ -664,7 +664,7 @@ openModal(`<h3>⇩ Экспорт проекта «${esc(p.name)}»</h3>
 <div class="seg" style="margin-bottom:12px">${dstBtns}</div>
 <p style="font-size:12.5px;color:var(--dim)">ZIP повторяет дерево папок 1:1. Распакуй содержимое в <span class="mono">${exportDstPath()}</span> и перезайди в мир.</p>
 ${plugHTML}
-<label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0;cursor:pointer"><input type="checkbox" data-act="export-include-plugins" ${ui.exportIncludePlugins!==false?"checked":""} style="margin-top:3px"><div><b>Включать плагины в JSON проекта</b><div class="fhint">В `.qfproject.json` будут вложены манифесты/quests используемых плагинов (по умолчанию включено).</div></div></label>
+<label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0;cursor:pointer"><input type="checkbox" data-act="export-include-plugins" ${ui.exportIncludePlugins!==false?"checked":""} style="margin-top:3px"><div><b>Включать плагины в JSON проекта</b><div class="fhint">В \`.qfproject.json\` будут вложены манифесты/quests используемых плагинов (по умолчанию включено).</div></div></label>
 <pre class="xml exptree">${esc(p.name+"/\n"+files.map(f=>"  "+f.path).join("\n"))}</pre>
 <p style="font-size:12px;color:var(--dim)">${xmls.length} XML · ${files.length-xmls.length-metas.length} папок · ${metas.length} служебн.</p>
 ${collHTML}
