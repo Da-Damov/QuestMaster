@@ -11,14 +11,14 @@
 
 ## Входной якорь
 
-- `reference/questforge-desktop.html` — `function inspectorHTML(){`
+- `reference/src/desktop/60-ui.js` — `function inspectorHTML(){`
 
 ## Быстрый вход
 
 ```bash
-grep -n 'function fieldHTML\|function inspectorHTML\|data-act="opt-mode"\|data-act="rew-mode"\|data-fkey\|data-qkey' reference/*.html | head -30
-sed -n '1049,1132p' reference/questforge-desktop.html
-sed -n '1370,1390p' reference/questforge-desktop.html
+grep -n 'function fieldHTML\|function inspectorHTML\|data-act="opt-mode"\|data-act="rew-mode"\|data-fkey\|data-qkey' reference/src/desktop/60-ui.js reference/src/mobile/60-ui.js | head -30
+sed -n '1049,1132p' reference/src/desktop/60-ui.js
+sed -n '1370,1390p' reference/src/desktop/60-ui.js
 ```
 
 ## Границы и строки
@@ -110,7 +110,7 @@ sed -n '1370,1390p' reference/questforge-desktop.html
 ## Локальный смоук-чек
 
 ```bash
-grep -n 'data-fkey\|data-qkey\|data-act="opt-mode"\|data-act="rew-mode"' reference/*.html | head -20
+grep -n 'data-fkey\|data-qkey\|data-act="opt-mode"\|data-act="rew-mode"' reference/src/desktop/60-ui.js reference/src/mobile/60-ui.js | head -20
 # в браузере:
 # 1) выбрать шаг → изменить id у обычного шага: ссылки to/auto обновились;
 # 2) переключить опцию в авто и обратно — атрибуты to/text vs auto/check/start;

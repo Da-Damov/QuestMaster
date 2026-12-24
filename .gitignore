@@ -12,7 +12,6 @@ src-tauri/gen/apple/**/DerivedData/
 # ── Сгенерированное веб-содержимое ────────────────────────────
 dist/
 *.tmp
-.opencode/skills
 
 # ── Артефакты сборки ──────────────────────────────────────────
 artifacts/
@@ -42,7 +41,7 @@ signing.properties
 # ── Node (если ставил @tauri-apps/cli через npm) ──────────────
 node_modules/
 
-# ── Python (prepare-web.sh, xlsx2json.py) ─────────────────────
+# ── Python (prepare-web.sh, xlsx2yaml.py) ─────────────────────
 __pycache__/
 *.py[cod]
 .venv/
@@ -61,5 +60,6 @@ desktop.ini
 *~
 *.swp
 *.log
-/.opencode
-.opencode/
+.opencode/*
+!.opencode/skills/
+!.opencode/skills/**

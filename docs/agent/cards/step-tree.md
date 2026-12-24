@@ -11,14 +11,14 @@
 
 ## Входной якорь
 
-- `reference/questforge-desktop.html` — `function insertPal(i){`
+- `reference/src/desktop/60-ui.js` — `function insertPal(i){`
 
 ## Быстрый вход
 
 ```bash
-grep -n 'SYS_STEPS\|function resolveTarget\|function makePresetNode\|function insertPal\|function delBlk\|function dupBlk\|function shiftBlk\|dragstart\|touchstart' reference/*.html
-sed -n '1017,1048p' reference/questforge-desktop.html
-sed -n '1220,1266p' reference/questforge-desktop.html
+grep -n 'SYS_STEPS\|function resolveTarget\|function makePresetNode\|function insertPal\|function delBlk\|function dupBlk\|function shiftBlk\|dragstart\|touchstart' reference/src/desktop/60-ui.js reference/src/mobile/60-ui.js
+sed -n '1017,1048p' reference/src/desktop/60-ui.js
+sed -n '1220,1266p' reference/src/desktop/60-ui.js
 ```
 
 ## Границы и строки
@@ -112,7 +112,7 @@ sed -n '1220,1266p' reference/questforge-desktop.html
 
 ```bash
 # статически:
-grep -n 'data-act="pal-ins"\|data-act="b-up"\|data-act="b-del"\|data-pal=' reference/*.html | head
+grep -n 'data-act="pal-ins"\|data-act="b-up"\|data-act="b-del"\|data-pal=' reference/src/desktop/60-ui.js reference/src/mobile/60-ui.js | head
 # в браузере (dist/index.html):
 # 1) открыть квест, выбрать шаг/контейнер, вставить блок из палитры;
 # 2) перетащить шаг между шагами (desktop) / удержать и перетащить (mobile);

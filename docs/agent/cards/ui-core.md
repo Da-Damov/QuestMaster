@@ -11,15 +11,15 @@
 
 ## Входной якорь
 
-- `reference/questforge-desktop.html` — `document.addEventListener("click",e=>{`
+- `reference/src/desktop/60-ui.js` — `document.addEventListener("click",e=>{`
 
 ## Быстрый вход
 
 ```bash
-grep -n 'document.addEventListener("click"\|function openModal\|function toast\|function renderAll\|color-scheme\|\.btn{\|clip-path' reference/*.html
-sed -n '7,42p' reference/questforge-desktop.html
-sed -n '1278,1369p' reference/questforge-desktop.html
-sed -n '1171,1204p' reference/questforge-desktop.html
+grep -n 'document.addEventListener("click"\|function openModal\|function toast\|function renderAll\|color-scheme\|\.btn{\|clip-path' reference/src/desktop/60-ui.js reference/src/desktop/10-styles.css
+sed -n '7,42p' reference/src/desktop/60-ui.js
+sed -n '1278,1369p' reference/src/desktop/60-ui.js
+sed -n '1171,1204p' reference/src/desktop/60-ui.js
 ```
 
 ## Границы и строки
@@ -124,7 +124,7 @@ sed -n '1171,1204p' reference/questforge-desktop.html
 ## Локальный смоук-чек
 
 ```bash
-grep -n 'data-act="theme"\|color-scheme\|\.btn{' reference/*.html | head -20
+grep -n 'data-act="theme"\|color-scheme\|\.btn{' reference/src/desktop/60-ui.js reference/src/desktop/10-styles.css | head -20
 # в браузере:
 # 1) переключить тему: меняются data-theme и color-scheme, select/option в теме;
 # 2) открыть/закрыть модалку, промпт, подтверждение, тост с «Отменить»;

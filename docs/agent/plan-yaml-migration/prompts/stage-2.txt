@@ -1,0 +1,1 @@
+Прочитай AGENTS.md, docs/agent/HANDOFF.md, docs/agent/INDEX.md и docs/agent/plan-yaml-migration/stage-2-registry.md. Выполни только этап 2 по этому плану. Не начинай этапы 3-4. Соблюдай AGENTS.md. Перед ответом выполни проверки из этапа и дай краткую сводку: что изменено / что не трогалось / проверки / коммиты.

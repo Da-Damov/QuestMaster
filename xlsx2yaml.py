@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-GigaListBS.xlsx → data/dictionaries/*.json
+GigaListBS.xlsx → data/dictionaries/*.yaml
 
 Учитывает реальные особенности таблицы:
   • разный регистр и синонимы шапок («Русский перевод» / «Русский Перевод» / «Русское название»)
@@ -10,7 +10,7 @@ GigaListBS.xlsx → data/dictionaries/*.json
   • Питомцы: строка с «???» отбрасывается
   • Мобы: номера с пропусками сохраняются как есть
 
-НЕ трогает: colors_text.json, ui_ids.json, sprites.json (этих листов в xlsx нет).
+НЕ трогает: colors_text.yaml, ui_ids.yaml, sprites.yaml (этих листов в xlsx нет).
 """
 
 import argparse
@@ -18,6 +18,11 @@ import json
 import re
 import sys
 from pathlib import Path
+
+try:
+    import yaml
+except ImportError:
+    sys.exit("Нужен PyYAML:  sudo pacman -S python-yaml   либо   pip install pyyaml")
 
 try:
     from openpyxl import load_workbook
@@ -164,9 +169,18 @@ def table(title, columns, rows, notes=None):
 
 def named(rows, title, notes=None, extra=None):
     cols = [RU, NAME] + (extra or [])
-    return table(title, cols, [{RU: r.get("ru", ""), NAME: r["name"],
-                                **{c: r.get(k, "") for c, k in (extra_map(extra) or {}).items()}}
-                               for r in rows], notes)
+    def row(r):
+        d = {RU: r.get("ru", ""), NAME: r["name"]}
+        if extra:
+            # Для рецептов сохраняем оба ключа (Верстак/Верстаки), как в существующих YAML.
+            if TABLE in extra or TABLES in extra:
+                d[TABLE] = r.get("table", "")
+                d[TABLES] = r.get("tables", "")
+            else:
+                for c, k in (extra_map(extra) or {}).items():
+                    d[c] = r.get(k, "")
+        return d
+    return table(title, cols, [row(r) for r in rows], notes)
 
 
 def extra_map(extra):
@@ -174,7 +188,9 @@ def extra_map(extra):
 
 
 def write(path, obj, dry):
-    txt = json.dumps(obj, ensure_ascii=False, indent=1) + "\n"
+    txt = yaml.safe_dump(obj, allow_unicode=True, sort_keys=False, width=10000)
+    if not txt.endswith("\n"):
+        txt += "\n"
     if dry:
         print(f"  [dry-run] {path}  ({len(obj['rows'])} строк)")
         return
@@ -203,7 +219,7 @@ def colors_from_md(md_path):
 # ─────────────────────────── main ───────────────────────────
 
 def main():
-    ap = argparse.ArgumentParser(description="GigaListBS.xlsx → табличные JSON-словари")
+    ap = argparse.ArgumentParser(description="GigaListBS.xlsx → табличные YAML-словари")
     ap.add_argument("xlsx", nargs="?", help="путь к GigaListBS*.xlsx")
     ap.add_argument("--out", default="data/dictionaries", help="каталог назначения")
     ap.add_argument("--dry-run", action="store_true", help="ничего не писать, только отчёт")
@@ -251,7 +267,7 @@ def main():
 
     # ── предметы ──
     items, sk = collect(sheets.get("items"), report)
-    write(out / "items.json", named(items, "Предметы", sheets["items"]["notes"] if sheets.get("items") else None), a.dry_run)
+    write(out / "items.yaml", named(items, "Предметы", sheets["items"]["notes"] if sheets.get("items") else None), a.dry_run)
     report["items"] = {"итого": len(items), "пропущено": sk}
 
     # ── мобы ──
@@ -269,7 +285,7 @@ def main():
     ids = {m["id"] for m in mobs}
     gaps = [i for i in range(max(ids) + 1) if i not in ids] if ids else []
     report["mobs"] = {"итого": len(mobs), "пропущено": sk, "пропуски номеров": gaps}
-    write(out / "mobs.json",
+    write(out / "mobs.yaml",
           table("Мобы", [NUM, RU, NAME],
                 [{NUM: m["id"], RU: m.get("ru", ""), NAME: m["name"]} for m in mobs],
                 [{"placement": "top", "level": "info",
@@ -286,7 +302,7 @@ def main():
             added.append(nm)
     report["npcs"] = {"итого": len(npcs), "пропущено": sk,
                       "переименовано": NPC_RENAME, "добавлено": added}
-    write(out / "npcs.json",
+    write(out / "npcs.yaml",
           named(npcs, "Квестовые NPC",
                 [{"placement": "top", "level": "info",
                   "text": "Имена крестьян по гайду (MalePeasant/FemalePeasant); лист NPC в xlsx устарел. Fuza добавлен."}]),
@@ -295,7 +311,7 @@ def main():
     # ── питомцы ──
     pets, sk = collect(sheets.get("pets"), report)
     report["pets"] = {"итого": len(pets), "пропущено": sk}
-    write(out / "pets.json", named(pets, "Питомцы"), a.dry_run)
+    write(out / "pets.yaml", named(pets, "Питомцы"), a.dry_run)
 
     # ── рецепты: объединение всех листов ──
     per_table = {}
@@ -305,7 +321,7 @@ def main():
             r["table"] = tbl
         per_table[tbl] = rows
         report[kind] = {"итого": len(rows), "пропущено": sk}
-        write(out / f"{kind}.json",
+        write(out / f"{kind}.yaml",
               named(rows, f"Рецепты — {tbl}", None, extra=[TABLE]),
               a.dry_run)
 
@@ -330,7 +346,7 @@ def main():
         "лист «Рецепты» неполон": bool(only_per_table),
         "Player": "листа нет — пара name+type для type=\"Player\" не проверяется",
     }
-    write(out / "recipes_all.json",
+    write(out / "recipes_all.yaml",
           named(merged, "Рецепты (все)",
                 [{"placement": "top", "level": "warning",
                   "text": "Объединение всех листов: лист «Рецепты» неполон. Верстаки — известные типы; для Player списка нет."}],
@@ -341,13 +357,13 @@ def main():
     if a.with_achievements:
         ach, sk = collect(sheets.get("achievements"), report)
         report["achievements"] = {"итого": len(ach), "пропущено": sk}
-        write(out / "achievements.json", named(ach, "Достижения"), a.dry_run)
+        write(out / "achievements.yaml", named(ach, "Достижения"), a.dry_run)
 
     # ── цвета из colors.md ──
     if a.colors:
         c = colors_from_md(a.colors)
         report["spawner_colors"] = {"итого": len(c["rows"])}
-        write(out / "spawner_colors.json", c, a.dry_run)
+        write(out / "spawner_colors.yaml", c, a.dry_run)
 
     # ── отчёт ──
     print("\n── Отчёт ──")
@@ -364,7 +380,7 @@ def main():
         print(f"«Рецепты» неполон: {len(opt)} имён есть только в листах по верстакам, например "
               + ", ".join(x["name"] for x in opt[:6]))
     print("Player: листа нет → пара name+type для Player не проверяется (info, не ошибка)")
-    print("\nНе тронуты (листов нет в xlsx): colors_text.json, ui_ids.json, sprites.json")
+    print("\nНе тронуты (листов нет в xlsx): colors_text.yaml, ui_ids.yaml, sprites.yaml")
 
     if a.report:
         Path(a.report).write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

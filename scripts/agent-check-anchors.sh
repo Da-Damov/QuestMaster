@@ -61,6 +61,29 @@ for path in sorted((root / "docs/agent/cards").glob("*.md")):
     if not found:
         fail(path.name + " has no Входной якорь anchor")
 
+# Marker zones must exist in both source targets (split-monolith contract).
+marker_pairs = [
+    ("/*QF-REGISTRY-BEGIN*/", "/*QF-REGISTRY-END*/"),
+    ("/*QF-DATA-BEGIN*/", "/*QF-DATA-END*/"),
+    ("/*QF-BUNDLED-PLUGINS-BEGIN*/", "/*QF-BUNDLED-PLUGINS-END*/"),
+]
+for target in ("desktop", "mobile"):
+    src_dir = root / "reference/src" / target
+    if not src_dir.is_dir():
+        fail(f"missing source dir reference/src/{target}")
+        continue
+    parts = sorted(p for p in src_dir.iterdir() if p.is_file())
+    blob = "".join(p.read_text(encoding="utf-8") for p in parts)
+    for begin, end in marker_pairs:
+        b = blob.count(begin)
+        e = blob.count(end)
+        if b != 1 or e != 1:
+            fail(f"{target}: marker pair {begin}..{end} occurs {b}/{e} times in source")
+        elif blob.find(begin) > blob.find(end):
+            fail(f"{target}: marker {begin} appears after {end}")
+    if "</body>" not in blob or "</html>" not in blob:
+        fail(f"{target}: source missing </body>/</html> tail")
+
 if failed:
     sys.exit(1)
 print("OK: line limits and card anchors")

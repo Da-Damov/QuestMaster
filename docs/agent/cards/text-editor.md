@@ -10,31 +10,24 @@
 
 ## Входной якорь
 
-- `reference/questforge-desktop.html` — `function paintText(s){`
+- `reference/src/shared/28-text-model-utils.js` — `function paintText(s){`
 
 ## Быстрый вход
 
 ```bash
-grep -n 'function paintText\|const stripMarkers\|function textTokens\|function wrapVisibleColor\|ui\.syms\|toggle-syms\|ins-color\|ins-nl' reference/*.html
-sed -n '476,515p' reference/questforge-desktop.html
-sed -n '1085,1116p' reference/questforge-desktop.html
-sed -n '1305,1337p' reference/questforge-desktop.html
+grep -n 'function paintText\|const stripMarkers\|function textTokens\|function wrapVisibleColor' reference/src/shared/28-text-model-utils.js
+grep -n 'ui\.syms\|toggle-syms\|ins-color\|ins-nl\|captureTextFocus\|restoreTextFocus' reference/src/desktop/30-registry-data-state.js reference/src/desktop/60-ui.js
 ```
 
 ## Границы и строки
 
 | Файл | Что | Строки |
 |---|---|---:|
-| desktop | `paintText`, `stripMarkers` | 476–483 |
-| desktop | `textTokens`, `tokensRaw`, `stackAt`, `stackDiff`, `insertTokenIdx`, `replaceVisible`, `applyVisibleEdit` | 484–500 |
-| desktop | `visibleUnits`, `serializeUnits`, `wrapVisibleColor` | 501–515 |
-| desktop | поля текста/палитра цвета в инспекторе | 1059–1091, 1110–1116 |
-| desktop | click: `toggle-syms`, `ins-color`, `ins-nl` | 1305, 1330–1337 |
-| desktop | input/scroll/focus-восстановление | 1391–1402, 527–537 |
-| mobile | `paintText`, `stripMarkers` | 737–744 |
-| mobile | `textTokens` … `wrapVisibleColor` | 745–775 |
-| mobile | поля текста в инспекторе, `toggle-syms` | 1344–1379, 1572 |
-| mobile | click: `ins-color`, `ins-nl`; input | 1604–1611, 1665–1673 |
+| shared | `paintText`..`wrapVisibleColor`, `esc/escA`, `clone` | `28-text-model-utils.js` (по grep) |
+| desktop | `captureTextFocus`/`restoreTextFocus`, `lastTa`, `ui.syms` | `30-registry-data-state.js` (по grep) |
+| desktop | поля текста/палитра, `toggle-syms`/`ins-color`/`ins-nl`, input | `60-ui.js` (по grep) |
+| mobile | `captureTextFocus`/`restoreTextFocus`, `lastTa`, `ui.syms` | `30-registry-data-state.js` (по grep) |
+| mobile | поля текста/палитра, `toggle-syms`/`ins-color`/`ins-nl`, input | `60-ui.js` (по grep) |
 
 ## Инварианты
 
@@ -104,7 +97,7 @@ sed -n '1305,1337p' reference/questforge-desktop.html
 ## Локальный смоук-чек
 
 ```bash
-grep -n 'ui\.syms\|ins-color\|ins-nl\|toggle-syms' reference/*.html | head -20
+grep -n 'ui\.syms\|ins-color\|ins-nl\|toggle-syms' reference/src/desktop/30-registry-data-state.js reference/src/desktop/60-ui.js | head -20
 # в браузере:
 # 1) ввести текст, выделить слово, выбрать цвет в палитре, нажать «Вставить [цвет]…[-]»;
 # 2) превью окрашено, маркеры скрыты, курсор/выделение не потеряны;

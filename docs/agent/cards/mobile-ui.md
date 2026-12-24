@@ -11,15 +11,15 @@
 
 ## Входной якорь
 
-- `reference/questforge-mobile.html` — `function renderSelbar(){`
+- `reference/src/mobile/60-ui.js` — `function renderSelbar(){`
 
 ## Быстрый вход
 
 ```bash
-grep -n 'id="selbar"\|id="sheet"\|id="mnav"\|function renderSelbar\|function renderAll\|function openMoveBlk\|function startTouchDrag\|touchstart' reference/questforge-mobile.html
-sed -n '343,371p' reference/questforge-mobile.html
-sed -n '1256,1270p' reference/questforge-mobile.html
-sed -n '1699,1802p' reference/questforge-mobile.html
+grep -n 'id="selbar"\|id="sheet"\|id="mnav"\|function renderSelbar\|function renderAll\|function openMoveBlk\|function startTouchDrag\|touchstart' reference/src/mobile/60-ui.js
+sed -n '343,371p' reference/src/mobile/60-ui.js
+sed -n '1256,1270p' reference/src/mobile/60-ui.js
+sed -n '1699,1802p' reference/src/mobile/60-ui.js
 ```
 
 ## Границы и строки
@@ -101,7 +101,7 @@ sed -n '1699,1802p' reference/questforge-mobile.html
 ## Локальный смоук-чек
 
 ```bash
-grep -n 'data-act="mtab"\|data-act="sheet-open"\|data-act="blk-move"' reference/questforge-mobile.html | head -20
+grep -n 'data-act="mtab"\|data-act="sheet-open"\|data-act="blk-move"' reference/src/mobile/60-ui.js | head -20
 # в браузере на mobile/эмуляторе (dist/index.html):
 # 1) открыть квест, тап по блоку — виден #selbar с ⤴/↑/↓;
 # 2) тап «⚙ Свойства» — шторка с инспектором; закрытие/переход вкладки закрывает шторку;

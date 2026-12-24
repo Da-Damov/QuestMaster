@@ -7,18 +7,18 @@
 
 | Область / симптом | Карточка | Стартовая grep-команда |
 |---|---|---|
-| Сборка `dist/`, зоны QF, маппинг словарей, bundled-плагины, `</body>` | `cards/build-pipeline.md` | `grep -n 'QF-REGISTRY-BEGIN\|QF-REGISTRY-END\|QF-DATA-BEGIN\|QF-DATA-END\|QF-BUNDLED-PLUGINS-BEGIN\|</body>' reference/*.html scripts/prepare-web.sh` |
-| Реестр тегов, `attributes`, справочники, палитра | `cards/registry-dicts.md` | `grep -n 'REGISTRY_YAML\|qfYamlParse\|const TAGS\|buildPalette\|QF-DATA' reference/*.html` |
-| Плагины: манифест YAML, установка, builtin/global bundled, экспорт expand | `cards/plugins.md` | `grep -n 'BUNDLED_PLUGINS\|parsePluginManifest\|PLUGIN_MANIFEST_NAMES\|syncPluginTags\|pluginExpandNode\|openPlugins\|PLUGIN_STORE_KEY' reference/questforge-desktop.html` |
-| Экспорт квеста, `questXML/nodeXML/attrStr`, пустые строки | `cards/xml-export.md` | `grep -n 'function attrStr\|function nodeXML\|function questXML\|function zipStore\|function download' reference/*.html` |
-| Импорт XML, парсер, валидатор, тексты ошибок | `cards/xml-import.md` | `grep -n 'function parseQuestXML\|function cleanWrappedXMLText\|function validate' reference/*.html` |
-| Дерево шагов, палитра, DnD, уникальность системных шагов | `cards/step-tree.md` | `grep -n 'SYS_STEPS\|uniqStepId\|function resolveTarget\|function insertPal\|dragstart\|touchstart' reference/*.html` |
-| Редактор опций/наград/условий, инспектор, поля | `cards/block-editor.md` | `grep -n 'function inspectorHTML\|function fieldHTML\|opt-mode\|rew-mode\|data-fkey' reference/*.html` |
-| Текст, маркеры `[RRGGBB]`/`[-]`, «Служебные символы» | `cards/text-editor.md` | `grep -n 'function paintText\|stripMarkers\|textTokens\|ui.syms\|toggle-syms\|ins-color' reference/*.html` |
-| Tauri, `window.QF`/`__TAURI__`, сохранение/скачивание, фолбэки | `cards/tauri-bridge.md` | `grep -n 'window.QF\|__TAURI__\|localStorage\|function syncProjectFolder\|function importProjectFromFolder' reference/*.html web/bridge.js` |
-| Mobile: selbar, шторка, тап, тач-драг, color-scheme | `cards/mobile-ui.md` | `grep -n 'selbar\|#sheet\|ui.sheet\|renderSelbar\|touchstart\|color-scheme' reference/questforge-mobile.html` |
-| UI-ядро: делегация `data-act`, модалки, тосты, CSS/clip-path | `cards/ui-core.md` | `grep -n 'document.addEventListener("click"\|openModal\|function toast\|clip-path\|\.btn{' reference/*.html` |
-| Проекты, модель узлов, undo/redo, сохранение, дерево проекта | `cards/project-storage.md` | `grep -n 'const LS=\|function seed\|function commit\|function undo\|function save\|function syncProjectFolder' reference/*.html` |
+| Сборка `dist/`, ассемблер, зоны QF, маппинг словарей, bundled-плагины | `cards/build-pipeline.md` | `grep -n 'QF-REGISTRY-BEGIN\|QF-DATA-BEGIN\|QF-BUNDLED-PLUGINS-BEGIN' reference/src/desktop/30-registry-data-state.js reference/src/desktop/40-plugins.js scripts/prepare-web.sh` |
+| Реестр тегов, `attributes`, справочники, палитра | `cards/registry-dicts.md` | `grep -n 'REGISTRY_YAML\|qfYamlParse\|const TAGS\|buildPalette' reference/src/desktop/30-registry-data-state.js` |
+| Плагины: манифест YAML, установка, builtin/global bundled, экспорт expand | `cards/plugins.md` | `grep -n 'parsePluginManifest\|syncPluginTags\|pluginExpandNode\|pluginValidateNode' reference/src/shared/35-plugin-core.js; grep -n 'BUNDLED_PLUGINS\|openPlugins\|PLUGIN_STORE_KEY' reference/src/desktop/40-plugins.js` |
+| Экспорт квеста, `questXML/nodeXML/attrStr`, пустые строки | `cards/xml-export.md` | `grep -n 'function attrStr\|function nodeXML\|function questXML\|function zipStore\|function download' reference/src/desktop/50-xml-io.js` |
+| Импорт XML, парсер, валидатор, тексты ошибок | `cards/xml-import.md` | `grep -n 'function parseQuestXML\|function cleanWrappedXMLText\|function buildImportedProject' reference/src/shared/50-xml-core.js; grep -n 'function validate' reference/src/shared/50-validate.js` |
+| Дерево шагов, палитра, DnD, уникальность системных шагов | `cards/step-tree.md` | `grep -n 'SYS_STEPS\|uniqStepId\|function resolveTarget\|function insertPal\|dragstart\|touchstart' reference/src/desktop/60-ui.js` |
+| Редактор опций/наград/условий, инспектор, поля | `cards/block-editor.md` | `grep -n 'function inspectorHTML\|function fieldHTML\|opt-mode\|rew-mode\|data-fkey' reference/src/desktop/60-ui.js` |
+| Текст, маркеры `[RRGGBB]`/`[-]`, «Служебные символы» | `cards/text-editor.md` | `grep -n 'function paintText\|stripMarkers\|textTokens\|ui.syms\|toggle-syms\|ins-color' reference/src/shared/28-text-model-utils.js reference/src/desktop/60-ui.js` |
+| Tauri, `window.QF`/`__TAURI__`, сохранение/скачивание, фолбэки | `cards/tauri-bridge.md` | `grep -n 'window.QF\|__TAURI__\|localStorage\|function syncProjectFolder\|function importProjectFromFolder' reference/src/desktop/50-xml-io.js web/bridge.js` |
+| Mobile: selbar, шторка, тап, тач-драг, color-scheme | `cards/mobile-ui.md` | `grep -n 'selbar\|#sheet\|ui.sheet\|renderSelbar\|touchstart\|color-scheme' reference/src/mobile/60-ui.js reference/src/mobile/10-styles.css` |
+| UI-ядро: делегация `data-act`, модалки, тосты, CSS/clip-path | `cards/ui-core.md` | `grep -n 'document.addEventListener(\"click\"' reference/src/desktop/60-ui.js; grep -n 'clip-path\|\.btn{' reference/src/desktop/10-styles.css | head` |
+| Проекты, модель узлов, undo/redo, сохранение, дерево проекта | `cards/project-storage.md` | `grep -n 'const LS=\|function seed\|function commit\|function undo\|function save\|function syncProjectFolder' reference/src/desktop/30-registry-data-state.js reference/src/desktop/50-xml-io.js` |
 | Формат XML-квестов игры: теги, атрибуты, шаблоны, авто-опции | `DOMAIN.md`, `../guide-quest-xml.md` | `grep -n 'name:\|key:' data/registry.yaml \| head` |
 | Протокол сессии, багфикс, фичи, смоук, resume | `PROTOCOL.md` | `sed -n '1,120p' docs/agent/PROTOCOL.md` |
 | Состояние передачи между сессиями | `HANDOFF.md` | `cat docs/agent/HANDOFF.md` |
@@ -27,16 +27,16 @@
 
 ## Карточки
 
-- `cards/build-pipeline.md` — `scripts/prepare-web.sh`, зоны `QF-*`, `dist/`.
-- `cards/registry-dicts.md` — `data/registry.yaml`, парсер `TAGS`, словари.
-- `cards/plugins.md` — манифест YAML, установка, блоки `@plugin/block`, экспорт `expand`.
-- `cards/xml-export.md` — `attrStr`, `nodeXML`, `questXML`, ZIP/скачивание.
-- `cards/xml-import.md` — `parseQuestXML`, `buildImportedProject`, `validate`.
-- `cards/step-tree.md` — палитра, добавление/удаление/дубли/перемещение, DnD.
-- `cards/block-editor.md` — инспектор, `fieldHTML`, option/reward, условия.
-- `cards/text-editor.md` — `paintText`, видимый текст vs raw-маркеры.
+- `cards/build-pipeline.md` — `scripts/assemble.py`, `scripts/prepare-web.sh`, source в `reference/src/`, зоны `QF-*`, `dist/`.
+- `cards/registry-dicts.md` — `data/registry.yaml`, парсер `TAGS`, словари в source `30-registry-data-state.js`.
+- `cards/plugins.md` — манифест YAML, установка, блоки `@plugin/block`, экспорт `expand` (source `40-plugins.js`).
+- `cards/xml-export.md` — `attrStr`, `nodeXML`, `questXML`, ZIP/скачивание (source `50-xml-io.js`).
+- `cards/xml-import.md` — `parseQuestXML`, `buildImportedProject` (`shared/50-xml-core.js`), target-обвязка импорта (`50-xml-io.js`), `validate` (`shared/50-validate.js`).
+- `cards/step-tree.md` — палитра, добавление/удаление/дубли/перемещение, DnD (`60-ui.js`).
+- `cards/block-editor.md` — инспектор, `fieldHTML`, option/reward, условия (`60-ui.js`).
+- `cards/text-editor.md` — `paintText`, видимый текст vs raw-маркеры (`30-registry-data-state.js`/`60-ui.js`).
 - `cards/tauri-bridge.md` — мост, нативные диалоги/fs, браузерные фолбэки.
-- `cards/mobile-ui.md` — `#selbar`, `#sheet`, `#mnav`, тач-жесты.
+- `cards/mobile-ui.md` — `#selbar`, `#sheet`, `#mnav`, тач-жесты (mobile `60-ui.js`/`10-styles.css`).
 - `cards/ui-core.md` — делегация, модалки, тосты, тема, CSS/геометрия.
 - `cards/project-storage.md` — `S`, `LS`, undo/redo, `commit`, `save`, проекты.
 
@@ -48,6 +48,5 @@ git diff --stat
 git status --short
 ```
 
-Смоук (вручную в браузере): открыть `dist/index.html` (после
-`bash scripts/prepare-web.sh`), создать/открыть проект, добавить блок,
-убедиться, что вкладка XML обновилась, и скачать XML/ZIP.
+Смоук (вручную в браузере): собрать `bash scripts/prepare-web.sh`, открыть `dist/index.html`,
+создать/открыть проект, добавить блок, убедиться, что вкладка XML обновилась, и скачать XML/ZIP.

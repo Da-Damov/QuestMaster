@@ -1,0 +1,71 @@
+</style>
+</head>
+<body>
+<div id="home" hidden>
+<div class="homeWrap">
+<div class="homeHead">
+<svg class="logo" viewBox="0 0 32 32"><path d="M16 3 29 10v12L16 29 3 22V10z" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linejoin="round"/><path d="M3 10l13 7 13-7M16 17v12" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linejoin="round"/></svg>
+<h1>Проекты</h1><span id="homeCount"></span>
+</div>
+<div id="homeTools">
+<input id="homeQ" placeholder="Поиск проекта…" data-inp="hq">
+<select data-inp="hsort"><option value="recent">Сначала недавние</option><option value="name">По имени</option><option value="quests">По числу квестов</option></select>
+<div class="spacer"></div>
+<button class="ibtn" data-act="settings" title="Настройки"></button>
+<button class="btn" data-act="plugins" title="Глобальные плагины"> Глобальные плагины</button>
+</div>
+<div id="projGrid"></div>
+</div>
+</div>
+<div id="app" hidden>
+<header id="top">
+<button class="btn ghost" data-act="go-home">◂ Проекты</button>
+<span id="projLabel">—</span>
+<span id="saveInd">Сохранено</span>
+<div class="spacer"></div>
+<button class="ibtn" id="undoBtn" data-act="undo" title="Отменить (Ctrl+Z)">↩</button>
+<button class="ibtn" id="redoBtn" data-act="redo" title="Повторить (Ctrl+Y)">↪</button>
+<button class="btn" data-act="rtab" data-tab="prob">Проверка <span class="badge zero" id="probBadge">0</span></button>
+<button class="btn primary" data-act="export">⇩ Экспорт</button>
+<button class="ibtn" data-act="plugins" title="Глобальные плагины"></button>
+<button class="ibtn" data-act="settings" title="Настройки"></button>
+</header>
+<div id="main">
+<aside class="panel" id="tree">
+<div class="phead">
+<div class="ptitle">Проект <span class="spacer"></span><span id="treeCount" style="text-transform:none;letter-spacing:0"></span></div>
+<input id="treeQ" placeholder="Поиск квестов…" data-inp="tq">
+<select data-inp="tsort" style="font-size:12px;padding:5px 8px"><option value="manual">Порядок: как в дереве</option><option value="name">Порядок: по имени</option></select>
+</div>
+<div class="pbody" id="treeBody" data-drop="root"></div>
+<div class="tree-foot">
+<button class="btn primary" data-act="node-add">+</button>
+</div>
+</aside>
+<section id="canvasWrap">
+<div id="ctools">
+<div class="crumb" id="crumb"></div>
+<div class="row" style="gap:4px">
+<button class="ibtn" data-act="zoom-out">−</button>
+<span class="mono" id="zoomLbl" style="font-size:11px;color:var(--dim);width:38px;text-align:center">100%</span>
+<button class="ibtn" data-act="zoom-in">+</button>
+</div>
+</div>
+<div id="canvasScroll"><div id="canvas"></div></div>
+</section>
+<aside class="panel" id="right">
+<div class="tabs" id="rtabs">
+<button data-act="rtab" data-tab="pal">Блоки</button>
+<button data-act="rtab" data-tab="ins">Свойства</button>
+<button data-act="rtab" data-tab="xml">XML</button>
+<button data-act="rtab" data-tab="prob"> <span class="badge zero" id="probBadge2">0</span></button>
+</div>
+<div class="pbody" id="rightBody"></div>
+</aside>
+</div>
+</div>
+<div id="modalRoot" hidden></div>
+<div id="toasts"></div>
+<datalist id="dl-mob"></datalist><datalist id="dl-item"></datalist><datalist id="dl-recipe"></datalist>
+<datalist id="dl-npc"></datalist><datalist id="dl-color"></datalist><datalist id="dl-quest"></datalist><datalist id="dl-ui"></datalist>
+<script>
