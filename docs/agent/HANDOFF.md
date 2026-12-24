@@ -98,3 +98,13 @@
 ## Открытые вопросы
 
 - См. `docs/OPEN_QUESTION.md` (актуальные пункты на 2026-12-22). XML остаётся только для формата игрового квеста (импорт/экспорт) и не используется для реестра/словарей/манифестов плагинов.
+
+## Сделано (эта сессия, UI customization — безопасная кастомизация вида)
+
+- Новый shared-модуль `reference/src/shared/45-ui-settings.js`: `QF_UI_*_KEYS`, `qfApplyUiRootAttrs`, `qfSetUiPreset`, `qfMarkUiCustom`, `qfSettingsSnapshot`, `qfExportSettingsJSON` (через `window.QF.saveSettingsFile` при наличии, иначе blob-download), `qfSettingsPatchFromImport` (валидация/whitelist/типы/диапазоны), `qfImportSettingsFromText`, `qfOpenImportSettingsInput`.
+- desktop+mobile `40-plugins.js`: `normalizeUiState/restoreUiState/syncUiState/persistUiState`, новые поля настроек (`uiDensity/uiFontScale/uiPreset/showSaveInd/showZoomControls/uiState`) с дефолтами как раньше; `save()` вызывает `syncUiState()`; в «Настройки» добавлен раздел «Интерфейс» (профиль, плотность, размер UI-шрифта, показ XML/индикатора сохранения/кнопок масштаба, сброс вида, экспорт/импорт настроек JSON) без дублирования XML-чекбокса.
+- desktop+mobile `60-ui.js`: `qfApplyUiRootAttrs()` в `renderAll()`, восстановление `uiState` на boot, сохранение при `beforeunload`; обработчики `settings-ui-preset/density/font-scale/show-saveind/show-zoomctl/reset-view/export/import`; `rtab/mtab/zoom/fold` и show-xml переключают preset в `custom`/сохраняют `uiState` где нужно.
+- desktop+mobile `10-styles.css`: правила по `data-ui-*` (`density=compact`, `font-scale=small|large`, `preset=focus` скрывает только вторичную крошку `#ctools .crumb`, `save-ind/zoom-ctl` toggles). Без изменений CSS-переменных и `clip-path` геометрии блоков.
+- `web/bridge.js`: добавлен `window.QF.saveSettingsFile(name,text)` (Tauri dialog+fs) для нативного экспорта JSON настроек; браузерный fallback — blob download.
+- Mobile: `proj-open` не форсирует `mtab=canvas`, чтобы восстановленная вкладка сохранялась после перезагрузки/открытия проекта (кламп невалидных вкладок остаётся в `renderAll()`).
+- Проверки: `bash scripts/prepare-web.sh`, `QF_TARGET=android bash scripts/prepare-web.sh`, `bash scripts/agent-check-anchors.sh`, `git diff --check`. CDP smoke desktop+mobile: настройка/применение/сброс, сохранение после reload, экспорт/импорт JSON, битый/неподдерживаемый импорт с toast без мутации состояния, добавление блока + XML + экспорт XML, консоль чистая.
