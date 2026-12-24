@@ -70,6 +70,14 @@
 - desktop+mobile `10-styles.css`: удалены ставшие неиспользуемыми `.ctxhint/.legend/.insp-desc/.plgdesc` (`.fhint`/`.regnote` оставлены для состояний/данных).
 - Проверки: `bash scripts/prepare-web.sh`, `QF_TARGET=android bash scripts/prepare-web.sh`, `bash scripts/agent-check-anchors.sh`, `git diff --check`; смоук desktop+mobile (создание проекта, добавление блока, XML-вкладка, экспорт, модалки без старых подсказок, консоль без ошибок) — OK.
 
+## Сделано (эта сессия, фиксы багов аудита)
+
+- desktop `10-styles.css`: убраны переполнения ниже 1120px (`min-width:0`, `minmax(0,1fr)`, адаптивные колонки на 920/720px, скрытие `#saveInd` и сжатие `#projLabel` на узких окнах) — на 640–1120px `scrollWidth == innerWidth`.
+- mobile `10-styles.css`: `.homeToolsRow` с `flex-wrap`, селект `flex:1 1 auto;min-width:0`, кнопка на всю ширину — без переполнения на 320–390px.
+- desktop+mobile `40-plugins.js`: несуществующая `--muted` заменена на `--dim`; слайдер `dragHoldMs` `max="2000"` согласован с `normalizeSettings`/clamp.
+- desktop+mobile `60-ui.js`: удалены дублирующие ветки `settings-draghold`/`settings-trash-days` в change-обработчике (остались в input); boot читает `load()` один раз.
+- Проверки: сборка desktop+mobile, `agent-check-anchors.sh`, `git diff --check`, смоук и layout-диагностика 640–1120px (desktop) / 320–390px (mobile) — OK.
+
 ## Дальше
 
 - При желании: вынести `cloneIds`/другие чистые model-helpers только после diff-аудита; не трогать смешанный app-state блок в `40-plugins.js`.

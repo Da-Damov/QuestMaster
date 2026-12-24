@@ -24,7 +24,7 @@ const delBtn=(!bundled)?`<button class="btn danger" data-act="plugin-del" data-n
 const blocks=plg.blocks.map(b=>`<span class="plgchip"><b>${esc(b.ru||b.name)}</b><span class="mono">${esc(b.name)}</span></span>`).join("");
 const qs=plg.quests.length?`<div class="fhint">Квесты в комплекте: ${plg.quests.map(esc).join(", ")}</div>`:"";
 const originLabel=pluginOriginLabel(plg);
-const gNote=`<span class="plgtag" style="color:${builtin?"var(--acc,#8ab4ff)":(isGlobal||pluginIsBundledGlobal(plg))?"var(--ok,#7fdca2)":"var(--muted)"}">${esc(originLabel)}</span>`;
+const gNote=`<span class="plgtag" style="color:${builtin?"var(--acc,#8ab4ff)":(isGlobal||pluginIsBundledGlobal(plg))?"var(--ok,#7fdca2)":"var(--dim)"}">${esc(originLabel)}</span>`;
 return`<div class="plgcard">
 <div class="plghead"><b>${esc(plg.name)}</b><span class="plgtag">v${esc(plg.version)}</span>${plg.author?`<span class="plgtag">${esc(plg.author)}</span>`:""}${gNote}<span class="spacer"></span>${gBtn}${delBtn}</div>
 <div class="plgmeta">Блоков: ${plg.blocks.length} · Квестов: ${plg.quests.length}${plg.dir?` · Папка: <span class="mono">${esc(plg.dir)}</span>`:""}${bundled?` · <span class="mono">поставляется с программой</span>`:""}</div>
@@ -307,9 +307,9 @@ function openSettings(){
   </div>
   <div class="frow" style="margin-top:10px"><label>Тема</label>
     <div style="display:flex;align-items:center;gap:12px;margin-top:6px">
-      <span style="font-size:13px;color:var(${!isLight?'--tx':'--muted'})">Тёмная</span>
+      <span style="font-size:13px;color:var(${!isLight?'--tx':'--dim'})">Тёмная</span>
       <button class="qf-switch${isLight?' on':''}" data-act="settings-theme" role="switch" aria-checked="${isLight?'true':'false'}" title="Переключить тему"><span class="qf-switch-knob"></span></button>
-      <span style="font-size:13px;color:var(${isLight?'--tx':'--muted'})">Светлая</span>
+      <span style="font-size:13px;color:var(${isLight?'--tx':'--dim'})">Светлая</span>
     </div>
   </div>
   ${chk("settings-show-xml",!!S.showXmlTab,"Показывать раздел XML")}
@@ -340,8 +340,8 @@ function openSettings(){
   ${chk("settings-show-bottom-tree",!!S.showBottomTreeButtons,"Нижние кнопки")}
   <div class="frow" style="margin-top:10px"><label>Удержание для перетаскивания (мс)</label>
     <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
-      <input id="setDragHold" type="range" min="150" max="1200" step="10" value="${S.dragHoldMs||320}" data-act="settings-draghold" style="flex:1">
-      <span id="setDragHoldVal" class="mono" style="min-width:52px;text-align:right;color:var(--muted)">${S.dragHoldMs||320}</span>
+      <input id="setDragHold" type="range" min="150" max="2000" step="10" value="${S.dragHoldMs||320}" data-act="settings-draghold" style="flex:1">
+      <span id="setDragHoldVal" class="mono" style="min-width:52px;text-align:right;color:var(--dim)">${S.dragHoldMs||320}</span>
     </div>
   </div>
 
