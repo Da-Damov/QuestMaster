@@ -5,16 +5,24 @@
 
   /* 1. Перехват a.download: Android WebView и часть WebKitGTK его игнорируют. */
   const nativeSave = async (blob, name) => {
-    if (!T?.dialog?.save || !T?.fs?.writeFile) return false;
+    if (!T?.dialog?.save || (!T?.fs?.writeFile && !T?.fs?.writeTextFile)) return false;
+    const lower = String(name || '').toLowerCase();
+    const filter = lower.endsWith('.zip')
+      ? { name: 'ZIP', extensions: ['zip'] }
+      : lower.endsWith('.json')
+        ? { name: 'JSON', extensions: ['json'] }
+        : { name: 'XML', extensions: ['xml'] };
     const path = await T.dialog.save({
       defaultPath: name,
-      filters: name.endsWith('.zip')
-        ? [{ name: 'ZIP', extensions: ['zip'] }]
-        : [{ name: 'XML', extensions: ['xml'] }]
+      filters: [filter]
     });
     if (!path) return true;                       // пользователь отменил — это не ошибка
-    const buf = new Uint8Array(await blob.arrayBuffer());
-    await T.fs.writeFile(path, buf);
+    if (lower.endsWith('.json') && T?.fs?.writeTextFile) {
+      await T.fs.writeTextFile(path, await blob.text());
+    } else {
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      await T.fs.writeFile(path, buf);
+    }
     return true;
   };
 
@@ -157,13 +165,15 @@
     };
 
     const saveSettingsFile = async (name, text) => {
-      if (!T?.dialog?.save || !T?.fs?.writeFile) return false;
+      if (!T?.dialog?.save || (!T?.fs?.writeFile && !T?.fs?.writeTextFile)) return false;
       const path = await T.dialog.save({
         defaultPath: name,
         filters: [{ name: 'JSON', extensions: ['json'] }]
       });
       if (!path) return true;
-      await T.fs.writeFile(path, new TextEncoder().encode(String(text ?? '')));
+      const payload = String(text ?? '');
+      if (T?.fs?.writeTextFile) await T.fs.writeTextFile(path, payload);
+      else await T.fs.writeFile(path, new TextEncoder().encode(payload));
       return true;
     };
 
