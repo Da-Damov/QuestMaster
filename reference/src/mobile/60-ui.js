@@ -26,16 +26,26 @@ function renderSelbar(){const bar=$("#selbar");
   <button class="btn danger" data-act="b-del" data-id="${n.id}"></button>`}
 /* TREE */
 function renderTree(){const body=$("#treeBody"),st=body.scrollTop;const p=proj();const qs=allQuests(p.tree);
+ const foot=$("#treeFoot"); if(foot) foot.hidden=!S.showBottomTreeButtons;
  $("#treeCount").textContent=qs.length+" "+plural(qs.length,"квест","квеста","квестов");
  const tq=ui.tq.trim().toLowerCase();
- const questRow=(q,path)=>{const moveBtn=S.showMoveButtons?`<button data-act="node-move" data-id="${q.id}" title="Переместить"></button>`:"";return`<div class="tnode${q.id===S.qid?" on":""}" data-node="${q.id}" data-drag-node="${q.id}" data-drop="node" data-act="open-quest" data-id="${q.id}"><span class="caret">${fileIco}</span><span class="nm">${paintText(q.title)}<span class="sub mono">${path?esc(path)+" · ":""}${esc(q.file)}</span></span><span class="acts"><button data-act="node-rename" data-id="${q.id}" title="Переименовать"></button>${moveBtn}<button data-act="node-del" data-id="${q.id}" title="Удалить"></button></span></div>`};
+ const sideBtns=(n,kind)=>{
+  if(!S.showSideTreeButtons) return "";
+  const id=n.id;
+  const ren=S.sideTreeRename?`<button data-act="node-rename" data-id="${id}" title="Переименовать"></button>`:"";
+  const add=(kind==="folder"&&S.sideTreeAdd)?`<button data-act="node-add" data-id="${id}" title="Добавить">+</button>`:"";
+  const move=S.showMoveButtons?`<button data-act="node-move" data-id="${id}" title="Переместить"></button>`:"";
+  const del=S.sideTreeDelete?`<button data-act="node-del" data-id="${id}" title="Удалить"></button>`:"";
+  const s=ren+add+move+del; return s?`<span class="acts">${s}</span>`:"";
+ };
+ const questRow=(q,path)=>{const picked=sel&&sel.type==="treeQuest"&&sel.id===q.id;return`<div class="tnode${q.id===S.qid?" on":""}${picked?" picked":""}" data-node="${q.id}" data-drag-node="${q.id}" data-drop="node" data-act="open-quest" data-id="${q.id}"><span class="caret">${fileIco}</span><span class="nm">${paintText(q.title)}<span class="sub mono">${path?esc(path)+" · ":""}${esc(q.file)}</span></span>${sideBtns(q,"quest")}</div>`};
  if(tq){const hits=qs.filter(x=>(x.q.title+" "+x.q.file).toLowerCase().includes(tq));
   body.innerHTML=hits.length?hits.map(x=>questRow(x.q,x.path.join(" / "))).join(""):`<div class="rootdrop" data-drop="root">Ничего не найдено по «${esc(ui.tq)}»</div>`;body.scrollTop=st;return}
  const counts=new Map();
  const countQ=n=>{if(n.type==="quest")return 1;if(n.type!=="folder")return 0;let c=0;for(const x of n.children)c+=countQ(x);counts.set(n.id,c);return c};
  p.tree.forEach(countQ);
- const folderRow=f=>{const folded=ui.folded.includes(f.id);const cnt=counts.get(f.id)||0;const moveBtn=S.showMoveButtons?`<button data-act="node-move" data-id="${f.id}" title="Переместить"></button>`:"";const selOn=sel&&sel.type==="folder"&&sel.id===f.id;
-  return`<div class="tnode${selOn?" picked":""}" data-node="${f.id}" data-drag-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span><span class="acts"><button data-act="node-rename" data-id="${f.id}" title="Переименовать"></button><button data-act="node-add" data-id="${f.id}" title="Добавить">+</button>${moveBtn}<button data-act="node-del" data-id="${f.id}" title="Удалить"></button></span></div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
+ const folderRow=f=>{const folded=ui.folded.includes(f.id);const cnt=counts.get(f.id)||0;const selOn=sel&&sel.type==="folder"&&sel.id===f.id;
+  return`<div class="tnode${selOn?" picked":""}" data-node="${f.id}" data-drag-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span>${sideBtns(f,"folder")}</div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
  const renderNodes=arr=>{let a=[...arr];if(ui.tsort==="name")a.sort((x,y)=>(x.name||x.title||"").localeCompare(y.name||y.title||"","ru"));
   return a.map(n=>n.type==="folder"?folderRow(n):questRow(n)).join("")};
  body.innerHTML=p.tree.length?renderNodes(p.tree):`<div class="emptyBig" style="margin:30px auto"><h3>Пустой проект</h3><p>Создай папку и первый квест — структура попадёт в экспорт как есть.</p></div>`;
@@ -205,10 +215,45 @@ function renderAll(){_valCache=null;_aqHas=false;document.documentElement.datase
 function closeSheet(){ui.sheet=false}
 function goTab(t){ui.mtab=t;closeSheet();renderAll()}
 /* МОДАЛКИ / ТОСТЫ */
+function trashPurge(){
+  const days=Math.max(1,+(S.trashDays||30)); const maxAge=days*24*60*60*1000; const now=Date.now();
+  const before=(S.projectTrash||[]).length;
+  S.projectTrash=(S.projectTrash||[]).filter(x=>x&&x.project&&((now-(+x.deletedAt||0))<maxAge));
+  if(before!==S.projectTrash.length) save();
+  return before-S.projectTrash.length;
+}
+function moveProjectToTrash(p,idx){
+  if(!S.projectTrash) S.projectTrash=[];
+  S.projectTrash.unshift({project:clone(p),deletedAt:Date.now()});
+  S.projects.splice(idx,1);
+  if(!S.projects.length)S.projects.push({id:uid(),name:"Мой проект",plugins:[],tree:[],modified:Date.now()});
+  if(S.pid===p.id){S.pid=S.projects[0].id;S.qid=allQuests(proj().tree)[0]?.q.id||null}
+}
+function deleteProjectHard(p,idx){
+  S.projects.splice(idx,1);
+  if(!S.projects.length)S.projects.push({id:uid(),name:"Мой проект",plugins:[],tree:[],modified:Date.now()});
+  if(S.pid===p.id){S.pid=S.projects[0].id;S.qid=allQuests(proj().tree)[0]?.q.id||null}
+}
+function openTrash(){
+  trashPurge();
+  const items=(S.projectTrash||[]);
+  const days=Math.max(1,+(S.trashDays||30));
+  const rows=items.length?items.map((it,i)=>{
+    const p=it.project||{}; const qn=allQuests(p.tree||[]).length;
+    const left=Math.max(0,Math.ceil((days*86400000-(Date.now()-(+it.deletedAt||0)))/86400000));
+    return `<div class="plgcard" style="margin:8px 0"><div class="plghead"><b>${esc(p.name||"Проект")}</b><span class="plgtag">${qn} квест.</span><span class="plgtag">осталось ${left} дн.</span><span class="spacer"></span><button class="btn" data-act="trash-restore" data-i="${i}">Восстановить</button><button class="btn danger" data-act="trash-del" data-i="${i}">Удалить</button></div><div class="fhint">Удалён: ${fmtDate(it.deletedAt)}</div></div>`;
+  }).join(""):`<div class="fhint" style="margin:12px 0">Корзина пуста.</div>`;
+  openModal(`<h3>Корзина</h3>
+  <p style="font-size:12.5px;color:var(--dim);margin-bottom:8px">Удалённые проекты хранятся ${days} ${plural(days,"день","дня","дней")}. После этого удаляются автоматически.</p>
+  ${rows}
+  <div class="dfoot"><button class="btn danger" data-act="trash-empty" ${items.length?"":"disabled"}>Очистить корзину</button><button class="btn" data-act="modal-close">Закрыть</button></div>`);
+}
 function openModal(html){closeSheet();$("#sheet").hidden=true;$("#modalRoot").innerHTML=`<div class="scrim" data-act="modal-close"></div><div class="dialog"><button class="dlg-x" data-act="modal-close"></button>${html}</div>`;$("#modalRoot").hidden=false;const i=$("#modalInput");if(i){i.focus();i.select()}}
 function closeModal(){$("#modalRoot").hidden=true;$("#modalRoot").innerHTML="";confirmFn=promptFn=null;renameQ=null;_snipPending=null}
 function openPrompt(title,val,ok,fn){promptFn=fn;openModal(`<h3>${esc(title)}</h3><input id="modalInput" value="${escA(val)}"><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="prompt-ok">${esc(ok)}</button></div>`)}
 function openConfirm(title,text,ok,fn){confirmFn=fn;openModal(`<h3>${esc(title)}</h3><p style="color:var(--dim);font-size:13px">${esc(text).replace(/\n/g,"<br>")}</p><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn danger" data-act="confirm-ok">${esc(ok)}</button></div>`)}
+function askDelete(title,text,ok,fn){ if(S.confirmDelete===false){ fn(); return; } openConfirm(title,text,ok,fn); }
+function askDup(title,text,ok,fn){ if(S.confirmDuplicate===false){ fn(); return; } confirmFn=fn; openModal(`<h3>${esc(title)}</h3><p style="color:var(--dim);font-size:13px">${esc(text).replace(/\n/g,"<br>")}</p><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="confirm-ok">${esc(ok)}</button></div>`); }
 function openQuestRename(id){const f=findTree(id);if(!f||f.node.type!=="quest")return;renameQ=f.node;
  openModal(`<h3> Переименовать квест</h3>
  <div class="field"><label>Название (title) <span class="req">*</span></label><input id="ri-title" value="${escA(renameQ.title)}"></div>
@@ -690,14 +735,27 @@ case"settings-add-font":pickCustomFont();break;
   case"mtab":goTab(d.tab);break;
   case"pcat":ui.pcat=d.cat;{const b=$("#palBody"),st=b.scrollTop;b.innerHTML=renderPalette();b.scrollTop=st}break;
   case"pal-ins":insertPal(+d.i);break;
-  case"open-quest":S.qid=d.id;sel=null;goTab("canvas");save();break;
+  case"open-quest":{
+   const now=Date.now();
+   if(!S.autoOpenQuest){
+    const last=ui._lastQuestTap||{};
+    const dbl=last.id===d.id && (now-last.t)<450;
+    ui._lastQuestTap={id:d.id,t:now};
+    if(dbl){ ui._lastQuestTap=null; S.qid=d.id;sel=null;goTab("canvas");save(); }
+    else { sel={type:"treeQuest",id:d.id}; closeSheet(); renderTree(); }
+   }else{
+    S.qid=d.id;sel=null;goTab("canvas");save();
+   }
+   break;
+  }
   case"fold":{const i=ui.folded.indexOf(d.id);i<0?ui.folded.push(d.id):ui.folded.splice(i,1);renderTree();break}
   case"node-sel":{sel=(sel&&sel.type==="folder"&&sel.id===d.id)?null:{type:"folder",id:d.id};renderTree();break}
   case"quest-props":sel={type:"quest"};ui.sheet=true;renderAll();break;
   case"sheet-open":ui.sheet=true;renderAll();break;
   case"sheet-close":closeSheet();renderAll();break;
   case"b-up":shiftBlk(d.id,-1);break;case"b-down":shiftBlk(d.id,1);break;
-  case"b-dup":dupBlk(d.id);break;case"b-del":delBlk(d.id);break;
+  case"b-dup":{const id=d.id; askDup("Дублировать блок","Создать копию выбранного блока?","Дублировать",()=>dupBlk(id));break;}
+  case"b-del":{const id=d.id; askDelete("Удалить блок","Блок будет удалён. Действие можно отменить (Ctrl+Z).","Удалить",()=>delBlk(id));break;}
   case"b-col":{const q=activeQuest(),n=q&&findBlk(q.steps,d.id)?.node;
    if(n&&n.tag==="option"&&n.attrs.auto===undefined){const i=ui.expB.indexOf(d.id);i<0?ui.expB.push(d.id):ui.expB.splice(i,1)}
    else{const i=ui.colB.indexOf(d.id);i<0?ui.colB.push(d.id):ui.colB.splice(i,1)}
@@ -731,8 +789,18 @@ case"settings-add-font":pickCustomFont();break;
    if(/[\\/:*?"<>|]/.test(f)){toast("Недопустимые символы в имени файла");break}
    if(allQuests(proj().tree).some(x=>x.q!==renameQ&&x.q.file===f)){toast("Файл с таким именем уже есть в проекте");break}
    const q=renameQ;closeModal();commit(()=>{const old=q.title;q.title=t;q.file=f;renameQuestRefs(old,t)});toast("Квест переименован");break}
-  case"node-del":{const f=findTree(d.id);if(!f)break;const n=f.node;const cnt=n.type==="folder"?allQuests([n]).length:1;
-   openConfirm("Удалить "+(n.type==="folder"?"папку":"квест"),`«${n.name||n.title}»${cnt?` и вложенные квесты (${cnt})`:""} будут удалены.`,"Удалить",()=>{commit(()=>{f.arr.splice(f.idx,1);if(S.qid&&!findTree(S.qid)){const qs=allQuests(proj().tree);S.qid=qs[0]?.q.id||null}sel=null;closeSheet()});toast("Удалено","Отменить",undo)});break}
+  case"tree-del-selected":{
+   let id=null;
+   if(sel && (sel.type==="folder"||sel.type==="treeQuest")) id=sel.id;
+   else if(S.qid) id=S.qid;
+   if(!id){ toast("Сначала выбери папку или квест"); break; }
+   const f=findTree(id); if(!f){ toast("Не найдено"); break; }
+   const n=f.node; const cnt=n.type==="folder"?allQuests([n]).length:1;
+   askDelete("Удалить "+(n.type==="folder"?"папку":"квест"),`«${n.name||n.title}»${cnt?` и вложенные квесты (${cnt})`:""} будут удалены. Действие можно отменить (Ctrl+Z).`,"Удалить",()=>{const f2=findTree(id); if(!f2) return; commit(()=>{f2.arr.splice(f2.idx,1);if(S.qid&&!findTree(S.qid)){const qs=allQuests(proj().tree);S.qid=qs[0]?.q.id||null}sel=null;closeSheet()});toast("Удалено","Отменить",undo)});
+   break;
+  }
+  case"node-del":{const id=d.id; const f=findTree(id);if(!f)break;const n=f.node;const cnt=n.type==="folder"?allQuests([n]).length:1;
+   askDelete("Удалить "+(n.type==="folder"?"папку":"квест"),`«${n.name||n.title}»${cnt?` и вложенные квесты (${cnt})`:""} будут удалены. Действие можно отменить (Ctrl+Z).`,"Удалить",()=>{const f2=findTree(id); if(!f2) return; commit(()=>{f2.arr.splice(f2.idx,1);if(S.qid&&!findTree(S.qid)){const qs=allQuests(proj().tree);S.qid=qs[0]?.q.id||null}sel=null;closeSheet()});toast("Удалено","Отменить",undo)});break}
   case"node-move":openMoveTree(d.id);break;
   case"move-pick":{const f=findTree(d.node);if(!f)break;const n=f.node;
    commit(()=>{f.arr.splice(f.idx,1);if(d.target==="root")proj().tree.push(n);else{const t=findTree(d.target);if(t&&t.node.type==="folder")t.node.children.push(n);else proj().tree.push(n)}});closeModal();renderAll();toast("Перемещено");break}
@@ -802,16 +870,35 @@ case"snip-apply":{if(!_snipPending)break; const pending=_snipPending; _snipPendi
   case"proj-create":{if(!newProjDraft)break;syncNewProjDraftName();const draft=newProjDraft;const name=draft.name.trim();if(!name){toast("Имя не может быть пустым");break}const p={id:uid(),name,plugins:[],disabledGlobalPlugins:draft.disabledGlobal.filter(n=>PLUGINS.some(x=>x.name===n&&x.global)),enabledGlobalPlugins:[],globalSeen:PLUGINS.filter(x=>x.global).map(x=>x.name),tree:[],modified:Date.now()};for(const nm of draft.localNames){addPluginToProject(p,nm)}newProjDraft=null;S.projects.push(p);S.pid=p.id;S.qid=null;sel=null;undoStack=[];redoStack=[];view="editor";ui.mtab="tree";save();closeModal();renderAll();toast("Проект создан — добавь первый квест");break}
   case"proj-rename":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;openPrompt("Имя проекта",p.name,"Сохранить",v=>{if(v.trim()){p.name=v.trim();p.modified=Date.now();save();renderAll()}});break}
   case"proj-dup":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;
-   openConfirm("Дублировать проект",`Вы точно хотите продублировать проект «${p.name}»?`,"Дублировать",()=>{
+   askDup("Дублировать проект",`Вы точно хотите продублировать проект «${p.name}»?`,"Дублировать",()=>{
    const c=clone(p);c.id=uid();c.name=p.name+" (копия)";c.modified=Date.now();delete c.dir;delete c.diskFiles;
    (function reid(arr){for(const n of arr){n.id=uid();if(n.type==="folder")reid(n.children);else if(n.type==="quest")walkBlk(n.steps,x=>x.id=uid())}})(c.tree);
    S.projects.push(c);save();renderAll();toast("Проект продублирован")});break}
+  case"open-trash":openTrash();break;
+  case"trash-restore":{
+   const i=+d.i; const it=(S.projectTrash||[])[i]; if(!it||!it.project) break;
+   const p=it.project; if(S.projects.some(x=>x.id===p.id)) p.id=uid();
+   S.projects.push(p); S.projectTrash.splice(i,1); save(); renderAll(); openTrash(); toast("Проект восстановлен");
+   break;
+  }
+  case"trash-del":{
+   const i=+d.i; const it=(S.projectTrash||[])[i]; if(!it) break;
+   askDelete("Удалить из корзины",`«${(it.project&&it.project.name)||"Проект"}» будет удалён безвозвратно.`,"Удалить",()=>{ const it2=(S.projectTrash||[])[i]; if(!it2) return; S.projectTrash.splice(i,1); save(); openTrash(); toast("Удалено из корзины"); });
+   break;
+  }
+  case"trash-empty":{
+   if(!(S.projectTrash||[]).length) break;
+   askDelete("Очистить корзину","Все проекты в корзине будут удалены безвозвратно.","Очистить",()=>{ S.projectTrash=[]; save(); openTrash(); toast("Корзина очищена"); });
+   break;
+  }
   case"proj-del":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;
-   openConfirm("Удалить проект",`«${p.name}» и все его квесты будут удалены.`,"Удалить",()=>{
-    const idx=S.projects.indexOf(p);lastDeleted={p,idx};S.projects.splice(idx,1);
-    if(!S.projects.length)S.projects.push({id:uid(),name:"Мой проект",plugins:[],tree:[],modified:Date.now()});
-    if(S.pid===p.id){S.pid=S.projects[0].id;S.qid=allQuests(proj().tree)[0]?.q.id||null}
-    save();renderAll();toast("Проект удалён","Отменить",()=>{if(lastDeleted){S.projects.splice(Math.min(lastDeleted.idx,S.projects.length),0,lastDeleted.p);lastDeleted=null;save();renderAll()}})});break}
+   const toTrash=S.projectDeleteMode!=="delete";
+   const msg=toTrash?`«${p.name}» будет перемещён в корзину. Его можно будет восстановить в течение ${Math.max(1,+(S.trashDays||30))} дн.`:`«${p.name}» и все его квесты будут удалены без возможности восстановления.`;
+   askDelete("Удалить проект",msg,"Удалить",()=>{
+    const idx=S.projects.findIndex(x=>x.id===p.id); if(idx<0) return;
+    if(toTrash){ moveProjectToTrash(p,idx); save(); renderAll(); toast("Проект в корзине","Открыть корзину",()=>openTrash()); }
+    else { deleteProjectHard(p,idx); save(); renderAll(); toast("Проект удалён"); }
+   });break}
     case"reg-sel":ui.regTag=d.tag;openRegistry();break;
   case"reg-tab":ui.regTab=d.t;openRegistry();break;
 case"export-plugin-toggle":{const p=proj();if(!p||!d.name)break;const pl=PLUGINS.find(x=>x.name===d.name); if(pluginIsBuiltin(pl))break; setProjectPluginExport(p,d.name,el.checked);p.modified=Date.now();save();openExport();break}
@@ -825,8 +912,17 @@ case"export-plugin-toggle":{const p=proj();if(!p||!d.name)break;const pl=PLUGINS
 document.addEventListener("input",e=>{
  const _t=e.target;
  if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-trash-days"){const v=Math.max(1,Math.min(3650,parseInt(_t.value,10)||30));S.trashDays=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-auto-open-quest"){S.autoOpenQuest=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-move"){S.showMoveButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-side-tree"){S.showSideTreeButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); openSettings(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-bottom-tree"){S.showBottomTreeButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); openSettings(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-side-rename"){S.sideTreeRename=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-side-add"){S.sideTreeAdd=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-side-delete"){S.sideTreeDelete=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-delete"){S.confirmDelete=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-duplicate"){S.confirmDuplicate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-block-move"){S.showBlockMoveButton=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-show-xml"){S.showXmlTab=!!_t.checked;if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
 });
@@ -834,6 +930,8 @@ document.addEventListener("change",e=>{
 const _t=e.target;
 if(_t && _t.dataset && _t.dataset.act==="settings-font"){applyFont(_t.value,true);return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-trash-days"){const v=Math.max(1,Math.min(3650,parseInt(_t.value,10)||30));S.trashDays=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-project-delete-mode"){const v=_t.value; S.projectDeleteMode=v==="delete"?"delete":"trash"; try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-match"){const v=_t.value; S.snippetMatchMode=["off","manual","auto"].includes(v)?v:"manual"; if(S.snippetMatchMode==="auto" && !["ask","skip"].includes(S.snippetAutoAmbiguous)) S.snippetAutoAmbiguous="ask"; try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} toast("Настройка распознавания сниппетов сохранена"); openSettings(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-auto-ambiguous"){const v=_t.value; S.snippetAutoAmbiguous=["ask","skip"].includes(v)?v:"ask"; try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} toast("Настройка распознавания сниппетов сохранена"); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="export-include-plugins"){ui.exportIncludePlugins=!!_t.checked; return;}
@@ -1097,7 +1195,7 @@ window.addEventListener("beforeunload",()=>{try{localStorage.setItem(LS,JSON.str
 const p=proj();if(p&&p.dir)syncProjectFolder(p).catch(()=>{});});
 /* СТАРТ */
 (async function(){
- const fresh=!load();S=load()||seed();const hadSettingsSeen=typeof S.settingsSeen==="boolean";normalizeSettings();if(!fresh&&!hadSettingsSeen)S.settingsSeen=true;normalizeAllProjectPlugins();loadPluginRegistry();if(PLUGIN_DIR)reloadPluginsFromNative(false).catch(()=>{});
+ const fresh=!load();S=load()||seed();const hadSettingsSeen=typeof S.settingsSeen==="boolean";normalizeSettings();if(!fresh&&!hadSettingsSeen)S.settingsSeen=true;trashPurge();normalizeAllProjectPlugins();loadPluginRegistry();if(PLUGIN_DIR)reloadPluginsFromNative(false).catch(()=>{});
  await restoreCustomFonts();
  await applyFont(S.font||'JetBrainsMono NF',false);
  const fill=(id,arr)=>{$("#"+id).innerHTML=arr.map(v=>`<option value="${escA(v)}">`).join("")};

@@ -11,6 +11,7 @@
 <input id="homeQ" placeholder="Поиск проекта…" data-inp="hq">
 <select data-inp="hsort"><option value="recent">Сначала недавние</option><option value="name">По имени</option><option value="quests">По числу квестов</option></select>
 <div class="spacer"></div>
+<button class="ibtn" data-act="open-trash" title="Корзина"></button>
 <button class="ibtn" data-act="settings" title="Настройки"></button>
 <button class="btn" data-act="plugins" title="Глобальные плагины"> Глобальные плагины</button>
 </div>
@@ -38,8 +39,9 @@
 <select data-inp="tsort" style="font-size:12px;padding:5px 8px"><option value="manual">Порядок: как в дереве</option><option value="name">Порядок: по имени</option></select>
 </div>
 <div class="pbody" id="treeBody" data-drop="root"></div>
-<div class="tree-foot">
-<button class="btn primary" data-act="node-add">+</button>
+<div class="tree-foot" id="treeFoot">
+<button class="btn primary tree-add-btn" data-act="node-add" title="Добавить">+</button>
+<button class="btn danger tree-del-btn" data-act="tree-del-selected" title="Удалить"></button>
 </div>
 </aside>
 <section id="canvasWrap">

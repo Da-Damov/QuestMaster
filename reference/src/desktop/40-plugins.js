@@ -204,9 +204,20 @@ function normalizeSettings(){
   if(typeof S.settingsSeen!=="boolean") S.settingsSeen=false;
   if(typeof S.dragHoldMs!=="number"||S.dragHoldMs<150||S.dragHoldMs>2000) S.dragHoldMs=320;
   if(typeof S.openQuestOnCreate!=="boolean") S.openQuestOnCreate=true;
+  if(typeof S.autoOpenQuest!=="boolean") S.autoOpenQuest=true;
   if(typeof S.showMoveButtons!=="boolean") S.showMoveButtons=false;
+  if(typeof S.showSideTreeButtons!=="boolean") S.showSideTreeButtons=true;
+  if(typeof S.showBottomTreeButtons!=="boolean") S.showBottomTreeButtons=false;
+  if(typeof S.sideTreeRename!=="boolean") S.sideTreeRename=true;
+  if(typeof S.sideTreeAdd!=="boolean") S.sideTreeAdd=true;
+  if(typeof S.sideTreeDelete!=="boolean") S.sideTreeDelete=true;
   if(typeof S.showBlockMoveButton!=="boolean") S.showBlockMoveButton=false;
   if(typeof S.showXmlTab!=="boolean") S.showXmlTab=false;
+  if(typeof S.confirmDelete!=="boolean") S.confirmDelete=true;
+  if(typeof S.confirmDuplicate!=="boolean") S.confirmDuplicate=true;
+  if(!["trash","delete"].includes(S.projectDeleteMode)) S.projectDeleteMode="trash";
+  if(typeof S.trashDays!=="number"||S.trashDays<1||S.trashDays>3650) S.trashDays=30;
+  if(!Array.isArray(S.projectTrash)) S.projectTrash=[];
   if(!["off","manual","auto"].includes(S.snippetMatchMode)) S.snippetMatchMode="manual";
   if(!["ask","skip"].includes(S.snippetAutoAmbiguous)) S.snippetAutoAmbiguous="ask";
 }
@@ -287,50 +298,81 @@ function openSettings(){
   const cur=S.font||'JetBrainsMono NF';
   const opts=fonts.map(f=>`<option value="${esc(f.id)}"${f.id===cur?' selected':''}>${esc(f.name)}</option>`).join('');
   const isLight=S.theme==='light';
-  const openCreate=!!S.openQuestOnCreate;
-  const showMove=!!S.showMoveButtons;
-  const showBlockMove=!!S.showBlockMoveButton;
+  const sec=(t)=>`<div class="frow" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">${t}</b></div>`;
+  const chk=(act,checked,label,hint="")=>`<div class="frow" style="margin-top:10px"><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer"><input type="checkbox" data-act="${act}" ${checked?"checked":""} style="width:auto;margin-top:2px"><span><span>${label}</span>${hint?`<div class="fhint" style="margin-top:4px">${hint}</div>`:""}</span></label></div>`;
   openModal(`<h3>Настройки</h3>
-  <div class="frow" style="margin-top:10px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Глобальные настройки</b></div>
-  <div class="frow"><label>Шрифт</label>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  ${sec("Внешний вид")}
+  <div class="frow" style="margin-top:10px"><label>Шрифт</label>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">
       <select id="setFontSel" data-act="settings-font" style="flex:1;min-width:180px">${opts}</select>
     </div>
     <div style="margin-top:8px"><span data-act="settings-add-font" style="color:var(--acc);cursor:pointer;font-size:13px">+ Добавить шрифт</span></div>
   </div>
-  <div class="frow"><label>Тема</label>
-    <div style="display:flex;align-items:center;gap:12px;margin-top:4px">
+  <div class="frow" style="margin-top:10px"><label>Тема</label>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:6px">
       <span style="font-size:13px;color:var(${!isLight?'--tx':'--muted'})">Тёмная</span>
       <button class="qf-switch${isLight?' on':''}" data-act="settings-theme" role="switch" aria-checked="${isLight?'true':'false'}" title="Переключить тему"><span class="qf-switch-knob"></span></button>
       <span style="font-size:13px;color:var(${isLight?'--tx':'--muted'})">Светлая</span>
     </div>
   </div>
-  <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-show-xml" ${S.showXmlTab?"checked":""} style="width:auto"> Показывать раздел XML</label></div>
-  <div class="frow"><label>Удержание для перетаскивания (мс)</label>
-    <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
+  ${chk("settings-show-xml",!!S.showXmlTab,"Показывать раздел XML")}
+
+  ${sec("Проекты и квесты")}
+  ${chk("settings-open-create",!!S.openQuestOnCreate,"Открывать квест сразу после создания")}
+  ${chk("settings-auto-open-quest",!!S.autoOpenQuest,"Открывать квест одним нажатием","Если выключено: одно нажатие выделяет квест в списке, а открыть его можно двойным нажатием.")}
+  <div class="frow" style="margin-top:12px"><label>Удаление проектов</label>
+    <select data-act="settings-project-delete-mode" style="margin-top:6px;min-width:260px">
+      <option value="trash" ${S.projectDeleteMode!=="delete"?"selected":""}>Перемещать в корзину</option>
+      <option value="delete" ${S.projectDeleteMode==="delete"?"selected":""}>Удалять сразу</option>
+    </select>
+    <div class="fhint" style="margin-top:6px">Корзина хранит удалённые проекты и позволяет восстановить их.</div>
+  </div>
+  <div class="frow" style="margin-top:10px"><label>Хранить проекты в корзине (дней)</label>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+      <input id="setTrashDays" type="number" min="1" max="3650" value="${S.trashDays||30}" data-act="settings-trash-days" style="width:110px">
+      <span class="fhint">По умолчанию 30 дней.</span>
+    </div>
+  </div>
+
+  ${sec("Управление в разделе «Проекты»")}
+  ${chk("settings-show-side-tree",!!S.showSideTreeButtons,"Боковые кнопки у объектов","Кнопки справа у папки/квеста.")}
+  <div class="frow" style="margin:8px 0 0 28px;display:${S.showSideTreeButtons?"block":"none"}">
+    ${chk("settings-side-rename",!!S.sideTreeRename,"Показывать «Переименовать»")}
+    ${chk("settings-side-add",!!S.sideTreeAdd,"Показывать «Добавить» (у папок)")}
+    ${chk("settings-show-move",!!S.showMoveButtons,"Показывать «Переместить»")}
+    ${chk("settings-side-delete",!!S.sideTreeDelete,"Показывать «Удалить»")}
+  </div>
+  ${chk("settings-show-bottom-tree",!!S.showBottomTreeButtons,"Нижние кнопки","Панель внизу списка проектов/квестов с кнопками «+» и «Удалить».")}
+  <div class="frow" style="margin-top:10px"><label>Удержание для перетаскивания (мс)</label>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
       <input id="setDragHold" type="range" min="150" max="1200" step="10" value="${S.dragHoldMs||320}" data-act="settings-draghold" style="flex:1">
       <span id="setDragHoldVal" class="mono" style="min-width:52px;text-align:right;color:var(--muted)">${S.dragHoldMs||320}</span>
     </div>
   </div>
-  <div class="frow" style="margin-top:12px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Проекты</b></div>
-  <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-open-create" ${openCreate?"checked":""} style="width:auto"> Открывать квест сразу после создания</label></div>
-  <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-show-move" ${showMove?"checked":""} style="width:auto"> Показывать кнопку «Переместить» у папок/квестов</label></div>
-  <div class="frow"><label>Распознавание сниппетов плагинов при импорте XML</label>
-    <select data-act="settings-snippet-match" style="margin-top:6px;min-width:220px">
+
+  ${sec("Подтверждения")}
+  ${chk("settings-confirm-delete",!!S.confirmDelete,"Спрашивать подтверждение перед удалением")}
+  ${chk("settings-confirm-duplicate",!!S.confirmDuplicate,"Спрашивать подтверждение перед дублированием")}
+
+  ${sec("Импорт")}
+  <div class="frow" style="margin-top:10px"><label>Распознавание сниппетов плагинов при импорте XML</label>
+    <select data-act="settings-snippet-match" style="margin-top:6px;min-width:260px">
       <option value="off" ${S.snippetMatchMode==="off"?"selected":""}>Выключено</option>
       <option value="manual" ${S.snippetMatchMode==="manual"?"selected":""}>Вручную (подтверждать)</option>
       <option value="auto" ${S.snippetMatchMode==="auto"?"selected":""}>Автоматически</option>
     </select>
-    ${S.snippetMatchMode==="auto"?`<div style="margin-top:8px"><label style="font-size:12px;color:var(--dim)">При неоднозначных совпадениях</label>
-    <select data-act="settings-snippet-auto-ambiguous" style="margin-top:6px;min-width:220px">
-      <option value="ask" ${S.snippetAutoAmbiguous==="ask"?"selected":""}>Конвертировать однозначные, спорные предложить на выбор</option>
-      <option value="skip" ${S.snippetAutoAmbiguous==="skip"?"selected":""}>Конвертировать только однозначные, спорные пропускать</option>
+    ${S.snippetMatchMode==="auto"?`<div style="margin-top:10px"><label style="font-size:12px;color:var(--dim)">При неоднозначных совпадениях</label>
+    <select data-act="settings-snippet-auto-ambiguous" style="margin-top:6px;min-width:260px">
+      <option value="ask" ${S.snippetAutoAmbiguous==="ask"?"selected":""}>Конвертировать однозначные, спорные предложить</option>
+      <option value="skip" ${S.snippetAutoAmbiguous==="skip"?"selected":""}>Конвертировать только однозначные</option>
     </select></div>`:""}
     <div class="fhint" style="margin-top:6px">Если в импортируемом XML найдены развёрнутые блоки, совпадающие со сниппетами установленных плагинов, QuestForge может предложить свернуть их обратно в блоки плагина.</div>
   </div>
-  <div class="frow" style="margin-top:12px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Холст</b></div>
-  <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-show-block-move" ${showBlockMove?"checked":""} style="width:auto"> Показывать кнопку «Переместить» у блоков</label></div>
-  <div class="modalActions" style="margin-top:22px"><button class="btn primary" data-act="modal-close">Готово</button></div>`, 520);
+
+  ${sec("Холст")}
+  ${chk("settings-show-block-move",!!S.showBlockMoveButton,"Показывать кнопку «Переместить» у блоков")}
+
+  <div class="dfoot" style="margin-top:22px"><button class="btn primary" data-act="modal-close">Готово</button></div>`, 560);
   S.settingsSeen=true; try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 }
 function pickCustomFont(){
