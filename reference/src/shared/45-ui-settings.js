@@ -1,0 +1,113 @@
+/* ══════════ НАСТРОЙКИ ИНТЕРФЕЙСА ══════════ */
+const QF_PROGRAM_SETTING_KEYS=["font","theme","dragHoldMs","openQuestOnCreate","autoOpenQuest","showMoveButtons","showSideTreeButtons","showBottomTreeButtons","sideTreeRename","sideTreeAdd","sideTreeDelete","showBlockMoveButton","showXmlTab","confirmDelete","confirmDuplicate","projectDeleteMode","trashDays","snippetMatchMode","snippetAutoAmbiguous","showSaveInd","showZoomControls","uiDensity","uiFontScale","uiPreset"];
+const QF_BOOL_SETTING_KEYS=["openQuestOnCreate","autoOpenQuest","showMoveButtons","showSideTreeButtons","showBottomTreeButtons","sideTreeRename","sideTreeAdd","sideTreeDelete","showBlockMoveButton","showXmlTab","confirmDelete","confirmDuplicate","showSaveInd","showZoomControls"];
+function qfApplyUiRootAttrs(){
+  const r=document.documentElement;
+  r.dataset.theme=S.theme==="light"?"light":"dark";
+  r.dataset.uiDensity=S.uiDensity==="compact"?"compact":"standard";
+  r.dataset.uiFontScale=["small","normal","large"].includes(S.uiFontScale)?S.uiFontScale:"normal";
+  r.dataset.uiPreset=["standard","compact","focus","custom"].includes(S.uiPreset)?S.uiPreset:"standard";
+  r.dataset.uiSaveInd=S.showSaveInd===false?"0":"1";
+  r.dataset.uiZoomCtl=S.showZoomControls===false?"0":"1";
+}
+function qfSetUiPreset(name){
+  if(name==="standard"){S.uiDensity="standard";S.uiFontScale="normal"}
+  else if(name==="compact"){S.uiDensity="compact";S.uiFontScale="small"}
+  else if(name==="focus"){S.uiDensity="compact";S.uiFontScale="normal"}
+  else return false;
+  S.uiPreset=name;
+  return true;
+}
+function qfMarkUiCustom(){
+  if(S.uiPreset==="custom")return;
+  S.uiPreset="custom";
+  const sel=typeof document!=="undefined"?document.querySelector('[data-act="settings-ui-preset"]'):null;
+  if(sel){
+    if(![...sel.options].some(o=>o.value==="custom")){
+      const o=document.createElement("option");o.value="custom";o.textContent="Пользовательский";o.disabled=true;sel.appendChild(o);
+    }
+    sel.value="custom";
+  }
+}
+function qfSettingsSnapshot(){
+  const out={};
+  for(const k of QF_PROGRAM_SETTING_KEYS){if(S[k]!==undefined)out[k]=S[k]}
+  return out;
+}
+function qfExportSettingsJSON(){
+  const data={format:"questforge-settings",version:1,settings:qfSettingsSnapshot()};
+  const text=JSON.stringify(data,null,2);
+  const name="questforge-settings.json";
+  const blob=new Blob([text],{type:"application/json"});
+  const qf=window.QF;
+  if(qf&&typeof qf.saveSettingsFile==="function"){
+    try{
+      const res=qf.saveSettingsFile(name,text);
+      if(res&&typeof res.then==="function")res.then(v=>{if(v===false)download(name,blob)}).catch(()=>download(name,blob));
+      return;
+    }catch(e){}
+  }
+  download(name,blob);
+}
+function qfSettingsPatchFromImport(src){
+  const patch={};
+  const has=k=>Object.prototype.hasOwnProperty.call(src,k);
+  if(has("font")&&typeof src.font==="string"&&allFonts().some(f=>f.id===src.font))patch.font=src.font;
+  if(has("theme")&&(src.theme==="dark"||src.theme==="light"))patch.theme=src.theme;
+  for(const k of QF_BOOL_SETTING_KEYS){if(has(k)&&typeof src[k]==="boolean")patch[k]=src[k]}
+  if(has("dragHoldMs")&&typeof src.dragHoldMs==="number"&&isFinite(src.dragHoldMs)){
+    const v=Math.round(src.dragHoldMs);if(v>=150&&v<=2000)patch.dragHoldMs=v;
+  }
+  if(has("trashDays")&&typeof src.trashDays==="number"&&isFinite(src.trashDays)){
+    const v=Math.round(src.trashDays);if(v>=1&&v<=3650)patch.trashDays=v;
+  }
+  if(has("projectDeleteMode")&&(src.projectDeleteMode==="trash"||src.projectDeleteMode==="delete"))patch.projectDeleteMode=src.projectDeleteMode;
+  if(has("snippetMatchMode")&&["off","manual","auto"].includes(src.snippetMatchMode))patch.snippetMatchMode=src.snippetMatchMode;
+  if(has("snippetAutoAmbiguous")&&["ask","skip"].includes(src.snippetAutoAmbiguous))patch.snippetAutoAmbiguous=src.snippetAutoAmbiguous;
+  if(has("uiDensity")&&(src.uiDensity==="standard"||src.uiDensity==="compact"))patch.uiDensity=src.uiDensity;
+  if(has("uiFontScale")&&["small","normal","large"].includes(src.uiFontScale))patch.uiFontScale=src.uiFontScale;
+  if(has("uiPreset")&&["standard","compact","focus","custom"].includes(src.uiPreset))patch.uiPreset=src.uiPreset;
+  return patch;
+}
+function qfImportSettingsFromText(text){
+  let data;
+  try{data=JSON.parse(String(text||"").replace(/^\uFEFF/,""))}catch(e){toast("Не удалось прочитать JSON настроек");return false}
+  if(!data||typeof data!=="object"||Array.isArray(data)||data.format!=="questforge-settings"){toast("Это не файл настроек QuestForge");return false}
+  if(data.version!==1){toast("Неподдерживаемая версия файла настроек");return false}
+  if(!data.settings||typeof data.settings!=="object"||Array.isArray(data.settings)){toast("В файле нет секции settings");return false}
+  const patch=qfSettingsPatchFromImport(data.settings);
+  if(!Object.keys(patch).length){toast("В файле нет известных настроек");return false}
+  const hasPreset=Object.prototype.hasOwnProperty.call(patch,"uiPreset");
+  const hasLook=Object.prototype.hasOwnProperty.call(patch,"uiDensity")||Object.prototype.hasOwnProperty.call(patch,"uiFontScale");
+  const fontChanged=Object.prototype.hasOwnProperty.call(patch,"font")&&patch.font!==S.font;
+  Object.assign(S,patch);
+  if(!hasPreset&&hasLook){
+    if(S.uiDensity==="standard"&&S.uiFontScale==="normal")S.uiPreset="standard";
+    else if(S.uiDensity==="compact"&&S.uiFontScale==="small")S.uiPreset="compact";
+    else S.uiPreset="custom";
+  }
+  if(S.uiPreset==="focus"&&typeof ui!=="undefined"&&"mtab" in ui&&ui.mtab==="check")ui.mtab="canvas";
+  if(S.showXmlTab===false&&typeof ui!=="undefined"){
+    if("rtab" in ui&&ui.rtab==="xml")ui.rtab="pal";
+    if("mtab" in ui&&ui.mtab==="xml")ui.mtab="canvas";
+  }
+  normalizeSettings();
+  if(typeof syncUiState==="function")syncUiState();
+  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  const done=()=>{renderAll();try{openSettings()}catch(e){}toast("Настройки импортированы")};
+  if(fontChanged)Promise.resolve(applyFont(S.font,false)).then(done).catch(done);
+  else done();
+  return true;
+}
+function qfOpenImportSettingsInput(){
+  const inp=document.createElement("input");
+  inp.type="file";inp.accept=".json,application/json";
+  inp.onchange=()=>{
+    const f=inp.files&&inp.files[0];if(!f)return;
+    const reader=new FileReader();
+    reader.onerror=()=>toast("Не удалось прочитать файл настроек");
+    reader.onload=()=>qfImportSettingsFromText(String(reader.result||""));
+    reader.readAsText(f);
+  };
+  inp.click();
+}

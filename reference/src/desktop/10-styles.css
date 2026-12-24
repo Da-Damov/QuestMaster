@@ -330,3 +330,43 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 .qf-switch-knob{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.35)}
 .qf-switch.on .qf-switch-knob{transform:translateX(20px)}
 
+/* QF UI CUSTOMIZATION */
+html[data-ui-save-ind="0"] #saveInd{display:none}
+html[data-ui-zoom-ctl="0"] [data-act="zoom-in"],html[data-ui-zoom-ctl="0"] [data-act="zoom-out"],html[data-ui-zoom-ctl="0"] #zoomLbl{display:none}
+html[data-ui-preset="focus"] #ctools .crumb{display:none}
+html[data-ui-density="compact"] #top{gap:7px;padding:5px 10px}
+html[data-ui-density="compact"] #projLabel{font-size:12px;max-width:180px}
+html[data-ui-density="compact"] #saveInd{font-size:11px}
+html[data-ui-density="compact"] .btn{padding:5px 10px;font-size:12px;gap:5px}
+html[data-ui-density="compact"] .ibtn{width:28px;height:28px;font-size:13px}
+html[data-ui-density="compact"] .phead{padding:7px 9px 6px;gap:5px}
+html[data-ui-density="compact"] .pbody{padding:7px 9px}
+html[data-ui-density="compact"] .tabs button{padding:6px 3px;font-size:11.5px}
+html[data-ui-density="compact"] .tnode{padding:4px 84px 4px 6px;min-height:28px;margin:1px 0}
+html[data-ui-density="compact"] .tnode .nm{font-size:12px}
+html[data-ui-density="compact"] .tree-foot{padding:7px 9px;gap:6px}
+html[data-ui-density="compact"] .tree-foot .tree-add-btn{font-size:19px;min-width:46px;padding:7px 16px}
+html[data-ui-density="compact"] .tree-foot .tree-del-btn{font-size:16px;min-width:40px;padding:7px 11px}
+html[data-ui-density="compact"] #ctools{padding:5px 10px;gap:6px}
+html[data-ui-density="compact"] #canvasScroll{padding:14px 18px 22px}
+html[data-ui-density="compact"] .dialog{padding:14px}
+html[data-ui-density="compact"] .dialog input:not([type="checkbox"]):not([type="range"]),html[data-ui-density="compact"] .dialog select{padding:5px 8px}
+html[data-ui-font-scale="small"] body{font-size:13px}
+html[data-ui-font-scale="small"] #projLabel,html[data-ui-font-scale="small"] .tnode .nm{font-size:12px}
+html[data-ui-font-scale="small"] #saveInd{font-size:10.5px}
+html[data-ui-font-scale="small"] .btn{font-size:12px}
+html[data-ui-font-scale="small"] .ibtn{font-size:13px}
+html[data-ui-font-scale="small"] .tabs button,html[data-ui-font-scale="small"] .crumb{font-size:11px}
+html[data-ui-font-scale="small"] .ptitle{font-size:10px}
+html[data-ui-font-scale="small"] .dialog h3{font-size:14px}
+html[data-ui-font-scale="small"] .dialog h4{font-size:12px}
+html[data-ui-font-scale="large"] body{font-size:15px}
+html[data-ui-font-scale="large"] #projLabel,html[data-ui-font-scale="large"] .tnode .nm{font-size:14px}
+html[data-ui-font-scale="large"] #saveInd{font-size:12.5px}
+html[data-ui-font-scale="large"] .btn{font-size:14px}
+html[data-ui-font-scale="large"] .ibtn{font-size:15px}
+html[data-ui-font-scale="large"] .tabs button,html[data-ui-font-scale="large"] .crumb{font-size:13px}
+html[data-ui-font-scale="large"] .ptitle{font-size:12px}
+html[data-ui-font-scale="large"] .dialog h3{font-size:16px}
+html[data-ui-font-scale="large"] .dialog h4{font-size:14px}
+

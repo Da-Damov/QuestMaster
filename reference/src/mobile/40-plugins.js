@@ -197,6 +197,33 @@ async function applyFont(id,persist){
   S.font=id;
   if(persist){ try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){} }
 }
+function normalizeUiState(){
+  if(!S.uiState||typeof S.uiState!=="object"||Array.isArray(S.uiState)) S.uiState={};
+  const u=S.uiState;
+  if(!["tree","canvas","blocks","xml","check"].includes(u.mtab)) u.mtab="canvas";
+  if(typeof u.zoom!=="number"||!isFinite(u.zoom)) u.zoom=1;
+  u.zoom=Math.min(1.4,Math.max(0.7,Math.round(u.zoom*100)/100));
+  if(!Array.isArray(u.folded)) u.folded=[];
+  u.folded=u.folded.filter(x=>typeof x==="string");
+}
+function restoreUiState(){
+  const u=S.uiState||{};
+  ui.mtab=["tree","canvas","blocks","xml","check"].includes(u.mtab)?u.mtab:"canvas";
+  if(!S.showXmlTab&&ui.mtab==="xml") ui.mtab="canvas";
+  if(S.uiPreset==="focus"&&ui.mtab==="check") ui.mtab="canvas";
+  ui.zoom=(typeof u.zoom==="number"&&isFinite(u.zoom))?Math.min(1.4,Math.max(0.7,u.zoom)):1;
+  ui.folded=Array.isArray(u.folded)?u.folded.filter(x=>typeof x==="string"):[];
+}
+function syncUiState(){
+  if(!S.uiState||typeof S.uiState!=="object"||Array.isArray(S.uiState)) S.uiState={};
+  S.uiState.mtab=ui.mtab;
+  S.uiState.zoom=ui.zoom;
+  S.uiState.folded=Array.isArray(ui.folded)?ui.folded.slice():[];
+}
+function persistUiState(){
+  syncUiState();
+  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+}
 function normalizeSettings(){
   if(typeof S.font!=="string") S.font="JetBrainsMono NF";
   if(typeof S.settingsSeen!=="boolean") S.settingsSeen=false;
@@ -211,6 +238,12 @@ function normalizeSettings(){
   if(typeof S.sideTreeDelete!=="boolean") S.sideTreeDelete=true;
   if(typeof S.showBlockMoveButton!=="boolean") S.showBlockMoveButton=false;
   if(typeof S.showXmlTab!=="boolean") S.showXmlTab=false;
+  if(typeof S.showSaveInd!=="boolean") S.showSaveInd=true;
+  if(typeof S.showZoomControls!=="boolean") S.showZoomControls=true;
+  if(!["standard","compact"].includes(S.uiDensity)) S.uiDensity="standard";
+  if(!["small","normal","large"].includes(S.uiFontScale)) S.uiFontScale="normal";
+  if(!["standard","compact","focus","custom"].includes(S.uiPreset)) S.uiPreset="standard";
+  normalizeUiState();
   if(typeof S.confirmDelete!=="boolean") S.confirmDelete=true;
   if(typeof S.confirmDuplicate!=="boolean") S.confirmDuplicate=true;
   if(!["trash","delete"].includes(S.projectDeleteMode)) S.projectDeleteMode="trash";
@@ -312,7 +345,36 @@ function openSettings(){
       <span style="font-size:13px;color:var(${isLight?'--tx':'--dim'})">Светлая</span>
     </div>
   </div>
+  ${sec("Интерфейс")}
+  <div class="frow" style="margin-top:10px"><label>Профиль интерфейса</label>
+    <select data-act="settings-ui-preset" style="margin-top:6px;min-width:260px">
+      <option value="standard" ${S.uiPreset==="standard"?"selected":""}>Стандарт</option>
+      <option value="compact" ${S.uiPreset==="compact"?"selected":""}>Компакт</option>
+      <option value="focus" ${S.uiPreset==="focus"?"selected":""}>Фокус на редакторе</option>
+      ${S.uiPreset==="custom"?'<option value="custom" selected disabled>Пользовательский</option>':""}
+    </select>
+  </div>
+  <div class="frow" style="margin-top:10px"><label>Плотность интерфейса</label>
+    <select data-act="settings-density" style="margin-top:6px;min-width:260px">
+      <option value="standard" ${S.uiDensity!=="compact"?"selected":""}>Стандартная</option>
+      <option value="compact" ${S.uiDensity==="compact"?"selected":""}>Компактная</option>
+    </select>
+  </div>
+  <div class="frow" style="margin-top:10px"><label>Размер шрифта интерфейса</label>
+    <select data-act="settings-font-scale" style="margin-top:6px;min-width:260px">
+      <option value="small" ${S.uiFontScale==="small"?"selected":""}>Меньше</option>
+      <option value="normal" ${S.uiFontScale==="normal"?"selected":""}>Обычный</option>
+      <option value="large" ${S.uiFontScale==="large"?"selected":""}>Больше</option>
+    </select>
+  </div>
   ${chk("settings-show-xml",!!S.showXmlTab,"Показывать раздел XML")}
+  ${chk("settings-show-saveind",S.showSaveInd!==false,"Показывать индикатор сохранения")}
+  ${chk("settings-show-zoomctl",S.showZoomControls!==false,"Показывать кнопки масштаба")}
+  <div class="frow" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn" data-act="settings-reset-view">Сбросить настройки вида</button>
+    <button class="btn" data-act="settings-export">⇩ Экспорт настроек</button>
+    <button class="btn" data-act="settings-import">⤓ Импорт настроек</button>
+  </div>
 
   ${sec("Проекты и квесты")}
   ${chk("settings-open-create",!!S.openQuestOnCreate,"Открывать квест сразу после создания")}
@@ -406,6 +468,7 @@ function redo(){if(!redoStack.length)return;undoStack.push(snap());restore(redoS
 function save(skipFolder){
  const ind=$("#saveInd");if(ind){ind.textContent="Сохранение…";ind.classList.add("busy");ind.title=""}
  clearTimeout(saveT);saveT=setTimeout(()=>{
+  syncUiState();
   try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
   const p=proj();
   if(p&&p.dir&&!skipFolder){queueFolderSave(p.id,ind);return}

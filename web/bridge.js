@@ -156,7 +156,18 @@
       return true;
     };
 
-    window.QF = Object.assign(window.QF || {}, { pickImportFolder, saveProjectFolder, pickPluginsFolder, readPluginsDir });
+    const saveSettingsFile = async (name, text) => {
+      if (!T?.dialog?.save || !T?.fs?.writeFile) return false;
+      const path = await T.dialog.save({
+        defaultPath: name,
+        filters: [{ name: 'JSON', extensions: ['json'] }]
+      });
+      if (!path) return true;
+      await T.fs.writeFile(path, new TextEncoder().encode(String(text ?? '')));
+      return true;
+    };
+
+    window.QF = Object.assign(window.QF || {}, { pickImportFolder, saveProjectFolder, pickPluginsFolder, readPluginsDir, saveSettingsFile });
   }
 
   /* 5. Внешние ссылки не должны уводить из приложения. */
