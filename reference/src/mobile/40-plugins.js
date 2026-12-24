@@ -13,7 +13,6 @@ if(pluginIsBundled(PLUGINS[i]))return false;
 PLUGINS.splice(i,1);rebuildPluginIndex();savePluginStorage();renderAll();return true;
 }
 function openPlugins(){openModal(`<h3> Глобальные плагины <span class="devtag">${PLUGINS.length} устан.</span></h3>
-<div class="regnote">Глобальные — для новых проектов. Локальные — в настройках проекта.</div>
 ${pluginsHTML()}`,true)}
 function pluginsHTML(){
 const list=PLUGINS.map(plg=>{
@@ -28,11 +27,10 @@ const originLabel=pluginOriginLabel(plg);
 const gNote=`<span class="plgtag" style="color:${builtin?"var(--acc,#8ab4ff)":(isGlobal||pluginIsBundledGlobal(plg))?"var(--ok,#7fdca2)":"var(--muted)"}">${esc(originLabel)}</span>`;
 return`<div class="plgcard">
 <div class="plghead"><b>${esc(plg.name)}</b><span class="plgtag">v${esc(plg.version)}</span>${plg.author?`<span class="plgtag">${esc(plg.author)}</span>`:""}${gNote}<span class="spacer"></span>${gBtn}${delBtn}</div>
-${plg.description?`<div class="plgdesc">${esc(plg.description)}</div>`:""}
 <div class="plgmeta">Блоков: ${plg.blocks.length} · Квестов: ${plg.quests.length}${plg.dir?` · Папка: <span class="mono">${esc(plg.dir)}</span>`:""}${bundled?` · <span class="mono">поставляется с программой</span>`:""}</div>
 ${blocks?`<div class="plgblocks">${blocks}</div>`:""}${qs}</div>`}).join("");
 const diag=PLUGIN_DIAG.length?`<div class="plgdiags"><h4>Диагностика</h4>${PLUGIN_DIAG.map(d=>`<div class="plgdiag ${d.level}"><span>${d.level==="error"?"":""}</span><div><b>${esc(d.plugin||"Плагины")}</b>${d.file?` <span class="mono">${esc(d.file)}</span>`:""}<div>${esc(d.msg)}</div></div></div>`).join("")}</div>`:"";
-return`<div class="plglist">${list||`<div class="rootdrop">Плагины не установлены. Импортируй папку с manifest.yaml.</div>`}</div>${diag}
+return`<div class="plglist">${list||`<div class="rootdrop">Плагины не установлены.</div>`}</div>${diag}
 <div class="dfoot">${PLUGIN_DIR?`<button class="btn" data-act="plugin-reload" title="Перечитать папку ${escA(PLUGIN_DIR)}">↻ Обновить из папки</button>`:""}<button class="btn primary" data-act="plugin-import">⤓ Импорт плагина</button><button class="btn" data-act="modal-close">Закрыть</button></div>`;
 }
 async function readPluginEntriesT(root){
@@ -235,7 +233,7 @@ function openNewProjectModal(){
     const active=pluginIsBuiltin(pl)?true:!draft.disabledGlobal.includes(pl.name);
     const builtin=pluginIsBuiltin(pl);
     const originNote=builtin?` <span class="plgtag" style="color:var(--acc,#8ab4ff)">встроенный</span>`:pluginIsBundledGlobal(pl)?` <span class="plgtag">в комплекте</span>`:"";
-    return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;${builtin?"opacity:.85":"cursor:pointer"}"><input type="checkbox" data-act="newproj-gplug-toggle" data-name="${escA(pl.name)}" ${active?"checked":""} ${builtin?"disabled":""} style="margin-top:3px"><div><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span>${originNote}${builtin?`<div class="fhint">Всегда активен.</div>`:""}</div></label>`;
+    return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;${builtin?"opacity:.85":"cursor:pointer"}"><input type="checkbox" data-act="newproj-gplug-toggle" data-name="${escA(pl.name)}" ${active?"checked":""} ${builtin?"disabled":""} style="margin-top:3px"><div><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span>${originNote}</div></label>`;
   }).join(""):`<div class="fhint">[Глобальных плагинов нет]</div>`;
   const localRows=draft.localNames.length?draft.localNames.map(name=>{
     const pl=PLUGINS.find(x=>x.name===name);
@@ -248,7 +246,7 @@ function openNewProjectModal(){
   <div style="margin-top:16px"><b>Глобальные плагины</b>${globalRows}</div>
   <div style="margin-top:16px"><b>Локальные плагины</b>${localRows}
     <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="newproj-lplug-import">⤓ Добавить локальный плагин</button></div>
-    ${canConnect.length?`<div style="margin-top:10px"><div class="fhint">Можно подключить:</div>${canConnect.map(pl=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span></span><button class="btn small" data-act="newproj-lplug-add" data-name="${escA(pl.name)}">Подключить</button></div>`).join("")}</div>`:""}
+    ${canConnect.length?`<div style="margin-top:10px">${canConnect.map(pl=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span></span><button class="btn small" data-act="newproj-lplug-add" data-name="${escA(pl.name)}">Подключить</button></div>`).join("")}</div>`:""}
   </div>
   <div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="proj-create">Создать</button></div>`,true);
 }
@@ -262,7 +260,7 @@ function openProjectSettings(pid){
     const used=countPluginUsage(p,pl.name);
     const builtin=pluginIsBuiltin(pl);
     const originNote=builtin?` <span class="plgtag" style="color:var(--acc,#8ab4ff)">встроенный</span>`:pluginIsBundledGlobal(pl)?` <span class="plgtag">в комплекте</span>`:"";
-    return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;${builtin?"opacity:.85":"cursor:pointer"}"><input type="checkbox" data-act="proj-gplug-toggle" data-pid="${escA(p.id)}" data-name="${escA(pl.name)}" ${active?"checked":""} ${builtin?"disabled":""} style="margin-top:3px"><div><div><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span>${originNote}${used?` <span class="plgtag">блоков: ${used}</span>`:""}</div>${pl.description?`<div class="fhint">${esc(pl.description)}</div>`:""}${builtin?`<div class="fhint">Встроенный плагин: всегда активен.</div>`:""}</div></label>`;
+    return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;${builtin?"opacity:.85":"cursor:pointer"}"><input type="checkbox" data-act="proj-gplug-toggle" data-pid="${escA(p.id)}" data-name="${escA(pl.name)}" ${active?"checked":""} ${builtin?"disabled":""} style="margin-top:3px"><div><div><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span>${originNote}${used?` <span class="plgtag">блоков: ${used}</span>`:""}</div></div></label>`;
   }).join(""):`<div class="fhint">[Глобальных плагинов нет]</div>`;
 
   const localRefs=ensureProjectPlugins(p);
@@ -270,9 +268,8 @@ function openProjectSettings(pid){
     const pl=PLUGINS.find(x=>x.name===r.name);
     const used=countPluginUsage(p,r.name);
     const title=pl?`<b>${esc(pl.name)}</b> <span class="mono">v${esc(r.version||pl.version||"?")}</span>`:`<b>${esc(r.name)}</b> <span class="mono">v${esc(r.version||"?")}</span> <span class="plgtag">не установлен</span>`;
-    const desc=pl?.description?`<div class="fhint">${esc(pl.description)}</div>`:"";
     const en=projectPluginExportEnabled(p,r.name);
-    return `<div class="plgcard" style="margin:8px 0"><div class="plghead">${title}${used?` <span class="plgtag">блоков: ${used}</span>`:""}<span class="spacer"></span><label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" data-act="proj-lplug-toggle" data-pid="${escA(p.id)}" data-name="${escA(r.name)}" ${en?"checked":""}>включён</label><button class="btn danger" data-act="proj-lplug-remove" data-pid="${escA(p.id)}" data-name="${escA(r.name)}">Удалить</button></div>${desc}</div>`;
+    return `<div class="plgcard" style="margin:8px 0"><div class="plghead">${title}${used?` <span class="plgtag">блоков: ${used}</span>`:""}<span class="spacer"></span><label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" data-act="proj-lplug-toggle" data-pid="${escA(p.id)}" data-name="${escA(r.name)}" ${en?"checked":""}>включён</label><button class="btn danger" data-act="proj-lplug-remove" data-pid="${escA(p.id)}" data-name="${escA(r.name)}">Удалить</button></div></div>`;
   }).join(""):`<div class="fhint">[Локальных плагинов нет]</div>`;
 
   const missing=localRefs.filter(r=>r&&r.name&&!PLUGINS.find(x=>x.name===r.name));
@@ -284,13 +281,13 @@ function openProjectSettings(pid){
   <div style="margin-top:16px"><b>Глобальные плагины</b>${globalRows}</div>
   <div style="margin-top:16px"><b>Локальные плагины</b>${localRows}${missingHTML}
     <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="plugin-import-local" data-pid="${escA(p.id)}">⤓ Добавить локальный плагин</button></div>
-    ${PLUGINS.filter(pl=>!pl.global && !projectPluginRef(p,pl.name)).length?`<div style="margin-top:10px"><div class="fhint">Можно подключить:</div>${PLUGINS.filter(pl=>!pl.global && !projectPluginRef(p,pl.name)).map(pl=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span></span><button class="btn small" data-act="proj-lplug-add" data-pid="${escA(p.id)}" data-name="${escA(pl.name)}">Подключить</button></div>`).join("")}</div>`:""}
+    ${PLUGINS.filter(pl=>!pl.global && !projectPluginRef(p,pl.name)).length?`<div style="margin-top:10px">${PLUGINS.filter(pl=>!pl.global && !projectPluginRef(p,pl.name)).map(pl=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span></span><button class="btn small" data-act="proj-lplug-add" data-pid="${escA(p.id)}" data-name="${escA(pl.name)}">Подключить</button></div>`).join("")}</div>`:""}
   </div>
-  <div style="margin-top:16px"><b>Инструменты</b><div class="fhint">Попробовать свернуть развёрнутые XML-блоки обратно в сниппеты установленных плагинов.</div><div style="margin-top:8px"><button class="btn" data-act="project-recognize-snippets" data-pid="${escA(p.id)}"> Распознать сниппеты</button></div></div>
+  <div style="margin-top:16px"><b>Инструменты</b><div style="margin-top:8px"><button class="btn" data-act="project-recognize-snippets" data-pid="${escA(p.id)}"> Распознать сниппеты</button></div></div>
   <div class="dfoot"><button class="btn" data-act="modal-close">Закрыть</button></div>`,true);
 }
 function openEditorSettingsChoice(){
-  openModal(`<h3>Настройки</h3><p style="font-size:12.5px;color:var(--dim);margin-bottom:14px">Что настроить?</p>
+  openModal(`<h3>Настройки</h3>
   <div class="dfoot" style="justify-content:flex-start"><button class="btn primary" data-act="settings-program">Программы</button><button class="btn" data-act="settings-project">Проекта</button></div>`);
 }
 function openSettings(){
@@ -299,7 +296,7 @@ function openSettings(){
   const opts=fonts.map(f=>`<option value="${esc(f.id)}"${f.id===cur?' selected':''}>${esc(f.name)}</option>`).join('');
   const isLight=S.theme==='light';
   const sec=(t)=>`<div class="frow" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">${t}</b></div>`;
-  const chk=(act,checked,label,hint="")=>`<div class="frow" style="margin-top:10px"><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer"><input type="checkbox" data-act="${act}" ${checked?"checked":""} style="width:auto;margin-top:2px"><span><span>${label}</span>${hint?`<div class="fhint" style="margin-top:4px">${hint}</div>`:""}</span></label></div>`;
+  const chk=(act,checked,label)=>`<div class="frow" style="margin-top:10px"><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer"><input type="checkbox" data-act="${act}" ${checked?"checked":""} style="width:auto;margin-top:2px"><span>${label}</span></label></div>`;
   openModal(`<h3>Настройки</h3>
   ${sec("Внешний вид")}
   <div class="frow" style="margin-top:10px"><label>Шрифт</label>
@@ -319,30 +316,28 @@ function openSettings(){
 
   ${sec("Проекты и квесты")}
   ${chk("settings-open-create",!!S.openQuestOnCreate,"Открывать квест сразу после создания")}
-  ${chk("settings-auto-open-quest",!!S.autoOpenQuest,"Открывать квест одним нажатием","Если выключено: одно нажатие выделяет квест в списке, а открыть его можно двойным нажатием.")}
+  ${chk("settings-auto-open-quest",!!S.autoOpenQuest,"Открывать квест одним нажатием")}
   <div class="frow" style="margin-top:12px"><label>Удаление проектов</label>
     <select data-act="settings-project-delete-mode" style="margin-top:6px;min-width:260px">
       <option value="trash" ${S.projectDeleteMode!=="delete"?"selected":""}>Перемещать в корзину</option>
       <option value="delete" ${S.projectDeleteMode==="delete"?"selected":""}>Удалять сразу</option>
     </select>
-    <div class="fhint" style="margin-top:6px">Корзина хранит удалённые проекты и позволяет восстановить их.</div>
   </div>
   <div class="frow" style="margin-top:10px"><label>Хранить проекты в корзине (дней)</label>
     <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
       <input id="setTrashDays" type="number" min="1" max="3650" value="${S.trashDays||30}" data-act="settings-trash-days" style="width:110px">
-      <span class="fhint">По умолчанию 30 дней.</span>
     </div>
   </div>
 
   ${sec("Управление в разделе «Проекты»")}
-  ${chk("settings-show-side-tree",!!S.showSideTreeButtons,"Боковые кнопки у объектов","Кнопки справа у папки/квеста.")}
+  ${chk("settings-show-side-tree",!!S.showSideTreeButtons,"Боковые кнопки у объектов")}
   <div class="frow" style="margin:8px 0 0 28px;display:${S.showSideTreeButtons?"block":"none"}">
     ${chk("settings-side-rename",!!S.sideTreeRename,"Показывать «Переименовать»")}
     ${chk("settings-side-add",!!S.sideTreeAdd,"Показывать «Добавить» (у папок)")}
     ${chk("settings-show-move",!!S.showMoveButtons,"Показывать «Переместить»")}
     ${chk("settings-side-delete",!!S.sideTreeDelete,"Показывать «Удалить»")}
   </div>
-  ${chk("settings-show-bottom-tree",!!S.showBottomTreeButtons,"Нижние кнопки","Панель внизу списка проектов/квестов с кнопками «+» и «Удалить».")}
+  ${chk("settings-show-bottom-tree",!!S.showBottomTreeButtons,"Нижние кнопки")}
   <div class="frow" style="margin-top:10px"><label>Удержание для перетаскивания (мс)</label>
     <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
       <input id="setDragHold" type="range" min="150" max="1200" step="10" value="${S.dragHoldMs||320}" data-act="settings-draghold" style="flex:1">
@@ -366,7 +361,6 @@ function openSettings(){
       <option value="ask" ${S.snippetAutoAmbiguous==="ask"?"selected":""}>Конвертировать однозначные, спорные предложить</option>
       <option value="skip" ${S.snippetAutoAmbiguous==="skip"?"selected":""}>Конвертировать только однозначные</option>
     </select></div>`:""}
-    <div class="fhint" style="margin-top:6px">Если в импортируемом XML найдены развёрнутые блоки, совпадающие со сниппетами установленных плагинов, QuestForge может предложить свернуть их обратно в блоки плагина.</div>
   </div>
 
   ${sec("Холст")}

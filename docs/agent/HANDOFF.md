@@ -1,6 +1,6 @@
 # HANDOFF
 
-Обновлён: 2026-12-22. Ветка `slop`.
+Обновлён: 2026-12-25. Ветка `slop`.
 
 ## Сделано (предыдущие этапы)
 
@@ -61,6 +61,14 @@
 - Не выносилось (осталось в target `40-plugins.js`): маркер/зона `QF-BUNDLED-PLUGINS` и `BUNDLED_PLUGINS`, mutable globals (`PLUGIN_STORE_KEY/PLUGINS/PLUGIN_BLOCK_INDEX/PLUGIN_DIAG/PLUGIN_DIR`), DOM/UI (`openPlugins`/`pluginsHTML`/import/reload/`removePlugin`), смешанный app-state блок (seed/fonts/settings/save/project tree/selection) с target-различиями.
 - Вынесено в `reference/src/shared/28-text-model-utils.js`: `uid/_u/B/F/Q` (общие конструкторы модели). В `30-registry-data-state.js` оставлен `qfKeyBuf` и остальной state.
 - Обновлены якоря/карточки: `docs/agent/cards/xml-import.md`, `docs/agent/cards/plugins.md`, `docs/agent/INDEX.md`, `docs/agent/HANDOFF.md`.
+
+## Сделано (эта сессия, чистка поясняющих надписей)
+
+- desktop+mobile `40-plugins.js`: убраны `.regnote` в плагинах/реестре, `.plgdesc`, вводные подсказки в модалках настроек/проекта/нового проекта, лишние `.fhint` (чекбоксы, корзина, сниппеты, «Можно подключить», «Всегда активен», «Что настроить?» и т.п.); состояния (`Плагины не установлены.`, `[... нет]`) сохранены.
+- desktop+mobile `60-ui.js`: убраны `<p>` в `emptyBig`, `.ctxhint`/`.legend` и tooltip `.pcard`, `.insp-desc` во всех ветках инспектора, подсказки про цвет/id/отсутствие атрибутов/блок плагина (`Фрагмент разворачивания` оставлен), вводные абзацы и `.regnote` в модалках, подсказки в сниппет-модалке; экспорт/импорт/валидатор/подтверждения не тронуты.
+- desktop+mobile `50-xml-io.js`: пустой контейнер без текста.
+- desktop+mobile `10-styles.css`: удалены ставшие неиспользуемыми `.ctxhint/.legend/.insp-desc/.plgdesc` (`.fhint`/`.regnote` оставлены для состояний/данных).
+- Проверки: `bash scripts/prepare-web.sh`, `QF_TARGET=android bash scripts/prepare-web.sh`, `bash scripts/agent-check-anchors.sh`, `git diff --check`; смоук desktop+mobile (создание проекта, добавление блока, XML-вкладка, экспорт, модалки без старых подсказок, консоль без ошибок) — OK.
 
 ## Дальше
 

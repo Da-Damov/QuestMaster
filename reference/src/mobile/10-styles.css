@@ -191,10 +191,6 @@ svg.logo{width:24px;height:24px;flex:none}
 .catchips{display:flex;flex-wrap:wrap;gap:5px}
 .catchips button{font-size:11.5px;font-weight:700;padding:6px 11px;border-radius:8px;background:var(--sf2);border:1px solid var(--line);color:var(--dim)}
 .catchips button.on{color:var(--tx);border-color:var(--ac,var(--acc));box-shadow:inset 0 -2px 0 var(--ac,var(--acc))}
-.ctxhint{font-size:11.5px;color:var(--dim);background:var(--sf2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
-.ctxhint b{color:var(--acc)}
-.legend{display:flex;flex-wrap:wrap;gap:7px;font-size:10.5px;color:var(--dim);align-items:center}
-.legend svg{display:block}
 .pcard{display:flex;align-items:center;gap:11px;padding:10px 9px;border-radius:10px;border:1px solid transparent;user-select:none;min-height:48px}
 .pcard:active{background:var(--sf2);border-color:var(--line)}
 .pcard.dim{opacity:.35}
@@ -207,7 +203,6 @@ svg.logo{width:24px;height:24px;flex:none}
 .insp-head .dot{width:12px;height:12px;border-radius:4px;background:var(--c);flex:none}
 .insp-head b{font-size:15px}
 .insp-head .mono{font-size:11px;color:var(--dim)}
-.insp-desc{font-size:12px;color:var(--dim);background:var(--sf2);border-radius:8px;padding:9px 11px;border-left:2px solid var(--c)}
 .field label{font-size:11px;font-weight:800;color:var(--dim);display:flex;gap:5px;margin-bottom:5px}
 .field label .req{color:var(--err)}
 .fhint{font-size:10.5px;color:var(--dim);margin-top:4px}
@@ -303,7 +298,6 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 .plghead b{font-size:13.5px}
 .plgtag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--sf3);border:1px solid var(--line);color:var(--dim)}
 .plghead .btn{font-size:11px;padding:4px 9px}
-.plgdesc{font-size:12px;color:var(--tx);opacity:.9}
 .plgmeta{font-size:11px;color:var(--dim)}
 .plgblocks{display:flex;flex-wrap:wrap;gap:5px}
 .plgchip{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 7px;border-radius:6px;background:var(--sf3);border:1px solid var(--line)}

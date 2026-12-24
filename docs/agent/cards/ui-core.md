@@ -67,6 +67,10 @@ sed -n '1171,1204p' reference/src/desktop/60-ui.js
   кнопка `✕`; фокус на `#modalInput`; в mobile `openModal` дополнительно
   закрывает шторку (`closeSheet`). `closeModal` очищает `confirmFn`,
   `promptFn`, `renameQ`.
+- Поясняющие блоки/подсказки в интерфейсе убраны (палитра без `.ctxhint`/`.legend`/tooltip,
+  инспектор без `.insp-desc`/`.fhint`, модалки без вводных абзацев и `.regnote`-пояснений);
+  `.fhint`/`.regnote` остаются только для коротких состояний и служебных данных.
+  Новые поясняющие тексты не добавлять.
 - `openPrompt`/`openConfirm` сохраняют колбэк в `promptFn`/`confirmFn`;
   клики `prompt-ok`/`confirm-ok`/`modal-close` вызывают его.
   `openQuestRename` заполняет `#ri-title`/`#ri-file`, действия — `qrename-ok`.

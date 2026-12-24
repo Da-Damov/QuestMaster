@@ -1,6 +1,6 @@
 function renderCanvas(){const sc=$("#canvasScroll"),st=sc.scrollTop;const q=activeQuest();const cv=$("#canvas");
  cv.style.setProperty("--zoom",ui.zoom);
- if(!q){$("#crumb").innerHTML="";cv.innerHTML=`<div class="emptyBig"><h3>Квест не выбран</h3><p>Выбери квест во вкладке «Проект» или создай новый.</p><button class="btn primary" data-act="new-quest">+ Новый квест</button></div>`;renderSelbar();return}
+ if(!q){$("#crumb").innerHTML="";cv.innerHTML=`<div class="emptyBig"><h3>Квест не выбран</h3><button class="btn primary" data-act="new-quest">+ Новый квест</button></div>`;renderSelbar();return}
  const path=questPath(q.id);
  $("#crumb").innerHTML=`${path.map(esc).join(" ▸ ")}${path.length?" ▸":""} <b class="mono">${esc(q.file)}</b>`;
  const chips=[`<span class="chip">${esc(npcRu(q.npc))}</span>`,`<span class="chip">${q.steps.length} шагов</span>`];
@@ -48,7 +48,7 @@ function renderTree(){const body=$("#treeBody"),st=body.scrollTop;const p=proj()
   return`<div class="tnode${selOn?" picked":""}" data-node="${f.id}" data-drag-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span>${sideBtns(f,"folder")}</div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
  const renderNodes=arr=>{let a=[...arr];if(ui.tsort==="name")a.sort((x,y)=>(x.name||x.title||"").localeCompare(y.name||y.title||"","ru"));
   return a.map(n=>n.type==="folder"?folderRow(n):questRow(n)).join("")};
- body.innerHTML=p.tree.length?renderNodes(p.tree):`<div class="emptyBig" style="margin:30px auto"><h3>Пустой проект</h3><p>Создай папку и первый квест — структура попадёт в экспорт как есть.</p></div>`;
+ body.innerHTML=p.tree.length?renderNodes(p.tree):`<div class="emptyBig" style="margin:30px auto"><h3>Пустой проект</h3></div>`;
  body.scrollTop=st}
 /* PALETTE / INSPECTOR */
 function resolveTarget(tag,q=activeQuest(),sf=null){if(!q)return null;
@@ -70,17 +70,13 @@ const SHAPES={
 function shapeFor(d,color){if(d.fam==="step")return SHAPES.step.replaceAll("var(--c-step)",color);if(d.fam==="cond")return SHAPES.cond;if(PARAM_TAGS.has(d.tag||"")||d.fam==="param")return SHAPES.param;return SHAPES.node.replaceAll("var(--c-text)",color)}
 function renderPalette(){const aq=activeQuest(),qs=aq?aq.steps:[],sf=sel&&sel.type==="block"?findBlk(qs,sel.id):null,srch=ui.pq.trim().toLowerCase(),cats=paletteCats(),cat=cats.includes(ui.pcat)?ui.pcat:"all";ui.pcat=cat;
  const chips=[`<button data-act="pcat" data-cat="all" class="${cat==="all"?"on":""}">Все</button>`]+cats.map(k=>{const[ru,c]=CATS[k];return`<button data-act="pcat" data-cat="${escA(k)}" class="${cat===k?"on":""}" style="--ac:${c}">${esc(ru)}</button>`}).join("");
- let ctx="Выбери контейнер на холсте — тап по блоку вставит его туда. Перенос: удержи палец на блоке (~0.3 с) и тяни, в том числе #end.";
- if(sel&&sel.type==="block"){if(sf)ctx=`Контекст: <b>${esc(TAGS[sf.node.tag].ru)}</b> ${sumText(sf.node,36)}`}
- else if(sel&&sel.type==="quest")ctx="Контекст: <b>квест</b> — новые шаги встанут перед #end.";
  const cards=PALETTE.map((e,i)=>{const d=TAGS[e.tag];if(cat!=="all"&&d.cat!==cat)return"";
   const ru=e.ru||d.ru;const pl=d.plug;if(srch&&!`${ru} ${e.tag}${pl?` ${pl.plugin} ${pl.block}`:""}`.toLowerCase().includes(srch))return"";
   const ok=!!resolveTarget(e.tag,aq,sf)&&!(e.sys&&qs.some(s=>s.attrs.id===e.preset.attrs.id));
   const col=e.preset?.attrs?.auto!==undefined?"#6E5BFF":tagColor(e.tag);
   const sub=pl?`<span class="plgsrc"> <b>${esc(pl.plugin)}</b></span>`:`<span>&lt;${e.tag}&gt;</span>`;
   return`<div class="pcard${pl?" plug":""}${ok?"":" dim"}" data-act="pal-ins" data-i="${i}">${shapeFor({...d,tag:e.tag},col)}<span class="pt"><b>${esc(ru)}</b>${sub}</span><span class="plus">+</span></div>`}).join("");
- const legend=`<div class="legend"><span>Паз = семейство:</span>${SHAPES.step}<span>шаг</span>${SHAPES.node}<span>стек</span>${SHAPES.cond}<span>условие</span>${SHAPES.param}<span>параметр</span></div>`;
- return`<div class="insp"><input placeholder="Поиск блоков…" data-inp="pq" value="${escA(ui.pq)}"><div class="catchips">${chips}</div>${legend}<div class="ctxhint">${ctx}</div>${cards||`<div class="rootdrop pal-empty">Нет блоков по запросу</div>`}</div>`}
+ return`<div class="insp"><input placeholder="Поиск блоков…" data-inp="pq" value="${escA(ui.pq)}"><div class="catchips">${chips}</div>${cards||`<div class="rootdrop pal-empty">Нет блоков по запросу</div>`}</div>`}
 function filterPalette(box=$("#palBody .insp")){if(!box)return;const srch=ui.pq.trim().toLowerCase();let shown=0;
  box.querySelectorAll(".pcard").forEach(el=>{const e=PALETTE[+el.dataset.i];const d=TAGS[e.tag];const pl=d.plug;const ok=!srch||`${e.ru||d.ru} ${e.tag}${pl?` ${pl.plugin} ${pl.block}`:""}`.toLowerCase().includes(srch);el.style.display=ok?"":"none";if(ok)shown++});
  let em=box.querySelector(".pal-empty");if(shown)em?.remove();else if(!em){em=document.createElement("div");em.className="rootdrop pal-empty";em.textContent="Нет блоков по запросу";box.appendChild(em)}}
@@ -111,17 +107,16 @@ function refreshPicker(){const{h,s,v}=ui.hsv;const sv=$("#cp-sv"),hu=$("#cp-hue"
  const px=$("#cp-hex");if(px&&document.activeElement!==px)px.value=ui.pick;
  const sw=$("#cp-swatch");if(sw)sw.style.background=ui.pick}
 function inspectorHTML(){const q=activeQuest();
- if(!q)return`<div class="emptyBig" style="margin:20px auto"><h3>Нет квеста</h3><p>Открой квест во вкладке «Проект».</p></div>`;
+ if(!q)return`<div class="emptyBig" style="margin:20px auto"><h3>Нет квеста</h3></div>`;
  if(sel&&sel.type==="quest"){const g=q.gate||{quest:"",step:""};
   return`<div class="insp" style="--c:var(--acc)"><div class="insp-head"><span class="dot"></span><b>Квест</b><span class="mono">&lt;quest&gt;</span></div>
-  <div class="insp-desc">Гейт <b>&lt;complete&gt;</b> скрывает квест, пока игрок не дойдёт до нужного шага другого квеста. <b>daily</b> — раз в сутки.</div>
   <div class="field"><label>Название (title) <span class="req">*</span></label>
   <div class="tawrap tawrap-title"><div class="taback" data-taback="qtitle">${paintText(q.title)}</div><textarea class="tafront" data-qkey="title" data-tafront="qtitle" data-raw="${escA(q.title)}" spellcheck="false">${esc(ui.syms?(q.title||""):stripMarkers(q.title||""))}</textarea></div>
   <div class="clrbar"><button class="cswatch" id="cp-swatch" data-act="cp-toggle" style="background:${ui.pick}" title="Открыть палитру"></button><input class="chexin" id="cp-barhex" data-cphex="bar" value="${ui.pick}" maxlength="7" spellcheck="false"><button class="btn" data-act="ins-color" data-id="qtitle">[цвет]…[-]</button></div>
   <label class="row symsrow"><input type="checkbox" data-act="toggle-syms" ${ui.syms?"checked":""}> Служебные символы</label>
   ${ui.cpick?cpickerHTML("qtitle"):""}
-  <div class="fhint">Цвет в игре: [RRGGBB]текст[-]. Выдели фрагмент и вставь цвет — превью на холсте и в поле покажет его сразу.</div></div>
-  <div class="field"><label>Имя файла</label><input data-qkey="file" value="${escA(q.file)}" class="mono"><div class="fhint">Латиница, без пробелов, .xml</div></div>
+  </div>
+  <div class="field"><label>Имя файла</label><input data-qkey="file" value="${escA(q.file)}" class="mono"></div>
   <div class="field"><label>NPC</label><select data-qkey="npc">${NPC.map(([k,ru])=>`<option value="${k}"${q.npc===k?" selected":""}>${ru} (${k})</option>`).join("")}</select></div>
   <div class="field"><label class="row" style="cursor:pointer"><input type="checkbox" data-qkey="daily" ${q.daily?"checked":""} style="width:auto"> Ежедневный квест &lt;daily/&gt;</label></div>
   <div class="field"><label>Гейт: квест (title, регистр важен)</label><input data-qkey="gate.quest" list="dl-quest" value="${escA(g.quest)}" placeholder="пусто — без гейта"></div>
@@ -130,7 +125,7 @@ function inspectorHTML(){const q=activeQuest();
  if(!sel||sel.type!=="block"){let steps=q.steps.length,btn=0,cond=0;walkBlk(q.steps,n=>{if(n.tag==="option"&&n.attrs.auto===undefined)btn++;if(COND.includes(n.tag))cond++});
   return`<div class="insp" style="--c:var(--info)"><div class="insp-head"><span class="dot"></span><b>Сводка квеста</b></div>
   <div class="statgrid"><div class="stat"><b>${steps}</b><span>шагов</span></div><div class="stat"><b>${btn}</b><span>кнопок</span></div><div class="stat"><b>${cond}</b><span>условий</span></div><div class="stat"><b>${q.daily?"∞":"1"}</b><span>прохождений</span></div></div>
-  <div class="insp-desc">Тапни блок на холсте, чтобы выделить его, затем открой « Свойства» в панели внизу.</div></div>`}
+  </div>`}
  const f=findBlk(q.steps,sel.id);if(!f)return"";const n=f.node,d=TAGS[n.tag];
  let fields="";
  if(n.tag==="option"){const isAuto=n.attrs.auto!==undefined;
@@ -140,24 +135,22 @@ function inspectorHTML(){const q=activeQuest();
   fields+=`<div class="seg">${["exp","item","recipe"].map(x=>`<button data-act="rew-mode" data-mode="${x}" class="${m===x?"on":""}">${x==="exp"?"Опыт":x==="item"?"Предмет":"Рецепт"}</button>`).join("")}</div>`;
   fields+=d.attrs.filter(a=>a.k==="mode"?false:m==="exp"?a.k==="exp":m==="item"?["item","count"].includes(a.k):["recipe","type"].includes(a.k)).map(a=>fieldHTML(a,n)).join("")}
  else fields=d.attrs.map(a=>{if(n.tag==="step"&&SYS_STEPS.includes(n.attrs.id)&&a.k==="id")return`<div class="field"><label>ID (системный)</label><input value="${escA(n.attrs.id)}" disabled></div>`;return fieldHTML(a,n)}).join("");
- if(!d.text&&!d.attrs.length)fields+=`<div class="fhint">${d.plug?"У блока плагина нет атрибутов.":"У этого блока нет атрибутов — его настройки задаются вложенными блоками (вкладка «Блоки»)."}</div>`;
  let textEd="";
  if(d.text)textEd=`<div class="field"><label>Текст</label>
   <div class="tawrap"><div class="taback" data-taback="${n.id}">${paintText(n.text||"")}\n</div><textarea class="tafront" data-fkey="__text" data-fuid="${n.id}" data-tafront="${n.id}" data-raw="${escA(n.text||"")}" spellcheck="false">${esc(ui.syms?(n.text||""):stripMarkers(n.text||""))}</textarea></div>
   <div class="clrbar"><button class="cswatch" id="cp-swatch" data-act="cp-toggle" style="background:${ui.pick}" title="Открыть палитру"></button><input class="chexin" id="cp-barhex" data-cphex="bar" value="${ui.pick}" maxlength="7" spellcheck="false"><button class="btn" data-act="ins-color" data-id="${n.id}">[цвет]…[-]</button><button class="btn" data-act="ins-nl" data-id="${n.id}">↵ Перенос</button></div>
   <label class="row symsrow"><input type="checkbox" data-act="toggle-syms" ${ui.syms?"checked":""}> Служебные символы</label>
   ${ui.cpick?cpickerHTML(n.id):""}
-  <div class="fhint">Цвет в игре: [RRGGBB]текст[-]. Превью на холсте и в поле покажет цвет сразу.</div></div>`;
+  </div>`;
  const sys=n.tag==="step"&&SYS_STEPS.includes(n.attrs.id);const pd=d.plug;
  return`<div class="insp" style="--c:${tagColor(n.tag)}"><div class="insp-head"><span class="dot"></span><b>${esc(d.ru)}</b>${pd?`<span class="plgflag"> ${esc(pd.plugin)}${pd.orphan?" · не установлен":""}</span>`:`<span class="mono">&lt;${n.tag}&gt;</span>`}</div>
-  <div class="insp-desc">${esc(d.desc)}</div>${fields}${textEd}
-  ${pd?`<div class="fhint">Блок плагина «${esc(pd.plugin)}» v${esc(pd.version||"?")} · ${esc(pd.block)}. Размещается как &lt;${esc(d.base)}&gt;, при экспорте разворачивается в игровой код.${pd.expand?`<details class="plgcode"><summary>Фрагмент разворачивания</summary><pre class="xml">${esc(pd.expand)}</pre></details>`:""}</div>`:""}
-  ${n.tag==="step"&&!sys?`<div class="fhint">id: snake_case, суффикс _step. Ссылки to/auto обновятся автоматически.</div>`:""}
+  ${fields}${textEd}
+  ${pd?.expand?`<details class="plgcode"><summary>Фрагмент разворачивания</summary><pre class="xml">${esc(pd.expand)}</pre></details>`:""}
   <div class="ins-actions"><button class="btn" data-act="b-up" data-id="${n.id}">↑ Выше</button><button class="btn" data-act="b-down" data-id="${n.id}">↓ Ниже</button>${S.showBlockMoveButton?`<button class="btn" data-act="blk-move" data-id="${n.id}"> Переместить</button>`:""}<button class="btn" data-act="b-dup" data-id="${n.id}" ${sys?"disabled":""}> Дубликат</button><button class="btn danger" data-act="b-del" data-id="${n.id}"> Удалить</button></div></div>`}
 function problemsHTML(){const P=validate();
  return P.length?P.map(p=>`<div class="prob ${p.sev}" data-act="prob-goto" data-q="${p.q}" data-uid="${p.uid||""}"><span class="pd"></span><span class="pm">${esc(p.msg)}<small>${esc(p.file)}</small></span></div>`).join(""):`<div class="allok"> Ошибок нет — квесты готовы к экспорту</div>`}
 function xmlTabHTML(){const q=activeQuest();
- return q?`<div class="xmlbar"><button class="btn" data-act="copy-xml"> Копировать</button><button class="btn" data-act="export-xml">⇩ .xml</button></div><pre class="xml">${hlXML(questXML(q))}</pre>`:`<div class="rootdrop">Открой квест — здесь появится его XML.</div>`}
+ return q?`<div class="xmlbar"><button class="btn" data-act="copy-xml"> Копировать</button><button class="btn" data-act="export-xml">⇩ .xml</button></div><pre class="xml">${hlXML(questXML(q))}</pre>`:`<div class="rootdrop">Квест не выбран</div>`}
 /* HOME */
 function fmtDate(ts){if(!ts)return"—";const d=new Date(ts);return d.toLocaleDateString("ru-RU",{day:"numeric",month:"short"})+" · "+d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}
 function countFolders(tree){let n=0;for(const x of tree)if(x.type==="folder"){n++;n+=countFolders(x.children)}return n}
@@ -244,7 +237,6 @@ function openTrash(){
     return `<div class="plgcard" style="margin:8px 0"><div class="plghead"><b>${esc(p.name||"Проект")}</b><span class="plgtag">${qn} квест.</span><span class="plgtag">осталось ${left} дн.</span><span class="spacer"></span><button class="btn" data-act="trash-restore" data-i="${i}">Восстановить</button><button class="btn danger" data-act="trash-del" data-i="${i}">Удалить</button></div><div class="fhint">Удалён: ${fmtDate(it.deletedAt)}</div></div>`;
   }).join(""):`<div class="fhint" style="margin:12px 0">Корзина пуста.</div>`;
   openModal(`<h3>Корзина</h3>
-  <p style="font-size:12.5px;color:var(--dim);margin-bottom:8px">Удалённые проекты хранятся ${days} ${plural(days,"день","дня","дней")}. После этого удаляются автоматически.</p>
   ${rows}
   <div class="dfoot"><button class="btn danger" data-act="trash-empty" ${items.length?"":"disabled"}>Очистить корзину</button><button class="btn" data-act="modal-close">Закрыть</button></div>`);
 }
@@ -257,7 +249,7 @@ function askDup(title,text,ok,fn){ if(S.confirmDuplicate===false){ fn(); return;
 function openQuestRename(id){const f=findTree(id);if(!f||f.node.type!=="quest")return;renameQ=f.node;
  openModal(`<h3> Переименовать квест</h3>
  <div class="field"><label>Название (title) <span class="req">*</span></label><input id="ri-title" value="${escA(renameQ.title)}"></div>
- <div class="field"><label>Имя файла</label><input id="ri-file" class="mono" value="${escA(renameQ.file)}"><div class="fhint">Латиница, без пробелов, обязательно .xml</div></div>
+ <div class="field"><label>Имя файла</label><input id="ri-file" class="mono" value="${escA(renameQ.file)}"></div>
  <div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="qrename-ok">Сохранить</button></div>`);
  const t=$("#ri-title");t.focus();t.select()}
 function toast(msg,act,fn){const id="t"+(++toastN);const el=document.createElement("div");el.className="toast";el.id=id;
@@ -284,13 +276,11 @@ const GUIDE=`<h4>Как добавить новый тег</h4><ol>
 </tag>
 <!-- в allowed тега option дописать: bossfight -->`)}</pre>`;
 function openNewProjectChoice(){openModal(`<h3>Новый проект</h3>
-<p style="font-size:12.5px;color:var(--dim);margin-bottom:14px">Создай пустой проект, импортируй папку с XML-квестами или импортируй файл проекта QuestForge (.json).</p>
 <div class="dfoot" style="flex-wrap:wrap"><button class="btn" data-act="proj-import">⤓ Импорт папки XML</button><button class="btn" data-act="proj-import-json">⤓ Импорт проекта (JSON)</button><button class="btn primary" data-act="proj-new">+ Новый проект</button></div>`)}
 function openRegistry(){const t=ui.regTag;
  const chips=Object.entries(TAGS).filter(([,v])=>!v.plug).map(([k,v])=>`<button data-act="reg-sel" data-tag="${k}" class="${k===t?"on":""}" style="${k===t?"":"border-left:3px solid "+catInfo(v.cat)[1]}">&lt;${k}&gt;</button>`).join("");
  const body=ui.regTab==="tags"?`<div class="reglist">${chips}</div><pre class="xml regjson">${hlXML(xmlOfTag(t))}</pre>`:GUIDE;
  openModal(`<h3>Реестр тегов <span class="devtag">XML · DEV</span></h3>
- <div class="regnote">Реестр — данные, не код. Пользователи его не редактируют: вшивается при сборке.</div>
  <div class="seg" style="margin-bottom:12px"><button data-act="reg-tab" data-t="tags" class="${ui.regTab==="tags"?"on":""}">Теги</button><button data-act="reg-tab" data-t="guide" class="${ui.regTab==="guide"?"on":""}">Как добавлять</button></div>
  ${body}<div class="dfoot"><button class="btn" data-act="reg-dl">⇩ registry.yaml</button></div>`)}
 /* МУТАЦИИ */
@@ -588,7 +578,7 @@ function openSnippetMatchModal(pending){
     const title=`${_snipEsc(c?.plugin?.name||"?")}/${_snipEsc(c?.block?.name||"?")}`;
     const where=`${_snipEsc(m.quest?.title||m.quest?.file||"?")}`;
     const what=m.count>1?`${m.count} блоков подряд`:`&lt;${_snipEsc(m.node?.tag||"?")}&gt;`;
-    const amb = m.ambiguous ? `<div class="fhint">Неоднозначно: ${m.candidates.map((cc,ci)=>`<label style="display:inline-flex;gap:4px;margin-right:10px"><input type="radio" name="snipamb${i}" data-act="snip-amb" data-i="${i}" data-c="${ci}" ${ci===0?"checked":""}>${_snipEsc(cc.plugin.name)}/${_snipEsc(cc.block.name)}</label>`).join("")}</div>` : (m.close?`<div class="fhint" style="color:var(--warn,#f6c36a)">Близкое совпадение (проверьте вручную; авто не применяет)</div>`:`<div class="fhint">Однозначное совпадение</div>`);
+    const amb = m.ambiguous ? `<div class="fhint">Неоднозначно: ${m.candidates.map((cc,ci)=>`<label style="display:inline-flex;gap:4px;margin-right:10px"><input type="radio" name="snipamb${i}" data-act="snip-amb" data-i="${i}" data-c="${ci}" ${ci===0?"checked":""}>${_snipEsc(cc.plugin.name)}/${_snipEsc(cc.block.name)}</label>`).join("")}</div>` : (m.close?`<div class="fhint" style="color:var(--warn,#f6c36a)">Близкое совпадение</div>`:"");
     const attrs = c?.attrs||{};
     const keys = Object.keys(attrs);
     const cur = (m.node&&m.node.attrs)||{};
@@ -597,8 +587,8 @@ function openSnippetMatchModal(pending){
     return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="snip-pick" data-i="${i}" ${checked?"checked":""} style="margin-top:3px"><div><div><b>${title}</b> <span class="mono">${what}</span></div><div class="fhint">Квест: ${where}</div>${amb}<details style="margin-top:4px"><summary class="fhint" style="cursor:pointer">Атрибуты</summary>${diff}</details></div></label>`;
   }).join("");
   const head = pending.mode==="ambiguous"
-    ? `<h3>Неоднозначные сниппеты</h3><p style="font-size:12.5px;color:var(--dim)">Однозначные совпадения уже применены. Выберите, какие спорные совпадения заменить.</p>`
-    : `<h3>Найдены сниппеты плагинов</h3><p style="font-size:12.5px;color:var(--dim)">Отметьте совпадения, которые нужно свернуть обратно в блоки плагинов.</p>`;
+    ? `<h3>Неоднозначные сниппеты</h3>`
+    : `<h3>Найдены сниппеты плагинов</h3>`;
   openModal(`${head}<div style="max-height:50vh;overflow:auto;margin-top:8px">${rows||'<div class="fhint">Нет совпадений</div>'}</div>
   <div class="dfoot"><button class="btn ghost" data-act="modal-close">Пропустить</button><button class="btn primary" data-act="snip-apply">Применить выбранные</button></div>`,true);
 }
@@ -707,13 +697,11 @@ return files}
 function exportDstPath(){return ui.exportDst==="android"?"Android/data/com.mindblocks.blocks/files/Quests":"Документы/Cube Story/Quests"}
 function openExport(){const p=proj();const files=exportFiles();const xmls=files.filter(f=>f.path.toLowerCase().endsWith(".xml")); const metas=files.filter(f=>!f.path.endsWith("/")&&!f.path.toLowerCase().endsWith(".xml"));
 const choices=exportPluginChoices(p);
-const collHTML=_pluginExportCollisions.length?`<div class="regnote" style="margin-top:10px"><b>Переименованы квесты плагинов</b><div class="fhint">Одинаковые имена файлов внутри одного плагина были переименованы при экспорте:</div>${_pluginExportCollisions.map(c=>`<div class="fhint">• ${esc(c.plugin)}: <span class="mono">${esc(c.from)}</span> → <span class="mono">${esc(c.to)}</span></div>`).join("")}</div>`:"";
-const plugHTML=choices.length?`<div class="regnote" style="margin-top:10px"><b>Квесты плагинов</b><div class="fhint">Отметь плагины, чьи квесты нужно положить в подпапку <span class="mono">${esc(pluginExportSubdir())}/</span> внутри экспорта. Квесты проекта остаются в корне.</div>
-${choices.map(c=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="export-plugin-toggle" data-name="${escA(c.name)}" ${c.enabled?"checked":""} ${(!c.installed||!c.questCount||c.locked)?"disabled":""} style="margin-top:3px"><div><div><b>${esc(c.name)}</b> <span class="mono">v${esc(c.version)}</span>${c.scope==="builtin"?` <span class="plgtag" style="color:var(--acc,#8ab4ff)">встроенный</span>`:c.scope==="global"?` <span class="plgtag">глобальный</span>`:""}${c.bundled&&c.scope!=="builtin"?` <span class="plgtag">в комплекте</span>`:""}${!c.installed?` <span class="plgtag">не установлен</span>`:""}${!c.questCount?` <span class="plgtag">нет квестов</span>`:` <span class="plgtag">${c.questCount} квест.</span>`}</div>${c.quests.length?`<div class="fhint">${c.quests.map(esc).join(", ")}</div>`:""}</div></label>`).join("")}</div>`:"";
+const collHTML=_pluginExportCollisions.length?`<div class="regnote" style="margin-top:10px"><b>Переименованы квесты плагинов</b>${_pluginExportCollisions.map(c=>`<div class="fhint">• ${esc(c.plugin)}: <span class="mono">${esc(c.from)}</span> → <span class="mono">${esc(c.to)}</span></div>`).join("")}</div>`:"";
+const plugHTML=choices.length?`<div class="regnote" style="margin-top:10px"><b>Квесты плагинов</b>${choices.map(c=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="export-plugin-toggle" data-name="${escA(c.name)}" ${c.enabled?"checked":""} ${(!c.installed||!c.questCount||c.locked)?"disabled":""} style="margin-top:3px"><div><div><b>${esc(c.name)}</b> <span class="mono">v${esc(c.version)}</span>${c.scope==="builtin"?` <span class="plgtag" style="color:var(--acc,#8ab4ff)">встроенный</span>`:c.scope==="global"?` <span class="plgtag">глобальный</span>`:""}${c.bundled&&c.scope!=="builtin"?` <span class="plgtag">в комплекте</span>`:""}${!c.installed?` <span class="plgtag">не установлен</span>`:""}${!c.questCount?` <span class="plgtag">нет квестов</span>`:` <span class="plgtag">${c.questCount} квест.</span>`}</div>${c.quests.length?`<div class="fhint">${c.quests.map(esc).join(", ")}</div>`:""}</div></label>`).join("")}</div>`:"";
  openModal(`<h3>⇩ Экспорт «${esc(p.name)}»</h3>
- <p style="font-size:12px;color:var(--dim)">ZIP повторяет дерево папок проекта 1:1.</p>
  ${plugHTML}
- <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer"><input type="checkbox" data-act="export-include-plugins" ${ui.exportIncludePlugins!==false?"checked":""} style="width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:2px 0 0;accent-color:var(--acc)"><div style="min-width:0;flex:1"><b>Включать плагины в JSON проекта</b><div class="fhint">В \`.qfproject.json\` будут вложены манифесты/quests используемых плагинов (по умолчанию включено).</div></div></label>
+ <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer"><input type="checkbox" data-act="export-include-plugins" ${ui.exportIncludePlugins!==false?"checked":""} style="width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:2px 0 0;accent-color:var(--acc)"><div style="min-width:0;flex:1"><b>Включать плагины в JSON проекта</b></div></label>
  <pre class="xml exptree">${esc(p.name+"/\n"+files.map(f=>"  "+f.path).join("\n"))}</pre>
  <p style="font-size:12px;color:var(--dim)">${xmls.length} XML · ${files.length-xmls.length-metas.length} папок · ${metas.length} служебн.</p>
  ${collHTML}
