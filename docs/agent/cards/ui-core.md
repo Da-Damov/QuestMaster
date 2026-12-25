@@ -1,6 +1,6 @@
 # Карточка: UI-ядро, делегация и модалки
 
-Актуально на момент коммита `0e4e5e0`. Назад: [INDEX](../INDEX.md).
+Актуально на 2026-12-26 (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -98,6 +98,7 @@ sed -n '1171,1204p' reference/src/desktop/60-ui.js
 - Модалки/шторка mobile: [mobile-ui.md](mobile-ui.md).
 - Инспектор/поля: [block-editor.md](block-editor.md).
 - Проекты/сохранение/undo: [project-storage.md](project-storage.md).
+- Настройки UI/visual editor runtime: `reference/src/shared/45-ui-settings.js`.
 - Мост и compat-стили: [tauri-bridge.md](tauri-bridge.md).
 
 ## Типовая задача → куда править

@@ -1,6 +1,6 @@
 # Карточка: проекты, состояние, undo/redo и сохранение
 
-Актуально на момент коммита `0e4e5e0`. Назад: [INDEX](../INDEX.md).
+Актуально на 2026-12-26 (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -65,6 +65,7 @@ sed -n '1596,1608p' reference/src/desktop/30-registry-data-state.js
   Использованные плагины проекта: `p.plugins=[{name,version}]`
   (`ensureProjectPlugins`/`setProjectPlugin`); сами плагины хранятся отдельно
   в `localStorage["questforge_plugins_v1"]`.
+- Настройки UI/вида (`uiDensity/uiFontScale/uiPreset/showSaveInd/showZoomControls/uiState`, панели/масштаб/шрифты и т.д.) живут в `S`/`ui`, нормализуются на загрузке (`normalizeSettings/normalizeUiState`) и применяются через `qfApplyUiRootAttrs()` (`shared/45-ui-settings.js`). Экспорт/импорт настроек — JSON `questforge-settings` v1.
 - При удалении/переименовании id ссылок (`to`, `auto`, `complete/@quest`,
   `start/@quest`) обновляются через `renameQuestRefs`/`uniqStepId`/`cloneIds`.
 
@@ -77,12 +78,10 @@ sed -n '1596,1608p' reference/src/desktop/30-registry-data-state.js
 
 ## Связи
 
-- Модель и lookup блоков: [step-tree.md](step-tree.md),
-  [block-editor.md](block-editor.md).
+- Модель и lookup блоков: [step-tree.md](step-tree.md), [block-editor.md](block-editor.md).
 - Мост папок и Tauri: [tauri-bridge.md](tauri-bridge.md).
-- Импорт/сохранение XML: [xml-import.md](xml-import.md),
-  [xml-export.md](xml-export.md).
-- UI домашний экран и проекты: [ui-core.md](ui-core.md).
+- Импорт/сохранение XML: [xml-import.md](xml-import.md), [xml-export.md](xml-export.md).
+- UI домашний экран/настройки: [ui-core.md](ui-core.md).
 - Плагины (хранилище/refs): [plugins.md](plugins.md).
 
 ## Типовая задача → куда править

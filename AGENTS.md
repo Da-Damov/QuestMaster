@@ -71,7 +71,7 @@ Source of truth — `reference/src/shared/` (общий код) и `reference/sr
 <сюда вставь описание фичи>
 
 ДОПОЛНЕНИЯ (важное, что не попало в основной контракт):
-- Source of truth — `reference/src/desktop|mobile/`; старые монолитные `reference/questforge-*.html` удалены.
+- Source of truth — `reference/src/shared/` (общее) + `reference/src/desktop|mobile/` (target-специфичное); старые монолитные `reference/questforge-*.html` удалены.
 - `dist/` и `dist/index.html` — генерируемые артефакты; не коммитить. Собираются `dist/index.html` + именованный web-артефакт (`dist/web-version.html` для desktop, `dist/web-mobile.html` для mobile).
 - Сборка: `bash scripts/prepare-web.sh` (desktop по умолчанию), `QF_TARGET=android bash scripts/prepare-web.sh` (mobile/android). Ассемблер: `python3 scripts/assemble.py --target desktop|mobile --out ...`.
 - `REGISTRY_YAML` — один шаблонный литерал строго между маркерами `QF-REGISTRY-BEGIN/END` в `30-registry-data-state.js` обоих таргетов; старые массивы PALETTE не оставлять.

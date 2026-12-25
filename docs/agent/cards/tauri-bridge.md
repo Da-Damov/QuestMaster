@@ -1,6 +1,6 @@
 # Карточка: Tauri-мост и фолбэки
 
-Актуально на момент коммита `0e4e5e0`. Назад: [INDEX](../INDEX.md).
+Актуально на 2026-12-26 (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -42,13 +42,14 @@ sed -n '824,857p' reference/src/desktop/50-xml-io.js
 ## Инварианты
 
 - Мост активен только при `window.__TAURI__`; в браузере `window.QF` не создаётся.
-- `window.QF` создаётся только в Tauri (`web/bridge.js:116`) и экспортирует
-  `{pickImportFolder, saveProjectFolder, pickPluginsFolder, readPluginsDir}`.
+- `window.QF` создаётся только в Tauri (`web/bridge.js`) и экспортирует
+  `{pickImportFolder, saveProjectFolder, pickPluginsFolder, readPluginsDir, saveSettingsFile}`.
 - `pickImportFolder` открывает папку рекурсивно, собирает только `.xml`,
   возвращает `{name, entries, dir}`; `saveProjectFolder` пишет XML и
   папки, создаёт отсутствующие директории, удаляет устаревшие файлы.
 - `pickPluginsFolder` / `readPluginsDir` читают папку плагинов (рекурсивно,
-  `.json/.xml`) и возвращают записи `{segments,text}` для импорта плагинов.
+  `.json/.xml/.yaml/.yml`) и возвращают записи `{segments,text}` для импорта плагинов.
+- `saveSettingsFile(name,text)` сохраняет JSON настроек через Tauri dialog+fs; без Tauri используется Blob+`a.download` в UI-слое.
 - Импорт сначала пробует `window.QF.pickImportFolder()`, затем прямой
   `window.__TAURI__.dialog.open` + `fs.readDir/readTextFile`, затем
   браузерный `openImportInput` (`<input webkitdirectory>`).
