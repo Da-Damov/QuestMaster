@@ -99,6 +99,14 @@
 
 - См. `docs/OPEN_QUESTION.md` (актуальные пункты на 2026-12-22). XML остаётся только для формата игрового квеста (импорт/экспорт) и не используется для реестра/словарей/манифестов плагинов.
 
+## Сделано (эта сессия, визуальный редактор интерфейса)
+
+- Desktop: Program Settings → «Интерфейс» → кнопка «Визуальный редактор» (`data-act="uied-open"`) открывает полноэкранный редактор вида (`#uiEdPage`) с живым превью реального `#app` (DOM переносится в `#uiEdPreviewHost` и возвращается обратно при выходе). Кнопка «Параметры» (`uied-toggle-params`) сворачивает верхнюю панель; «Сбросить вид» (`uied-reset`) сбрасывает только вид (ширины/масштаб холста/шрифт/плитки/плотность/preset/XML/индикатор/кнопки масштаба), не трогая project-management toggles; «Готово» (`uied-done`) возвращает в редактор.
+- Настройки вида сохранены в `S` (персистентно, export/import JSON): `uiPanelLeft/Right`, `uiCanvasScale`, `uiFontPct` (синхронизирован с `uiFontScale`), `uiTileBd/Pad/Gap`, `uiCanvasW`, плюс существующие `uiDensity/uiPreset/showXmlTab/showSaveInd/showZoomControls/showSideTreeButtons/sideTreeRename/sideTreeAdd/showMoveButtons/sideTreeDelete/showBottomTreeButtons`. `qfApplyUiRootAttrs()` применяет root CSS vars/attrs (`--ui-panel-left/right`, `--canvas-scale`, `--ui-fs`, `--ui-tile-*`, `--ui-canvas-w`, `data-ui-xml/side/bottom`).
+- Runtime: `#main` — 5 колонок с drag-split (`#splitL/#splitR`, `data-act="uied-split"`), `#canvas` использует `--canvas-scale`+`--ui-fs`+`--ui-canvas-w`; плитки используют `--ui-tile-bd/pad/gap` (дефолты эквивалентны прежним). Toolbar zoom (`ui.zoom`) отделён от canvas scale (`S.uiCanvasScale`).
+- Program Settings (desktop/mobile): из интерфейсной секции удалены дубли (preset/density/font-scale/show XML/save/zoom/side-tree/bottom/reset-view); добавлена кнопка «Визуальный редактор». Mobile: безопасный поднабор в модалке (без ширин панелей/сплитов), live-apply.
+- Shared: `45-ui-settings.js` расширен новыми ключами/валидацией/`qfUiFontPct`/`qfSyncUiFontFromPct`; `qfMarkUiCustom()` обновляет и visual-editor preset select. `normalizeSettings()`/`resetAllSettings()` в обоих таргетах нормализуют новые поля; добавлен `defaultUiState()` (исправляет отсутствовавший helper).
+
 ## Сделано (эта сессия, UI customization — безопасная кастомизация вида)
 
 - Новый shared-модуль `reference/src/shared/45-ui-settings.js`: `QF_UI_*_KEYS`, `qfApplyUiRootAttrs`, `qfSetUiPreset`, `qfMarkUiCustom`, `qfSettingsSnapshot`, `qfExportSettingsJSON` (через `window.QF.saveSettingsFile` при наличии, иначе blob-download), `qfSettingsPatchFromImport` (валидация/whitelist/типы/диапазоны), `qfImportSettingsFromText`, `qfOpenImportSettingsInput`.
