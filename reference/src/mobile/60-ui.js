@@ -38,14 +38,14 @@ function renderTree(){const body=$("#treeBody"),st=body.scrollTop;const p=proj()
   const del=S.sideTreeDelete?`<button data-act="node-del" data-id="${id}" title="Удалить"></button>`:"";
   const s=ren+add+move+del; return s?`<span class="acts">${s}</span>`:"";
  };
- const questRow=(q,path)=>{const picked=sel&&sel.type==="treeQuest"&&sel.id===q.id;const folderSel=sel&&sel.type==="folder";return`<div class="tnode${(q.id===S.qid&&!folderSel)?" on":""}${picked?" picked":""}" data-node="${q.id}" data-drag-node="${q.id}" data-drop="node" data-act="open-quest" data-id="${q.id}"><span class="caret">${fileIco}</span><span class="nm">${paintText(q.title)}<span class="sub mono">${path?esc(path)+" · ":""}${esc(q.file)}</span></span>${sideBtns(q,"quest")}</div>`};
+ const questRow=(q,path)=>{const picked=sel&&sel.type==="treeQuest"&&sel.id===q.id;const folderSel=sel&&sel.type==="folder";const acts=sideBtns(q,"quest");return`<div class="tnode${acts?" has-acts":""}${(q.id===S.qid&&!folderSel)?" on":""}${picked?" picked":""}" data-node="${q.id}" data-drag-node="${q.id}" data-drop="node" data-act="open-quest" data-id="${q.id}"><span class="caret">${fileIco}</span><span class="nm">${paintText(q.title)}<span class="sub mono">${path?esc(path)+" · ":""}${esc(q.file)}</span></span>${acts}</div>`};
  if(tq){const hits=qs.filter(x=>(x.q.title+" "+x.q.file).toLowerCase().includes(tq));
   body.innerHTML=hits.length?hits.map(x=>questRow(x.q,x.path.join(" / "))).join(""):`<div class="rootdrop" data-drop="root">Ничего не найдено по «${esc(ui.tq)}»</div>`;body.scrollTop=st;return}
  const counts=new Map();
  const countQ=n=>{if(n.type==="quest")return 1;if(n.type!=="folder")return 0;let c=0;for(const x of n.children)c+=countQ(x);counts.set(n.id,c);return c};
  p.tree.forEach(countQ);
  const folderRow=f=>{const folded=ui.folded.includes(f.id);const cnt=counts.get(f.id)||0;const selOn=sel&&sel.type==="folder"&&sel.id===f.id;
-  return`<div class="tnode${selOn?" picked":""}" data-node="${f.id}" data-drag-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span>${sideBtns(f,"folder")}</div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
+  const acts=sideBtns(f,"folder");return`<div class="tnode${acts?" has-acts":""}${selOn?" picked":""}" data-node="${f.id}" data-drag-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span>${acts}</div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
  const renderNodes=arr=>{let a=[...arr];if(ui.tsort==="name")a.sort((x,y)=>(x.name||x.title||"").localeCompare(y.name||y.title||"","ru"));
   return a.map(n=>n.type==="folder"?folderRow(n):questRow(n)).join("")};
  body.innerHTML=p.tree.length?renderNodes(p.tree):`<div class="emptyBig" style="margin:30px auto"><h3>Пустой проект</h3></div>`;

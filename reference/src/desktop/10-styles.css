@@ -87,7 +87,8 @@ svg.logo{width:26px;height:26px;flex:none}
 .tabs button.on{color:var(--tx)}
 .tabs button.on::after{content:"";position:absolute;left:18%;right:18%;bottom:-1px;height:2px;background:var(--acc)}
 /* TREE */
-.tnode{position:relative;border-radius:8px;padding:6px 84px 6px 8px;display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none;min-height:34px;margin:2px 0}
+.tnode{position:relative;border-radius:8px;padding:6px 8px;display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none;min-height:34px;margin:2px 0}
+.tnode.has-acts{padding-right:84px}
 .tnode:hover{background:var(--sf2)}
 .tnode.on{background:var(--sf3);box-shadow:inset 3px 0 0 var(--acc)}
 .tnode.picked{background:var(--sf3);box-shadow:inset 3px 0 0 #f59e0b}
@@ -342,7 +343,8 @@ html[data-ui-density="compact"] .ibtn{width:28px;height:28px;font-size:13px}
 html[data-ui-density="compact"] .phead{padding:7px 9px 6px;gap:5px}
 html[data-ui-density="compact"] .pbody{padding:7px 9px}
 html[data-ui-density="compact"] .tabs button{padding:6px 3px;font-size:11.5px}
-html[data-ui-density="compact"] .tnode{padding:4px 84px 4px 6px;min-height:28px;margin:1px 0}
+html[data-ui-density="compact"] .tnode{padding:4px 6px;min-height:28px;margin:1px 0}
+html[data-ui-density="compact"] .tnode.has-acts{padding-right:84px}
 html[data-ui-density="compact"] .tnode .nm{font-size:12px}
 html[data-ui-density="compact"] .tree-foot{padding:7px 9px;gap:6px}
 html[data-ui-density="compact"] .tree-foot .tree-add-btn{font-size:19px;min-width:46px;padding:7px 16px}
