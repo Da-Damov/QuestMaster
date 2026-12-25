@@ -392,6 +392,10 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
 .uiEdCtrls .ctrl{display:flex;gap:8px;align-items:center}
 .uiEdCtrls .ctrl input[type=range]{flex:1;min-width:0}
 .uiEdCtrls .ctrl input[type=number]{width:74px;padding:4px 7px;font-size:12px}
+.uiEdCtrls .ctrl select{flex:1;min-width:0;padding:5px 8px;font-size:12px}
+.uiEdChecks{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:2px}
+.uiEdChecks label{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--tx);cursor:pointer}
+.uiEdChecks input[type=checkbox]{width:auto;margin:0;accent-color:var(--acc)}
 .uiEdPreviewWrap{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--canvas)}
 .uiEdPreview{flex:1;min-height:0;overflow:hidden;display:flex}
 .uiEdPreview #app{height:auto;flex:1;min-height:0;width:100%;display:grid;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr)}
@@ -437,6 +441,14 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
       <div class="field"><label>Толщина плиток</label><div class="ctrl"><input id="bdR" type="range" min="1" max="4" value="1"><input id="bdN" type="number" min="1" max="4" value="1"></div></div>
       <div class="field"><label>Внутренний отступ плиток</label><div class="ctrl"><input id="padR" type="range" min="6" max="20" value="10"><input id="padN" type="number" min="6" max="20" value="10"></div></div>
       <div class="field"><label>Расстояние между плитками</label><div class="ctrl"><input id="gapR" type="range" min="4" max="20" value="10"><input id="gapN" type="number" min="4" max="20" value="10"></div></div>
+      <div class="field"><label>Ширина холста (px)</label><div class="ctrl"><input id="canvasWR" type="range" min="600" max="1000" step="10" value="740"><input id="canvasWN" type="number" min="600" max="1000" step="10" value="740"></div></div>
+      <div class="field"><label>Плотность интерфейса</label><div class="ctrl"><select id="densitySel"><option value="standard">Стандартная</option><option value="compact">Компактная</option></select></div></div>
+    </div>
+    <div class="uiEdChecks">
+      <label><input type="checkbox" id="chkXml" checked> Вкладка XML</label>
+      <label><input type="checkbox" id="chkSaveInd" checked> Индикатор сохранения</label>
+      <label><input type="checkbox" id="chkZoomCtl" checked> Кнопки масштаба</label>
+      <label><input type="checkbox" id="chkSideBtns" checked> Боковые кнопки у объектов</label>
     </div>
   </section>
 
@@ -463,13 +475,13 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
               <select style="font-size:12px;padding:5px 8px"><option value="manual">Порядок: как в дереве</option><option value="name">Порядок: по имени</option></select>
             </div>
             <div class="pbody" id="treeBody">
-              <div class="tnode"><span class="caret" style="font-size:10px">▾</span><svg class="fic" viewBox="0 0 16 16"><path d="M1.5 3.5h5l1.5 2h6.5v7h-13z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span class="nm">Глава 1</span><span class="qbadge">2</span></div>
+              <div class="tnode"><span class="caret" style="font-size:10px">▾</span><svg class="fic" viewBox="0 0 16 16"><path d="M1.5 3.5h5l1.5 2h6.5v7h-13z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span class="nm">Глава 1</span><span class="qbadge">2</span><span class="acts"><button title="Переименовать"></button><button title="Добавить">+</button><button title="Удалить"></button></span></div>
               <div class="tkids">
-                <div class="tnode on"><span class="caret"><svg class="fic" viewBox="0 0 16 16"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5z M9.5 1.5v3h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span><span class="nm">Вступление<span class="sub mono">Глава 1 · intro_quest.xml</span></span></div>
-                <div class="tnode"><span class="caret"><svg class="fic" viewBox="0 0 16 16"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5z M9.5 1.5v3h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span><span class="nm">Таверна<span class="sub mono">Глава 1 · tavern.xml</span></span></div>
+                <div class="tnode on"><span class="caret"><svg class="fic" viewBox="0 0 16 16"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5z M9.5 1.5v3h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span><span class="nm">Вступление<span class="sub mono">Глава 1 · intro_quest.xml</span></span><span class="acts"><button title="Переименовать"></button><button title="Удалить"></button></span></div>
+                <div class="tnode"><span class="caret"><svg class="fic" viewBox="0 0 16 16"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5z M9.5 1.5v3h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span><span class="nm">Таверна<span class="sub mono">Глава 1 · tavern.xml</span></span><span class="acts"><button title="Переименовать"></button><button title="Удалить"></button></span></div>
               </div>
-              <div class="tnode"><span class="caret" style="font-size:10px">▸</span><svg class="fic" viewBox="0 0 16 16"><path d="M1.5 3.5h5l1.5 2h6.5v7h-13z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span class="nm">Побочные</span><span class="qbadge">1</span></div>
-              <div class="tnode"><span class="caret"><svg class="fic" viewBox="0 0 16 16"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5z M9.5 1.5v3h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span><span class="nm">Старые руины<span class="sub mono">Побочные · ruins.xml</span></span></div>
+              <div class="tnode"><span class="caret" style="font-size:10px">▸</span><svg class="fic" viewBox="0 0 16 16"><path d="M1.5 3.5h5l1.5 2h6.5v7h-13z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span class="nm">Побочные</span><span class="qbadge">1</span><span class="acts"><button title="Переименовать"></button><button title="Добавить">+</button><button title="Удалить"></button></span></div>
+              <div class="tnode"><span class="caret"><svg class="fic" viewBox="0 0 16 16"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5z M9.5 1.5v3h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span><span class="nm">Старые руины<span class="sub mono">Побочные · ruins.xml</span></span><span class="acts"><button title="Переименовать"></button><button title="Удалить"></button></span></div>
             </div>
             <div class="tree-foot" id="treeFoot">
               <button class="btn primary tree-add-btn" title="Добавить">+</button>
@@ -545,7 +557,7 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
             <div class="tabs" id="rtabs">
               <button class="on">Блоки</button>
               <button>Свойства</button>
-              <button>XML</button>
+              <button data-tab="xml">XML</button>
               <button> <span class="badge zero" id="probBadge2">0</span></button>
             </div>
             <div class="pbody" id="rightBody">
@@ -578,7 +590,7 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
 <script>
 (function(){
   const $=id=>document.getElementById(id);
-  const state={left:264,right:352,zoom:100,font:100,bd:1,pad:10,gap:10};
+  const state={left:264,right:352,zoom:100,font:100,bd:1,pad:10,gap:10,canvasW:740,density:'standard',showXml:true,showSaveInd:true,showZoomCtl:true,showSideBtns:true};
   const defs={...state};
   const clamp=(v,min,max)=>{v=Number(v); if(!Number.isFinite(v)) v=min; return Math.max(min,Math.min(max,Math.round(v)));};
   function apply(){
@@ -593,8 +605,19 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
       b.style.setProperty('--tile-pad',state.pad+'px');
       b.style.setProperty('--tile-gap-extra',(state.gap-10)+'px');
     });
-    const pairs=[['left','leftR','leftN'],['right','rightR','rightN'],['zoom','zoomR','zoomN'],['font','fontR','fontN'],['bd','bdR','bdN'],['pad','padR','padN'],['gap','gapR','gapN']];
+    $('canvas').style.maxWidth = state.canvasW+'px';
+    document.documentElement.dataset.uiDensity = state.density;
+    document.documentElement.dataset.uiSaveInd = state.showSaveInd ? '1' : '0';
+    document.documentElement.dataset.uiZoomCtl = state.showZoomCtl ? '1' : '0';
+    const xmlTab = document.querySelector('#rtabs [data-tab="xml"]'); if(xmlTab) xmlTab.hidden = !state.showXml;
+    document.querySelectorAll('.uiEdPreview .tnode .acts').forEach(el=>{ el.style.display = state.showSideBtns ? '' : 'none'; });
+    const pairs=[['left','leftR','leftN'],['right','rightR','rightN'],['zoom','zoomR','zoomN'],['font','fontR','fontN'],['bd','bdR','bdN'],['pad','padR','padN'],['gap','gapR','gapN'],['canvasW','canvasWR','canvasWN']];
     for(const [k,r,n] of pairs){$(r).value=$(n).value=state[k];}
+    $('densitySel').value = state.density;
+    $('chkXml').checked = state.showXml;
+    $('chkSaveInd').checked = state.showSaveInd;
+    $('chkZoomCtl').checked = state.showZoomCtl;
+    $('chkSideBtns').checked = state.showSideBtns;
   }
   function bind(key,range,num,min,max){ const sync=v=>{state[key]=clamp(v,min,max); apply();}; $(range).addEventListener('input',e=>sync(e.target.value)); $(num).addEventListener('input',e=>sync(e.target.value)); }
   bind('left','leftR','leftN',200,420);
@@ -604,6 +627,13 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
   bind('bd','bdR','bdN',1,4);
   bind('pad','padR','padN',6,20);
   bind('gap','gapR','gapN',4,20);
+  bind('canvasW','canvasWR','canvasWN',600,1000);
+  $('densitySel').addEventListener('change',e=>{state.density=e.target.value==='compact'?'compact':'standard';apply();});
+  const bindChk=(id,key)=>{$(id).addEventListener('change',e=>{state[key]=!!e.target.checked;apply();});};
+  bindChk('chkXml','showXml');
+  bindChk('chkSaveInd','showSaveInd');
+  bindChk('chkZoomCtl','showZoomCtl');
+  bindChk('chkSideBtns','showSideBtns');
   $('resetView').addEventListener('click',()=>{Object.assign(state,defs);apply();});
   $('applyView').addEventListener('click',()=>{});
   function dragSplit(handle,key,min,max,invert){
