@@ -197,6 +197,7 @@ async function applyFont(id,persist){
   S.font=id;
   if(persist){ try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){} }
 }
+function defaultUiState(){return {rtab:"pal",zoom:1,folded:[]};}
 function normalizeUiState(){
   if(!S.uiState||typeof S.uiState!=="object"||Array.isArray(S.uiState)) S.uiState={};
   const u=S.uiState;
@@ -223,6 +224,32 @@ function persistUiState(){
   syncUiState();
   try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 }
+function normalizeUiEditorSettings(){
+  if(typeof S.uiPanelLeft!=="number"||!isFinite(S.uiPanelLeft)) S.uiPanelLeft=264;
+  S.uiPanelLeft=Math.min(420,Math.max(200,Math.round(S.uiPanelLeft)));
+  if(typeof S.uiPanelRight!=="number"||!isFinite(S.uiPanelRight)) S.uiPanelRight=352;
+  S.uiPanelRight=Math.min(520,Math.max(260,Math.round(S.uiPanelRight)));
+  if(typeof S.uiCanvasScale!=="number"||!isFinite(S.uiCanvasScale)) S.uiCanvasScale=100;
+  S.uiCanvasScale=Math.min(140,Math.max(70,Math.round(S.uiCanvasScale)));
+  if(typeof S.uiTileBd!=="number"||!isFinite(S.uiTileBd)) S.uiTileBd=1;
+  S.uiTileBd=Math.min(4,Math.max(1,Math.round(S.uiTileBd)));
+  if(typeof S.uiTilePad!=="number"||!isFinite(S.uiTilePad)) S.uiTilePad=10;
+  S.uiTilePad=Math.min(20,Math.max(6,Math.round(S.uiTilePad)));
+  if(typeof S.uiTileGap!=="number"||!isFinite(S.uiTileGap)) S.uiTileGap=10;
+  S.uiTileGap=Math.min(20,Math.max(4,Math.round(S.uiTileGap)));
+  if(typeof S.uiCanvasW!=="number"||!isFinite(S.uiCanvasW)) S.uiCanvasW=740;
+  S.uiCanvasW=Math.min(1000,Math.max(600,Math.round(S.uiCanvasW/10)*10));
+  if(typeof S.uiFontPct!=="number"||!isFinite(S.uiFontPct)) S.uiFontPct=qfFontScalePct(S.uiFontScale);
+  S.uiFontPct=Math.min(140,Math.max(80,Math.round(S.uiFontPct)));
+  S.uiFontScale=S.uiFontPct;
+}
+function resetUiEditorViewSettings(){
+  S.uiPanelLeft=264; S.uiPanelRight=352; S.uiCanvasScale=100;
+  S.uiTileBd=1; S.uiTilePad=10; S.uiTileGap=10; S.uiCanvasW=740;
+  S.uiDensity="standard"; S.uiPreset="standard"; S.uiFontPct=100; S.uiFontScale=100;
+  S.showXmlTab=false; S.showSaveInd=true; S.showZoomControls=true;
+  ui.rtab="pal"; ui.zoom=1; ui.folded=[]; ui.uiedParamsOpen=true;
+}
 function resetAllSettings(){
   S.font="JetBrainsMono NF";
   S.theme="dark";
@@ -240,8 +267,16 @@ function resetAllSettings(){
   S.showSaveInd=true;
   S.showZoomControls=true;
   S.uiDensity="standard";
-  S.uiFontScale="normal";
+  S.uiFontScale=100;
+  S.uiFontPct=100;
   S.uiPreset="standard";
+  S.uiPanelLeft=264;
+  S.uiPanelRight=352;
+  S.uiCanvasScale=100;
+  S.uiTileBd=1;
+  S.uiTilePad=10;
+  S.uiTileGap=10;
+  S.uiCanvasW=740;
   S.confirmDelete=true;
   S.confirmDuplicate=true;
   S.projectDeleteMode="trash";
@@ -250,7 +285,7 @@ function resetAllSettings(){
   S.snippetAutoAmbiguous="ask";
   S.uiState=defaultUiState();
   ui.rtab="pal";
-  ui.zoom=1; ui.folded=[]; ui.showAllTags=false; ui.projectFolderMode="quests"; ui.projectFolderQid=null;
+  ui.zoom=1; ui.folded=[]; ui.showAllTags=false; ui.projectFolderMode="quests"; ui.projectFolderQid=null; ui.uiedParamsOpen=true;
   normalizeSettings();
   applyFont(); persistUiState(); save(); renderAll();
 }
@@ -274,6 +309,10 @@ function normalizeSettings(){
   if(typeof S.uiFontScale==="number"){ if(!isFinite(S.uiFontScale)||S.uiFontScale<80||S.uiFontScale>140) S.uiFontScale=100; else S.uiFontScale=Math.round(S.uiFontScale); }
   else if(!["small","normal","large"].includes(S.uiFontScale)) S.uiFontScale="normal";
   if(!["standard","compact","focus","custom"].includes(S.uiPreset)) S.uiPreset="standard";
+  normalizeUiEditorSettings();
+  if(S.uiPreset==="standard"&&S.uiDensity==="standard"&&S.uiFontPct===100) S.uiPreset="standard";
+  else if(S.uiPreset==="compact"&&S.uiDensity==="compact"&&S.uiFontPct===90) S.uiPreset="compact";
+  else if(S.uiPreset==="focus"&&S.uiDensity==="compact"&&S.uiFontPct===100) S.uiPreset="focus";
   normalizeUiState();
   if(typeof S.confirmDelete!=="boolean") S.confirmDelete=true;
   if(typeof S.confirmDuplicate!=="boolean") S.confirmDuplicate=true;
@@ -377,32 +416,10 @@ function openSettings(){
     </div>
   </div>
   ${sec("Интерфейс")}
-  <div class="frow" style="margin-top:10px"><label>Профиль интерфейса</label>
-    <select data-act="settings-ui-preset" style="margin-top:6px;min-width:260px">
-      <option value="standard" ${S.uiPreset==="standard"?"selected":""}>Стандарт</option>
-      <option value="compact" ${S.uiPreset==="compact"?"selected":""}>Компакт</option>
-      <option value="focus" ${S.uiPreset==="focus"?"selected":""}>Фокус на редакторе</option>
-      ${S.uiPreset==="custom"?'<option value="custom" selected disabled>Пользовательский</option>':""}
-    </select>
+  <div class="frow" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <button class="btn" data-act="uied-open"> Визуальный редактор</button>
   </div>
-  <div class="frow" style="margin-top:10px"><label>Плотность интерфейса</label>
-    <select data-act="settings-density" style="margin-top:6px;min-width:260px">
-      <option value="standard" ${S.uiDensity!=="compact"?"selected":""}>Стандартная</option>
-      <option value="compact" ${S.uiDensity==="compact"?"selected":""}>Компактная</option>
-    </select>
-  </div>
-  <div class="frow" style="margin-top:10px"><label>Размер шрифта интерфейса</label>
-    <select data-act="settings-font-scale" style="margin-top:6px;min-width:260px">
-      <option value="small" ${S.uiFontScale==="small"?"selected":""}>Меньше</option>
-      <option value="normal" ${S.uiFontScale==="normal"?"selected":""}>Обычный</option>
-      <option value="large" ${S.uiFontScale==="large"?"selected":""}>Больше</option>
-    </select>
-  </div>
-  ${chk("settings-show-xml",!!S.showXmlTab,"Показывать раздел XML")}
-  ${chk("settings-show-saveind",S.showSaveInd!==false,"Показывать индикатор сохранения")}
-  ${chk("settings-show-zoomctl",S.showZoomControls!==false,"Показывать кнопки масштаба")}
   <div class="frow" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn" data-act="settings-reset-view">Сбросить настройки вида</button>
     <button class="btn" data-act="settings-export">⇩ Экспорт настроек</button>
     <button class="btn" data-act="settings-import">⤓ Импорт настроек</button>
   </div>
@@ -422,15 +439,7 @@ function openSettings(){
     </div>
   </div>
 
-  ${sec("Управление в разделе «Проекты»")}
-  ${chk("settings-show-side-tree",!!S.showSideTreeButtons,"Боковые кнопки у объектов")}
-  <div class="frow" style="margin:8px 0 0 28px;display:${S.showSideTreeButtons?"block":"none"}">
-    ${chk("settings-side-rename",!!S.sideTreeRename,"Показывать «Переименовать»")}
-    ${chk("settings-side-add",!!S.sideTreeAdd,"Показывать «Добавить» (у папок)")}
-    ${chk("settings-show-move",!!S.showMoveButtons,"Показывать «Переместить»")}
-    ${chk("settings-side-delete",!!S.sideTreeDelete,"Показывать «Удалить»")}
-  </div>
-  ${chk("settings-show-bottom-tree",!!S.showBottomTreeButtons,"Нижние кнопки")}
+  ${sec("Управление")}
   <div class="frow" style="margin-top:10px"><label>Удержание для перетаскивания (мс)</label>
     <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
       <input id="setDragHold" type="range" min="150" max="2000" step="10" value="${S.dragHoldMs||320}" data-act="settings-draghold" style="flex:1">

@@ -720,7 +720,9 @@ document.addEventListener("click",e=>{
   case"settings-program":closeModal();openSettings();break;
   case"settings-project":{ const p=proj(); closeModal(); if(p) openProjectSettings(p.id); else toast("Нет открытого проекта"); break; }
 case"settings-theme":{S.theme=S.theme==="dark"?"light":"dark";save();renderAll();openSettings();break}
-case"settings-reset-view":{S.uiDensity="standard";S.uiFontScale="normal";S.uiPreset="standard";S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;ui.mtab="canvas";ui.zoom=1;ui.folded=[];persistUiState();renderAll();openSettings();toast("Настройки вида сброшены");break}
+case"settings-reset-view":{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;ui.mtab="canvas";ui.zoom=1;ui.folded=[];persistUiState();renderAll();openSettings();toast("Настройки вида сброшены");break}
+  case"uied-open":closeModal();openUiEditorMobile();break;
+  case"uied-reset":{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;ui.zoom=1;ui.folded=[];if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();openUiEditorMobile();toast("Настройки вида сброшены");break}
 case"settings-reset-all":{if(!confirm("Сбросить все настройки программы к значениям по умолчанию?"))break;resetAllSettings();openSettings();toast("Настройки сброшены");break}
 case"settings-export":qfExportSettingsJSON();break;
 case"settings-import":qfOpenImportSettingsInput();break;
@@ -913,6 +915,36 @@ case"export-plugin-toggle":{const p=proj();if(!p||!d.name)break;const pl=PLUGINS
 });
 document.addEventListener("input",e=>{
  const _t=e.target;
+ const ua=_t&&_t.dataset&&_t.dataset.act||"";
+ if(ua.startsWith("uied-")){
+  const num=(def,min,max)=>{const v=parseFloat(_t.value); return Math.min(max,Math.max(min,isFinite(v)?Math.round(v):def));};
+  const syncPair=(act,val)=>{const r=document.getElementById("m_"+act),n=document.getElementById("mn_"+act); if(r)r.value=String(val); if(n)n.value=String(val);};
+  switch(ua){
+   case"uied-canvas-scale":{const v=num(S.uiCanvasScale||100,70,140);S.uiCanvasScale=v;syncPair(ua,v);qfMarkUiCustom();break}
+   case"uied-font":{const v=num(qfUiFontPct(),80,140);qfSyncUiFontFromPct(v);syncPair(ua,v);qfMarkUiCustom();break}
+   case"uied-bd":{const v=num(S.uiTileBd||1,1,4);S.uiTileBd=v;syncPair(ua,v);qfMarkUiCustom();break}
+   case"uied-pad":{const v=num(S.uiTilePad||10,6,20);S.uiTilePad=v;syncPair(ua,v);qfMarkUiCustom();break}
+   case"uied-gap":{const v=num(S.uiTileGap||10,4,20);S.uiTileGap=v;syncPair(ua,v);qfMarkUiCustom();break}
+   case"uied-canvas-w":{let v=num(S.uiCanvasW||740,600,1000);v=Math.round(v/10)*10;S.uiCanvasW=v;syncPair(ua,v);qfMarkUiCustom();break}
+   case"uied-show-xml":S.showXmlTab=!!_t.checked;if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";break;
+   case"uied-show-saveind":S.showSaveInd=!!_t.checked;break;
+   case"uied-show-zoomctl":S.showZoomControls=!!_t.checked;break;
+   case"uied-show-side":S.showSideTreeButtons=!!_t.checked;break;
+   case"uied-show-bottom":S.showBottomTreeButtons=!!_t.checked;break;
+   case"uied-side-rename":S.sideTreeRename=!!_t.checked;break;
+   case"uied-side-add":S.sideTreeAdd=!!_t.checked;break;
+   case"uied-side-move":S.showMoveButtons=!!_t.checked;break;
+   case"uied-side-delete":S.sideTreeDelete=!!_t.checked;break;
+   default:break;
+  }
+  if(ua.startsWith("uied-")){
+   if(typeof normalizeUiEditorSettings==="function")normalizeUiEditorSettings();
+   if(typeof persistUiState==="function")persistUiState(); else save();
+   qfApplyUiRootAttrs();
+   renderAll();
+   return;
+  }
+ }
  if(_t&&(_t.dataset?.act==="settings-font-scale-range"||_t.dataset?.act==="settings-font-scale-num")){const v=Math.max(80,Math.min(140,parseInt(_t.value,10)||100));S.uiFontScale=v;const r=document.getElementById("setUiFontScaleRange"); if(r&&r!==_t) r.value=String(v); const n=document.getElementById("setUiFontScaleNum"); if(n&&n!==_t) n.value=String(v); qfMarkUiCustom(); qfApplyUiRootAttrs(); persistUiState(); save(); return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-trash-days"){const v=Math.max(1,Math.min(3650,parseInt(_t.value,10)||30));S.trashDays=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
@@ -934,6 +966,8 @@ if(_t&&_t.dataset&&_t.dataset.act==="settings-show-zoomctl"){S.showZoomControls=
 document.addEventListener("change",e=>{
 const _t=e.target;
 if(_t && _t.dataset && _t.dataset.act==="settings-font"){applyFont(_t.value,true);return;}
+if(_t&&_t.dataset&&_t.dataset.act==="uied-preset"){const v=_t.value;if(qfSetUiPreset(v)){if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();openUiEditorMobile();}return;}
+if(_t&&_t.dataset&&_t.dataset.act==="uied-density"){S.uiDensity=_t.value==="compact"?"compact":"standard";qfMarkUiCustom();if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();openUiEditorMobile();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-ui-preset"){const v=_t.value;if(qfSetUiPreset(v)){if(v==="focus"&&ui.mtab==="check")ui.mtab="canvas";persistUiState();renderAll();openSettings()}return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-density"){S.uiDensity=_t.value==="compact"?"compact":"standard";qfMarkUiCustom();persistUiState();renderAll();openSettings();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-font-scale"){const v=_t.value;S.uiFontScale=["small","normal","large"].includes(v)?v:"normal";qfMarkUiCustom();persistUiState();renderAll();openSettings();return;}

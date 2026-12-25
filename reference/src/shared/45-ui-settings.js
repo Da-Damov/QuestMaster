@@ -1,6 +1,7 @@
 /* ══════════ НАСТРОЙКИ ИНТЕРФЕЙСА ══════════ */
-const QF_PROGRAM_SETTING_KEYS=["font","theme","dragHoldMs","openQuestOnCreate","autoOpenQuest","showMoveButtons","showSideTreeButtons","showBottomTreeButtons","sideTreeRename","sideTreeAdd","sideTreeDelete","showBlockMoveButton","showXmlTab","confirmDelete","confirmDuplicate","projectDeleteMode","trashDays","snippetMatchMode","snippetAutoAmbiguous","showSaveInd","showZoomControls","uiDensity","uiFontScale","uiPreset"];
+const QF_PROGRAM_SETTING_KEYS=["font","theme","dragHoldMs","openQuestOnCreate","autoOpenQuest","showMoveButtons","showSideTreeButtons","showBottomTreeButtons","sideTreeRename","sideTreeAdd","sideTreeDelete","showBlockMoveButton","showXmlTab","confirmDelete","confirmDuplicate","projectDeleteMode","trashDays","snippetMatchMode","snippetAutoAmbiguous","showSaveInd","showZoomControls","uiDensity","uiFontScale","uiPreset","uiPanelLeft","uiPanelRight","uiCanvasScale","uiFontPct","uiTileBd","uiTilePad","uiTileGap","uiCanvasW"];
 const QF_BOOL_SETTING_KEYS=["openQuestOnCreate","autoOpenQuest","showMoveButtons","showSideTreeButtons","showBottomTreeButtons","sideTreeRename","sideTreeAdd","sideTreeDelete","showBlockMoveButton","showXmlTab","confirmDelete","confirmDuplicate","showSaveInd","showZoomControls"];
+function qfClampNum(v,def,min,max){v=typeof v==="number"?v:parseFloat(v);if(!isFinite(v))v=def;return Math.min(max,Math.max(min,Math.round(v)))}
 function qfFontScaleBucket(v){
   if(typeof v==="number"&&isFinite(v)) return v<=92?"small":(v>=112?"large":"normal");
   return ["small","normal","large"].includes(v)?v:"normal";
@@ -11,6 +12,14 @@ function qfFontScalePct(v){
   if(v==="large") return 115;
   return 100;
 }
+function qfUiFontPct(){
+  const v=(typeof S.uiFontPct==="number"&&isFinite(S.uiFontPct))?S.uiFontPct:qfFontScalePct(S.uiFontScale);
+  return Math.max(80,Math.min(140,Math.round(v)));
+}
+function qfSyncUiFontFromPct(pct){
+  S.uiFontPct=Math.max(80,Math.min(140,Math.round(pct)));
+  S.uiFontScale=S.uiFontPct;
+}
 function qfApplyUiRootAttrs(){
   const r=document.documentElement;
   r.dataset.theme=S.theme==="light"?"light":"dark";
@@ -19,11 +28,22 @@ function qfApplyUiRootAttrs(){
   r.dataset.uiPreset=["standard","compact","focus","custom"].includes(S.uiPreset)?S.uiPreset:"standard";
   r.dataset.uiSaveInd=S.showSaveInd===false?"0":"1";
   r.dataset.uiZoomCtl=S.showZoomControls===false?"0":"1";
+  r.dataset.uiXml=S.showXmlTab?"1":"0";
+  r.dataset.uiSideBtns=S.showSideTreeButtons===false?"0":"1";
+  r.dataset.uiBottomBtns=S.showBottomTreeButtons?"1":"0";
+  r.style.setProperty("--ui-panel-left",qfClampNum(S.uiPanelLeft,264,200,420)+"px");
+  r.style.setProperty("--ui-panel-right",qfClampNum(S.uiPanelRight,352,260,520)+"px");
+  r.style.setProperty("--canvas-scale",(qfClampNum(S.uiCanvasScale,100,70,140)/100).toString());
+  r.style.setProperty("--ui-fs",(qfUiFontPct()/100).toString());
+  r.style.setProperty("--ui-tile-bd",qfClampNum(S.uiTileBd,1,1,4)+"px");
+  r.style.setProperty("--ui-tile-pad",qfClampNum(S.uiTilePad,10,6,20)+"px");
+  r.style.setProperty("--ui-tile-gap",qfClampNum(S.uiTileGap,10,4,20)+"px");
+  r.style.setProperty("--ui-canvas-w",qfClampNum(S.uiCanvasW,740,600,1000)+"px");
 }
 function qfSetUiPreset(name){
-  if(name==="standard"){S.uiDensity="standard";S.uiFontScale="normal"}
-  else if(name==="compact"){S.uiDensity="compact";S.uiFontScale="small"}
-  else if(name==="focus"){S.uiDensity="compact";S.uiFontScale="normal"}
+  if(name==="standard"){S.uiDensity="standard";qfSyncUiFontFromPct(100)}
+  else if(name==="compact"){S.uiDensity="compact";qfSyncUiFontFromPct(90)}
+  else if(name==="focus"){S.uiDensity="compact";qfSyncUiFontFromPct(100)}
   else return false;
   S.uiPreset=name;
   return true;
@@ -31,8 +51,9 @@ function qfSetUiPreset(name){
 function qfMarkUiCustom(){
   if(S.uiPreset==="custom")return;
   S.uiPreset="custom";
-  const sel=typeof document!=="undefined"?document.querySelector('[data-act="settings-ui-preset"]'):null;
-  if(sel){
+  if(typeof document==="undefined") return;
+  const sels=[...document.querySelectorAll('[data-act="settings-ui-preset"],[data-act="uied-preset"],#uiedPreset')];
+  for(const sel of sels){
     if(![...sel.options].some(o=>o.value==="custom")){
       const o=document.createElement("option");o.value="custom";o.textContent="Пользовательский";o.disabled=true;sel.appendChild(o);
     }
@@ -111,7 +132,15 @@ function qfSettingsPatchFromImport(src){
     if(typeof v==="number"&&isFinite(v)&&v>=80&&v<=140) patch.uiFontScale=Math.round(v);
     else if(["small","normal","large"].includes(v)) patch.uiFontScale=v;
   }
+  if(has("uiFontPct")&&typeof src.uiFontPct==="number"&&isFinite(src.uiFontPct)) patch.uiFontPct=Math.max(80,Math.min(140,Math.round(src.uiFontPct)));
   if(has("uiPreset")&&["standard","compact","focus","custom"].includes(src.uiPreset))patch.uiPreset=src.uiPreset;
+  if(has("uiPanelLeft")&&typeof src.uiPanelLeft==="number"&&isFinite(src.uiPanelLeft)) patch.uiPanelLeft=Math.max(200,Math.min(420,Math.round(src.uiPanelLeft)));
+  if(has("uiPanelRight")&&typeof src.uiPanelRight==="number"&&isFinite(src.uiPanelRight)) patch.uiPanelRight=Math.max(260,Math.min(520,Math.round(src.uiPanelRight)));
+  if(has("uiCanvasScale")&&typeof src.uiCanvasScale==="number"&&isFinite(src.uiCanvasScale)) patch.uiCanvasScale=Math.max(70,Math.min(140,Math.round(src.uiCanvasScale)));
+  if(has("uiTileBd")&&typeof src.uiTileBd==="number"&&isFinite(src.uiTileBd)) patch.uiTileBd=Math.max(1,Math.min(4,Math.round(src.uiTileBd)));
+  if(has("uiTilePad")&&typeof src.uiTilePad==="number"&&isFinite(src.uiTilePad)) patch.uiTilePad=Math.max(6,Math.min(20,Math.round(src.uiTilePad)));
+  if(has("uiTileGap")&&typeof src.uiTileGap==="number"&&isFinite(src.uiTileGap)) patch.uiTileGap=Math.max(4,Math.min(20,Math.round(src.uiTileGap)));
+  if(has("uiCanvasW")&&typeof src.uiCanvasW==="number"&&isFinite(src.uiCanvasW)) patch.uiCanvasW=Math.max(600,Math.min(1000,Math.round(src.uiCanvasW/10)*10));
   return patch;
 }
 function qfImportSettingsFromText(text){
@@ -126,10 +155,14 @@ function qfImportSettingsFromText(text){
   const hasLook=Object.prototype.hasOwnProperty.call(patch,"uiDensity")||Object.prototype.hasOwnProperty.call(patch,"uiFontScale");
   const fontChanged=Object.prototype.hasOwnProperty.call(patch,"font")&&patch.font!==S.font;
   Object.assign(S,patch);
+  if(typeof S.uiFontPct==="number"&&isFinite(S.uiFontPct)) S.uiFontScale=Math.max(80,Math.min(140,Math.round(S.uiFontPct)));
+  else if(typeof S.uiFontScale==="number"&&isFinite(S.uiFontScale)) S.uiFontPct=Math.max(80,Math.min(140,Math.round(S.uiFontScale)));
+  else S.uiFontPct=qfFontScalePct(S.uiFontScale);
   if(!hasPreset&&hasLook){
-    const b=qfFontScaleBucket(S.uiFontScale);
-    if(S.uiDensity==="standard"&&b==="normal")S.uiPreset="standard";
-    else if(S.uiDensity==="compact"&&b==="small")S.uiPreset="compact";
+    const pct=qfUiFontPct();
+    if(S.uiDensity==="standard"&&pct===100)S.uiPreset="standard";
+    else if(S.uiDensity==="compact"&&pct===90)S.uiPreset="compact";
+    else if(S.uiDensity==="compact"&&pct===100)S.uiPreset="focus";
     else S.uiPreset="custom";
   }
   if(S.uiPreset==="focus"&&typeof ui!=="undefined"&&"mtab" in ui&&ui.mtab==="check")ui.mtab="canvas";

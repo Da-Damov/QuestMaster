@@ -197,6 +197,7 @@ async function applyFont(id,persist){
   S.font=id;
   if(persist){ try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){} }
 }
+function defaultUiState(){return {mtab:"canvas",zoom:1,folded:[]};}
 function normalizeUiState(){
   if(!S.uiState||typeof S.uiState!=="object"||Array.isArray(S.uiState)) S.uiState={};
   const u=S.uiState;
@@ -224,6 +225,25 @@ function persistUiState(){
   syncUiState();
   try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 }
+function normalizeUiEditorSettings(){
+  if(typeof S.uiPanelLeft!=="number"||!isFinite(S.uiPanelLeft)) S.uiPanelLeft=264;
+  S.uiPanelLeft=Math.min(420,Math.max(200,Math.round(S.uiPanelLeft)));
+  if(typeof S.uiPanelRight!=="number"||!isFinite(S.uiPanelRight)) S.uiPanelRight=352;
+  S.uiPanelRight=Math.min(520,Math.max(260,Math.round(S.uiPanelRight)));
+  if(typeof S.uiCanvasScale!=="number"||!isFinite(S.uiCanvasScale)) S.uiCanvasScale=100;
+  S.uiCanvasScale=Math.min(140,Math.max(70,Math.round(S.uiCanvasScale)));
+  if(typeof S.uiTileBd!=="number"||!isFinite(S.uiTileBd)) S.uiTileBd=1;
+  S.uiTileBd=Math.min(4,Math.max(1,Math.round(S.uiTileBd)));
+  if(typeof S.uiTilePad!=="number"||!isFinite(S.uiTilePad)) S.uiTilePad=10;
+  S.uiTilePad=Math.min(20,Math.max(6,Math.round(S.uiTilePad)));
+  if(typeof S.uiTileGap!=="number"||!isFinite(S.uiTileGap)) S.uiTileGap=10;
+  S.uiTileGap=Math.min(20,Math.max(4,Math.round(S.uiTileGap)));
+  if(typeof S.uiCanvasW!=="number"||!isFinite(S.uiCanvasW)) S.uiCanvasW=740;
+  S.uiCanvasW=Math.min(1000,Math.max(600,Math.round(S.uiCanvasW/10)*10));
+  if(typeof S.uiFontPct!=="number"||!isFinite(S.uiFontPct)) S.uiFontPct=qfFontScalePct(S.uiFontScale);
+  S.uiFontPct=Math.min(140,Math.max(80,Math.round(S.uiFontPct)));
+  S.uiFontScale=S.uiFontPct;
+}
 function resetAllSettings(){
   S.font="JetBrainsMono NF";
   S.theme="dark";
@@ -241,8 +261,16 @@ function resetAllSettings(){
   S.showSaveInd=true;
   S.showZoomControls=true;
   S.uiDensity="standard";
-  S.uiFontScale="normal";
+  S.uiFontScale=100;
+  S.uiFontPct=100;
   S.uiPreset="standard";
+  S.uiPanelLeft=264;
+  S.uiPanelRight=352;
+  S.uiCanvasScale=100;
+  S.uiTileBd=1;
+  S.uiTilePad=10;
+  S.uiTileGap=10;
+  S.uiCanvasW=740;
   S.confirmDelete=true;
   S.confirmDuplicate=true;
   S.projectDeleteMode="trash";
@@ -275,6 +303,10 @@ function normalizeSettings(){
   if(typeof S.uiFontScale==="number"){ if(!isFinite(S.uiFontScale)||S.uiFontScale<80||S.uiFontScale>140) S.uiFontScale=100; else S.uiFontScale=Math.round(S.uiFontScale); }
   else if(!["small","normal","large"].includes(S.uiFontScale)) S.uiFontScale="normal";
   if(!["standard","compact","focus","custom"].includes(S.uiPreset)) S.uiPreset="standard";
+  normalizeUiEditorSettings();
+  if(S.uiPreset==="standard"&&S.uiDensity==="standard"&&S.uiFontPct===100) S.uiPreset="standard";
+  else if(S.uiPreset==="compact"&&S.uiDensity==="compact"&&S.uiFontPct===90) S.uiPreset="compact";
+  else if(S.uiPreset==="focus"&&S.uiDensity==="compact"&&S.uiFontPct===100) S.uiPreset="focus";
   normalizeUiState();
   if(typeof S.confirmDelete!=="boolean") S.confirmDelete=true;
   if(typeof S.confirmDuplicate!=="boolean") S.confirmDuplicate=true;
@@ -355,6 +387,51 @@ function openEditorSettingsChoice(){
   openModal(`<h3>Настройки</h3>
   <div class="dfoot" style="justify-content:flex-start"><button class="btn primary" data-act="settings-program">Программы</button><button class="btn" data-act="settings-project">Проекта</button></div>`);
 }
+function openUiEditorMobile(){
+  const sec=(t)=>`<div class="frow" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">${t}</b></div>`;
+  const chk=(act,checked,label)=>`<div class="frow" style="margin-top:10px"><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer"><input type="checkbox" data-act="${act}" ${checked?"checked":""} style="width:auto;margin-top:2px"><span>${label}</span></label></div>`;
+  const num=(id,act,min,max,val,step=1)=>`<input id="${id}" type="number" min="${min}" max="${max}" step="${step}" value="${val}" data-act="${act}" style="width:90px">`;
+  const range=(id,act,min,max,val,step=1)=>`<input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}" data-act="${act}" style="flex:1;min-width:0">`;
+  const row=(label,act,min,max,val,step=1)=>`<div class="frow" style="margin-top:10px"><label>${label}</label><div style="display:flex;align-items:center;gap:10px;margin-top:6px">${range("m_"+act,act,min,max,val,step)}${num("mn_"+act,act,min,max,val,step)}</div></div>`;
+  openModal(`<h3>Настройка интерфейса</h3>
+  ${row("Масштаб холста (%)","uied-canvas-scale",70,140,S.uiCanvasScale||100)}
+  ${row("Размер шрифта интерфейса (%)","uied-font",80,140,qfUiFontPct())}
+  ${row("Толщина плиток","uied-bd",1,4,S.uiTileBd||1)}
+  ${row("Внутренний отступ плиток","uied-pad",6,20,S.uiTilePad||10)}
+  ${row("Расстояние между плитками","uied-gap",4,20,S.uiTileGap||10)}
+  ${row("Ширина холста (px)","uied-canvas-w",600,1000,S.uiCanvasW||740,10)}
+  <div class="frow" style="margin-top:10px"><label>Профиль интерфейса</label>
+    <select data-act="uied-preset" style="margin-top:6px;min-width:220px">
+      <option value="standard" ${S.uiPreset==="standard"?"selected":""}>Стандарт</option>
+      <option value="compact" ${S.uiPreset==="compact"?"selected":""}>Компакт</option>
+      <option value="focus" ${S.uiPreset==="focus"?"selected":""}>Фокус на редакторе</option>
+      ${S.uiPreset==="custom"?'<option value="custom" selected disabled>Пользовательский</option>':""}
+    </select>
+  </div>
+  <div class="frow" style="margin-top:10px"><label>Плотность интерфейса</label>
+    <select data-act="uied-density" style="margin-top:6px;min-width:220px">
+      <option value="standard" ${S.uiDensity!=="compact"?"selected":""}>Стандартная</option>
+      <option value="compact" ${S.uiDensity==="compact"?"selected":""}>Компактная</option>
+    </select>
+  </div>
+  ${sec("Элементы")}
+  ${chk("uied-show-xml",!!S.showXmlTab,"Показывать раздел XML")}
+  ${chk("uied-show-saveind",S.showSaveInd!==false,"Показывать индикатор сохранения")}
+  ${chk("uied-show-zoomctl",S.showZoomControls!==false,"Показывать кнопки масштаба")}
+  ${chk("uied-show-side",S.showSideTreeButtons!==false,"Боковые кнопки у объектов")}
+  <div class="frow" style="margin:8px 0 0 28px;display:${S.showSideTreeButtons===false?"none":"block"}">
+    ${chk("uied-side-rename",S.sideTreeRename!==false,"Показывать «Переименовать»")}
+    ${chk("uied-side-add",S.sideTreeAdd!==false,"Показывать «Добавить» (у папок)")}
+    ${chk("uied-side-move",!!S.showMoveButtons,"Показывать «Переместить»")}
+    ${chk("uied-side-delete",S.sideTreeDelete!==false,"Показывать «Удалить»")}
+  </div>
+  ${chk("uied-show-bottom",!!S.showBottomTreeButtons,"Нижние кнопки")}
+  <div class="dfoot" style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn" data-act="uied-reset">Сбросить вид</button>
+    <span style="flex:1"></span>
+    <button class="btn primary" data-act="modal-close">Готово</button>
+  </div>`,560);
+}
 function openSettings(){
   const fonts=allFonts();
   const cur=S.font||'JetBrainsMono NF';
@@ -378,17 +455,8 @@ function openSettings(){
     </div>
   </div>
   ${sec("Интерфейс")}
-  <div class="frow" style="margin-top:10px"><label>Размер шрифта интерфейса (%)</label>
-    <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
-      <input id="setUiFontScaleRange" type="range" min="80" max="140" step="1" value="${qfFontScalePct(S.uiFontScale)}" data-act="settings-font-scale-range" style="flex:1;min-width:0">
-      <input id="setUiFontScaleNum" type="number" min="80" max="140" step="1" value="${qfFontScalePct(S.uiFontScale)}" data-act="settings-font-scale-num" style="width:84px">
-    </div>
-  </div>
-  ${chk("settings-show-xml",!!S.showXmlTab,"Показывать раздел XML")}
-  ${chk("settings-show-saveind",S.showSaveInd!==false,"Показывать индикатор сохранения")}
-  ${chk("settings-show-zoomctl",S.showZoomControls!==false,"Показывать кнопки масштаба")}
-  <div class="frow" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn" data-act="settings-reset-view">Сбросить настройки вида</button>
+  <div class="frow" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <button class="btn" data-act="uied-open"> Визуальный редактор</button>
   </div>
 
   ${sec("Проекты и квесты")}
@@ -406,15 +474,7 @@ function openSettings(){
     </div>
   </div>
 
-  ${sec("Управление в разделе «Проекты»")}
-  ${chk("settings-show-side-tree",!!S.showSideTreeButtons,"Боковые кнопки у объектов")}
-  <div class="frow" style="margin:8px 0 0 28px;display:${S.showSideTreeButtons?"block":"none"}">
-    ${chk("settings-side-rename",!!S.sideTreeRename,"Показывать «Переименовать»")}
-    ${chk("settings-side-add",!!S.sideTreeAdd,"Показывать «Добавить» (у папок)")}
-    ${chk("settings-show-move",!!S.showMoveButtons,"Показывать «Переместить»")}
-    ${chk("settings-side-delete",!!S.sideTreeDelete,"Показывать «Удалить»")}
-  </div>
-  ${chk("settings-show-bottom-tree",!!S.showBottomTreeButtons,"Нижние кнопки")}
+  ${sec("Управление")}
   <div class="frow" style="margin-top:10px"><label>Удержание для перетаскивания (мс)</label>
     <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
       <input id="setDragHold" type="range" min="150" max="2000" step="10" value="${S.dragHoldMs||320}" data-act="settings-draghold" style="flex:1">

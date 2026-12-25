@@ -23,6 +23,7 @@
 <button class="btn ghost" data-act="go-home">◂ Проекты</button>
 <span id="projLabel">—</span>
 <span id="saveInd">Сохранено</span>
+<button class="btn uiEdParamsBtn" id="toggleParamsBtn" data-act="uied-toggle-params" aria-expanded="true" title="Скрыть или показать параметры" hidden>Параметры</button>
 <div class="spacer"></div>
 <button class="ibtn" id="undoBtn" data-act="undo" title="Отменить (Ctrl+Z)">↩</button>
 <button class="ibtn" id="redoBtn" data-act="redo" title="Повторить (Ctrl+Y)">↪</button>
@@ -44,6 +45,7 @@
 <button class="btn danger tree-del-btn" data-act="tree-del-selected" title="Удалить"></button>
 </div>
 </aside>
+<div class="uiEdSplit" id="splitL" data-act="uied-split" data-side="left" title="Потянуть для изменения ширины левой панели"></div>
 <section id="canvasWrap">
 <div id="ctools">
 <div class="crumb" id="crumb"></div>
@@ -55,6 +57,7 @@
 </div>
 <div id="canvasScroll"><div id="canvas"></div></div>
 </section>
+<div class="uiEdSplit" id="splitR" data-act="uied-split" data-side="right" title="Потянуть для изменения ширины правой панели"></div>
 <aside class="panel" id="right">
 <div class="tabs" id="rtabs">
 <button data-act="rtab" data-tab="pal">Блоки</button>
@@ -65,6 +68,45 @@
 <div class="pbody" id="rightBody"></div>
 </aside>
 </div>
+</div>
+<div id="uiEdPage" hidden>
+  <section class="uiEdTop" id="uiEdTop">
+    <div class="uiEdHead">
+      <h3>Настройка интерфейса</h3>
+      <div class="uiEdActions">
+        <button class="btn" data-act="uied-reset">Сбросить вид</button>
+        <button class="btn primary" data-act="uied-done">Готово</button>
+      </div>
+    </div>
+    <div class="uiEdCtrls">
+      <div class="field"><label>Ширина левой панели</label><div class="ctrl"><input id="uiedLeftR" type="range" min="200" max="420" value="264" data-act="uied-left"><input id="uiedLeftN" type="number" min="200" max="420" value="264" data-act="uied-left"></div></div>
+      <div class="field"><label>Ширина правой панели</label><div class="ctrl"><input id="uiedRightR" type="range" min="260" max="520" value="352" data-act="uied-right"><input id="uiedRightN" type="number" min="260" max="520" value="352" data-act="uied-right"></div></div>
+      <div class="field"><label>Масштаб холста (%)</label><div class="ctrl"><input id="uiedZoomR" type="range" min="70" max="140" value="100" data-act="uied-canvas-scale"><input id="uiedZoomN" type="number" min="70" max="140" value="100" data-act="uied-canvas-scale"></div></div>
+      <div class="field"><label>Размер шрифта интерфейса (%)</label><div class="ctrl"><input id="uiedFontR" type="range" min="80" max="140" value="100" data-act="uied-font"><input id="uiedFontN" type="number" min="80" max="140" value="100" data-act="uied-font"></div></div>
+      <div class="field"><label>Толщина плиток</label><div class="ctrl"><input id="uiedBdR" type="range" min="1" max="4" value="1" data-act="uied-bd"><input id="uiedBdN" type="number" min="1" max="4" value="1" data-act="uied-bd"></div></div>
+      <div class="field"><label>Внутренний отступ плиток</label><div class="ctrl"><input id="uiedPadR" type="range" min="6" max="20" value="10" data-act="uied-pad"><input id="uiedPadN" type="number" min="6" max="20" value="10" data-act="uied-pad"></div></div>
+      <div class="field"><label>Расстояние между плитками</label><div class="ctrl"><input id="uiedGapR" type="range" min="4" max="20" value="10" data-act="uied-gap"><input id="uiedGapN" type="number" min="4" max="20" value="10" data-act="uied-gap"></div></div>
+      <div class="field"><label>Ширина холста (px)</label><div class="ctrl"><input id="uiedCanvasWR" type="range" min="600" max="1000" step="10" value="740" data-act="uied-canvas-w"><input id="uiedCanvasWN" type="number" min="600" max="1000" step="10" value="740" data-act="uied-canvas-w"></div></div>
+      <div class="field"><label>Профиль интерфейса</label><div class="ctrl"><select id="uiedPreset" data-act="uied-preset"><option value="standard">Стандарт</option><option value="compact">Компакт</option><option value="focus">Фокус на редакторе</option><option value="custom" disabled>Пользовательский</option></select></div></div>
+      <div class="field"><label>Плотность интерфейса</label><div class="ctrl"><select id="uiedDensity" data-act="uied-density"><option value="standard">Стандартная</option><option value="compact">Компактная</option></select></div></div>
+    </div>
+    <div class="uiEdChecks">
+      <label><input type="checkbox" id="uiedChkXml" data-act="uied-show-xml"> Показывать раздел XML</label>
+      <label><input type="checkbox" id="uiedChkSaveInd" data-act="uied-show-saveind"> Показывать индикатор сохранения</label>
+      <label><input type="checkbox" id="uiedChkZoomCtl" data-act="uied-show-zoomctl"> Показывать кнопки масштаба</label>
+      <label><input type="checkbox" id="uiedChkSideBtns" data-act="uied-show-side"> Боковые кнопки у объектов</label>
+      <label><input type="checkbox" id="uiedChkBottomBtns" data-act="uied-show-bottom"> Нижние кнопки</label>
+    </div>
+    <div class="uiEdChecks uiEdSubChecks" id="uiedSideOpts">
+      <label><input type="checkbox" id="uiedChkSideRename" data-act="uied-side-rename"> Показывать «Переименовать»</label>
+      <label><input type="checkbox" id="uiedChkSideAdd" data-act="uied-side-add"> Показывать «Добавить» (у папок)</label>
+      <label><input type="checkbox" id="uiedChkSideMove" data-act="uied-side-move"> Показывать «Переместить»</label>
+      <label><input type="checkbox" id="uiedChkSideDelete" data-act="uied-side-delete"> Показывать «Удалить»</label>
+    </div>
+  </section>
+  <section class="uiEdPreviewWrap">
+    <div class="uiEdPreview" id="uiEdPreviewHost"></div>
+  </section>
 </div>
 <div id="modalRoot" hidden></div>
 <div id="toasts"></div>
