@@ -177,6 +177,7 @@ if(!list.length&&hq)g.innerHTML=`<button class="newCard" data-act="proj-new-choi
 function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();
 const uiedPage=$("#uiEdPage");
 if(uiedPage) uiedPage.hidden=view!=="uied";
+document.body.classList.toggle("ui-editor-mode",view==="uied");
 if(typeof placeAppForView==="function") placeAppForView();
 $("#home").hidden=view!=="home";$("#app").hidden=!(view==="editor"||view==="uied");
 const tpBtn=$("#toggleParamsBtn"); if(tpBtn){ tpBtn.hidden=view!=="uied"; tpBtn.setAttribute("aria-expanded", ui.uiedParamsOpen===false?"false":"true"); tpBtn.textContent=ui.uiedParamsOpen===false?"Показать параметры":"Параметры"; }
@@ -771,6 +772,7 @@ let _uiSplit=null;
 document.addEventListener("pointerdown",e=>{
   const sp=e.target.closest("#splitL,#splitR");
   if(!sp) return;
+  if(view!=="uied") return;
   if(e.button!==0) return;
   e.preventDefault();
   _uiSplit={side:sp.id==="splitL"?"left":"right",startX:e.clientX,left:S.uiPanelLeft,right:S.uiPanelRight};
