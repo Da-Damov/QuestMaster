@@ -694,7 +694,7 @@ const plugHTML=choices.length?`<div class="regnote" style="margin-top:10px"><b>�
 openModal(`<h3>⇩ Экспорт проекта «${esc(p.name)}»</h3>
 ${plugHTML}
 <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer"><input type="checkbox" data-act="export-include-plugins" ${ui.exportIncludePlugins!==false?"checked":""} style="width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:2px 0 0;accent-color:var(--acc)"><div style="min-width:0;flex:1"><b>Включать плагины в JSON проекта</b></div></label>
-<pre class="xml exptree">${esc(p.name+"/\n"+files.map(f=>"  "+f.path).join("\n"))}</pre>
+<pre class="xml exptree">${esc(qfProjectTreeText(p.name, files.map(f=>f.path)))}</pre>
 <p style="font-size:12px;color:var(--dim)">${xmls.length} XML · ${files.length-xmls.length-metas.length} папок · ${metas.length} служебн.</p>
 ${collHTML}
 ${pluginExportDiagHTML(_pluginExportDiag)}

@@ -29,6 +29,37 @@ function qfMarkUiCustom(){
     sel.value="custom";
   }
 }
+function qfProjectTreeText(rootName, paths){
+  const root={children:new Map()};
+  for(const raw of (paths||[])){
+    const p=String(raw||"").replace(/^\/+/, "");
+    if(!p) continue;
+    const isDir=/\/$/.test(p);
+    const parts=p.split("/").filter(Boolean);
+    let node=root;
+    for(let i=0;i<parts.length;i++){
+      const part=parts[i];
+      const last=i===parts.length-1;
+      const dir=!last || isDir;
+      if(!node.children.has(part)) node.children.set(part,{name:part,children:new Map(),dir});
+      node=node.children.get(part);
+      if(dir) node.dir=true;
+    }
+  }
+  const lines=[String(rootName||"Проект").replace(/\/+$/,"")+"/"]; 
+  const walk=(map,prefix)=>{
+    const items=[...map.values()].sort((a,b)=>{const ad=a.dir?0:1,bd=b.dir?0:1; if(ad!==bd) return ad-bd; return a.name.localeCompare(b.name,"ru",{sensitivity:"base"});});
+    items.forEach((it,i)=>{
+      const last=i===items.length-1;
+      const branch=last?"└── ":"├── ";
+      const next=prefix+(last?"    ":"│   ");
+      lines.push(prefix+branch+it.name+(it.dir?"/":""));
+      if(it.dir&&it.children.size) walk(it.children,next);
+    });
+  };
+  walk(root.children,"");
+  return lines.join("\n");
+}
 function qfSettingsSnapshot(){
   const out={};
   for(const k of QF_PROGRAM_SETTING_KEYS){if(S[k]!==undefined)out[k]=S[k]}
