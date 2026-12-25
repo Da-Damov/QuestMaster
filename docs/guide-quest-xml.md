@@ -1,6 +1,6 @@
 # Гайд по XML-квестам Cube Story 15 (QuestForge)
 
-Фактологичная опора для редактора. Основано на `data/registry.xml`, экспорте (`questXML`/`nodeXML` в `reference/*.html`) и текущем поведении валидатора. Это не официальная спецификация игры.
+Фактологичная опора для редактора. Основано на `data/registry.yaml`, экспорте (`questXML`/`nodeXML` в `reference/src/shared/50-xml-core.js`) и валидаторе (`reference/src/shared/50-validate.js`). Это не официальная спецификация игры.
 
 ## Корень файла
 
@@ -40,7 +40,7 @@
 
 ## Что внутри шага
 
-Типичное содержимое (см. `data/registry.xml` для полного списка и allowed):
+Типичное содержимое (см. `data/registry.yaml` для полного списка и allowed):
 
 - Текст: `<intro>`, `<desc>`, `<label>` (текстовый контент; в экспортe переносы/содержимое экранируются как XML-текст).
 - Кнопки/переходы: `<option to="#close" text="Ок"/>` или авто-опция `<option auto="step_id" check="0.5"> ...условия/действия... </option>`.
@@ -74,6 +74,6 @@
 
 ## Источники истины
 
-- Теги/атрибуты/вложенность: `data/registry.xml`.
-- Поведение редактора/экспорта/валидации: `reference/questforge-desktop.html`, `reference/questforge-mobile.html`.
-- Сборка справочников/реестра: `scripts/prepare-web.sh`, `data/dictionaries/*.json`.
+- Теги/атрибуты/вложенность: `data/registry.yaml`.
+- Поведение редактора/экспорта/валидации: `reference/src/shared/50-xml-core.js`, `reference/src/shared/50-validate.js`, `reference/src/desktop|mobile/50-xml-io.js`.
+- Сборка справочников/реестра/плагинов: `scripts/prepare-web.sh`, `data/dictionaries/*.yaml`, `data/plugins/*`.
