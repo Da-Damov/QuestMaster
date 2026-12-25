@@ -95,7 +95,7 @@ svg.logo{width:26px;height:26px;flex:none}
 .tabs button.on::after{content:"";position:absolute;left:18%;right:18%;bottom:-1px;height:2px;background:var(--acc)}
 /* TREE */
 .tnode{position:relative;border-radius:8px;padding:6px 8px;display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none;min-height:34px;margin:2px 0}
-.tnode.has-acts{padding-right:84px}
+.tnode.has-acts{padding-right:calc(var(--acts-n,3) * 25px + 9px)}
 .tnode:hover{background:var(--sf2)}
 .tnode.on{background:var(--sf3);box-shadow:inset 3px 0 0 var(--acc)}
 .tnode.picked{background:var(--sf3);box-shadow:inset 3px 0 0 #f59e0b}
@@ -351,7 +351,7 @@ html[data-ui-density="compact"] .phead{padding:7px 9px 6px;gap:5px}
 html[data-ui-density="compact"] .pbody{padding:7px 9px}
 html[data-ui-density="compact"] .tabs button{padding:6px 3px;font-size:11.5px}
 html[data-ui-density="compact"] .tnode{padding:4px 6px;min-height:28px;margin:1px 0}
-html[data-ui-density="compact"] .tnode.has-acts{padding-right:84px}
+html[data-ui-density="compact"] .tnode.has-acts{padding-right:calc(var(--acts-n,3) * 25px + 9px)}
 html[data-ui-density="compact"] .tnode .nm{font-size:12px}
 html[data-ui-density="compact"] .tree-foot{padding:7px 9px;gap:6px}
 html[data-ui-density="compact"] .tree-foot .tree-add-btn{font-size:19px;min-width:46px;padding:7px 16px}
@@ -409,7 +409,7 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
 .uiEdSplit:hover,.uiEdSplit.on{background:color-mix(in srgb,var(--acc),var(--sf2) 70%)}
 .uiEdSplit::after{content:"";position:absolute;top:50%;left:50%;width:2px;height:26px;transform:translate(-50%,-50%);background:var(--acc);opacity:.65;border-radius:2px}
 .uiEdPreview #app{--ui-fs:1}
-.uiEdPreview #canvas{font-size:calc(13px * var(--zoom) * var(--ui-fs))}
+.uiEdPreview #canvas{font-size:calc(13px * var(--zoom) * var(--canvas-scale,1) * var(--ui-fs))}
 .uiEdPreview #top .btn{font-size:calc(13px * var(--ui-fs))}
 .uiEdPreview #top .ibtn{font-size:calc(14px * var(--ui-fs))}
 .uiEdPreview #projLabel{font-size:calc(13px * var(--ui-fs))}
@@ -507,63 +507,13 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
             <div id="ctools">
               <div class="crumb" id="crumb"><span>Мой набор квестов</span> ▸ Глава 1 ▸ <b class="mono">intro_quest.xml</b></div>
               <div class="row" style="gap:4px;margin-left:auto">
-                <button class="ibtn">−</button>
+                <button class="ibtn" id="zoomOut" data-act="zoom-out" title="Уменьшить масштаб">−</button>
                 <span class="mono" id="zoomLbl" style="font-size:11px;color:var(--dim);width:38px;text-align:center">100%</span>
-                <button class="ibtn">+</button>
+                <button class="ibtn" id="zoomIn" data-act="zoom-in" title="Увеличить масштаб">+</button>
               </div>
             </div>
             <div id="canvasScroll">
-              <div id="canvas" style="--zoom:1">
-                <div class="hat"><h2>Вступление</h2><div class="meta"><span class="chip">Сельский староста</span><span class="chip mono">intro_quest.xml</span><span class="chip">3 шагов</span><span class="chip hot">daily</span></div></div>
-                
-<div class="blk s cat-text nt" data-uid="intro1" style="--c:var(--c-text)">
-  <div class="shape"><div class="bg"></div></div>
-  <div class="ct">
-    <div class="hd"><span class="bname">Первый текст</span><span class="bsum">Герой прибывает в деревню…</span><span class="bctl"><button title="Выше">↑</button><button title="Ниже">↓</button><button title="Дублировать"></button><button title="Удалить"></button></span></div>
-    <div class="btext">Герой прибывает в деревню и получает первое задание.</div>
-  </div>
-</div>
-
-<div class="blk c cat-step nt nb step" data-uid="s1" style="--c:var(--c-step)">
-  <div class="shape"><div class="bg"></div></div>
-  <div class="ct">
-    <div class="chead"><button class="chev">▾</button><span class="bname">Шаг</span><span class="bsum">start</span><span class="bctl"><button title="Выше">↑</button><button title="Ниже">↓</button><button title="Дублировать"></button><button title="Удалить"></button></span></div>
-    <div class="mouth">
-      <div class="blk s cat-text nt" data-uid="t1" style="--c:var(--c-text)">
-        <div class="shape"><div class="bg"></div></div>
-        <div class="ct">
-          <div class="hd"><span class="bname">Label</span><span class="bsum">NPC: «Нужна помощь у старых руин».</span><span class="bctl"><button title="Выше">↑</button><button title="Ниже">↓</button><button title="Дублировать"></button><button title="Удалить"></button></span></div>
-          <div class="btext">NPC: «Нужна помощь у старых руин».</div>
-        </div>
-      </div>
-      <div class="blk s cat-option" data-uid="o1" style="--c:var(--c-option)">
-        <div class="shape"><div class="bg"></div></div>
-        <div class="ct">
-          <div class="hd"><button class="chev">▸</button><span class="bname">Опция</span><span class="bsum">«Согласиться» → step_2</span><span class="bctl"><button title="Выше">↑</button><button title="Ниже">↓</button><button title="Дублировать"></button><button title="Удалить"></button></span></div>
-        </div>
-      </div>
-      <div class="blk s cat-act" data-uid="r1" style="--c:var(--c-act)">
-        <div class="shape"><div class="bg"></div></div>
-        <div class="ct">
-          <div class="hd"><span class="bname">Выдать награду</span><span class="bsum">exp +100</span><span class="bctl"><button title="Выше">↑</button><button title="Ниже">↓</button><button title="Дублировать"></button><button title="Удалить"></button></span></div>
-        </div>
-      </div>
-    </div>
-    <div class="cfoot"></div>
-  </div>
-</div>
-
-<div class="blk c cat-step nb step" data-uid="s2" style="--c:var(--c-step)">
-  <div class="shape"><div class="bg"></div></div>
-  <div class="ct">
-    <div class="chead"><button class="chev">▾</button><span class="bname">Шаг</span><span class="bsum">step_2</span><span class="bctl"><button title="Выше">↑</button><button title="Ниже">↓</button><button title="Дублировать"></button><button title="Удалить"></button></span></div>
-    <div class="mouth"><div class="empty"></div></div>
-    <div class="cfoot"></div>
-  </div>
-</div>
-
-                <div class="canvas-tail"></div>
-              </div>
+              <div id="canvas" style="--zoom:1;--canvas-scale:1"></div>
             </div>
           </section>
           <div class="uiEdSplit" id="splitR" title="Потянуть для изменения ширины правой панели"></div>
@@ -604,12 +554,111 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
 <script>
 (function(){
   const $=id=>document.getElementById(id);
-  const state={left:264,right:352,zoom:100,font:100,bd:1,pad:10,gap:10,canvasW:740,density:'standard',preset:'standard',showXml:false,showSaveInd:true,showZoomCtl:true,showSideBtns:true,showSideRename:true,showSideAdd:true,showSideMove:false,showSideDelete:true,showBottomBtns:false};
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const state={left:264,right:352,canvasScale:100,zoom:100,font:100,bd:1,pad:10,gap:10,canvasW:740,density:'standard',preset:'standard',showXml:false,showSaveInd:true,showZoomCtl:true,showSideBtns:true,showSideRename:true,showSideAdd:true,showSideMove:false,showSideDelete:true,showBottomBtns:false};
   const defs={...state};
   const clamp=(v,min,max)=>{v=Number(v); if(!Number.isFinite(v)) v=min; return Math.max(min,Math.min(max,Math.round(v)));};
+
+  /* ── Тестовый квест ─────────────────────────────────────────────── */
+  const TQ={
+    title:'Вступление',npcs:'Сельский староста',file:'intro_quest.xml',daily:true,
+    steps:[
+      {tag:'step',id:'s1',attrs:{id:'start'},children:[
+        {tag:'intro',id:'t0',text:'Герой прибывает в деревню и получает первое задание.'},
+        {tag:'label',id:'t1',text:'NPC: «Нужна помощь у старых руин».'},
+        {tag:'option',id:'o1',attrs:{text:'Согласиться',to:'step_2'},children:[
+          {tag:'reward',id:'o1r',attrs:{mode:'exp',exp:'100'}},
+          {tag:'notify',id:'o1n',text:'Задание принято. Староста ждёт возвращения героя.'}
+        ]}
+      ]},
+      {tag:'step',id:'s2',attrs:{id:'step_2'},children:[
+        {tag:'desc',id:'t2',text:'Староста ждёт вестей из старых руин.'},
+        {tag:'option',id:'o2',attrs:{text:'Дальше',to:'step_3'},children:[
+          {tag:'notify',id:'o2n',text:'Герой отправляется к руинам.'},
+          {tag:'reward',id:'o2r',attrs:{mode:'exp',exp:'50'}}
+        ]}
+      ]},
+      {tag:'step',id:'s3',attrs:{id:'step_3'},children:[
+        {tag:'label',id:'t3',text:'Задание выполнено! Староста благодарит героя.'},
+        {tag:'rewards',id:'rw',attrs:{type:'Display'},children:[
+          {tag:'reward',id:'rw1',attrs:{mode:'exp',exp:'250'}}
+        ]},
+        {tag:'option',id:'o3',attrs:{text:'Завершить',to:'#end'},children:[
+          {tag:'notify',id:'o3n',text:'Квест завершён.'}
+        ]}
+      ]}
+    ]
+  };
+  const TAGS={
+    step:{ru:'Шаг',cat:'step',kind:'c'},
+    intro:{ru:'Первый текст',cat:'text',kind:'s',text:true},
+    desc:{ru:'Повторный текст',cat:'text',kind:'s',text:true},
+    label:{ru:'Label',cat:'text',kind:'s',text:true},
+    option:{ru:'Кнопка',cat:'option',kind:'c',inside:true},
+    reward:{ru:'Выдать награду',cat:'act',kind:'s'},
+    notify:{ru:'Уведомление',cat:'option',kind:'s',text:true},
+    rewards:{ru:'Показать награды',cat:'reward',kind:'c'}
+  };
+  const expB=new Set(['o1']); // развёрнутые кнопки-опции
+  const colB=new Set();      // свёрнутые контейнеры (шаги, витрина наград)
+  const sum=n=>{const a=n.attrs||{};switch(n.tag){
+    case 'step':return a.id||'';
+    case 'option':return `«${a.text||''}» → ${a.to||'…'}`;
+    case 'reward':return `${a.exp||0} exp`;
+    case 'rewards':return a.type||'(шаблон)';
+    default:return '';
+  }};
+  const bctl=()=>'<span class="bctl"><button title="Выше">↑</button><button title="Ниже">↓</button><button title="Дублировать"></button><button title="Удалить"></button></span>';
+  function renderBlock(n,flatTop){
+    const d=TAGS[n.tag];if(!d)return '';
+    const kids=n.children||[];
+    const isStep=n.tag==='step';
+    const isBtnOpt=n.tag==='option';
+    const opened=isBtnOpt?expB.has(n.id):!colB.has(n.id);
+    const isC=opened&&d.kind==='c'&&!d.text;
+    const hb=(d.inside&&kids.length)?'<span class="hasinside" title="Есть вложенные теги">влож.</span>':'';
+    if(isC){
+      const outer=isStep?' nt nb step':(flatTop?' nt':'');
+      const it0=!kids.length?' it0':'';
+      const in0=!kids.length?' in0':'';
+      return `<div class="blk c cat-${d.cat}${outer}${it0}${in0}" data-uid="${n.id}">
+  <div class="shape"><div class="bg"></div></div>
+  <div class="ct">
+    <div class="chead" data-uid="${n.id}">${hb}<button class="chev" data-col="${n.id}" title="Свернуть или развернуть">▾</button><span class="bname">${esc(d.ru)}</span><span class="bsum">${esc(sum(n))}</span>${bctl()}</div>
+    <div class="mouth">${kids.length?kids.map((c,i)=>renderBlock(c,i===0)).join(''):'<div class="empty"></div>'}</div>
+    <div class="cfoot"></div>
+  </div>
+</div>`;
+    }
+    if(d.kind==='c'){
+      const chev=kids.length?`<button class="chev" data-col="${n.id}" title="Свернуть или развернуть">▸</button>`:'';
+      const nt=(flatTop||isStep)?' nt':'';
+      return `<div class="blk s cat-${d.cat}${nt}" data-uid="${n.id}">
+  <div class="shape"><div class="bg"></div></div>
+  <div class="ct"><div class="hd">${hb}${chev}<span class="bname">${esc(d.ru)}</span><span class="bsum">${esc(sum(n))}</span>${bctl()}</div></div>
+</div>`;
+    }
+    const nt=flatTop?' nt':'';
+    return `<div class="blk s cat-${d.cat}${nt}" data-uid="${n.id}">
+  <div class="shape"><div class="bg"></div></div>
+  <div class="ct"><div class="hd"><span class="bname">${esc(d.ru)}</span>${bctl()}</div>${d.text?`<div class="btext">${esc(n.text||'')}</div>`:''}</div>
+</div>`;
+  }
+  function renderCanvas(){
+    const chips=[`<span class="chip">${esc(TQ.npcs)}</span>`,`<span class="chip mono">${esc(TQ.file)}</span>`,`<span class="chip">${TQ.steps.length} шагов</span>`];
+    if(TQ.daily) chips.push('<span class="chip hot">daily</span>');
+    $('canvas').innerHTML=`<div class="hat"><h2>${esc(TQ.title)}</h2><div class="meta">${chips.join('')}</div></div>`+
+      TQ.steps.map(s=>renderBlock(s)).join('')+'<div class="canvas-tail"></div>';
+  }
+  function findNode(list,id){
+    for(const n of list||[]){if(n.id===id)return n;const f=findNode(n.children,id);if(f)return f}
+    return null;
+  }
+
   function apply(){
     $('main').style.gridTemplateColumns = state.left+'px 9px minmax(0,1fr) 9px '+state.right+'px';
     $('canvas').style.setProperty('--zoom',(state.zoom/100).toString());
+    $('canvas').style.setProperty('--canvas-scale',(state.canvasScale/100).toString());
     $('zoomLbl').textContent=state.zoom+'%';
     const app=document.querySelector('.uiEdPreview #app');
     app.style.setProperty('--ui-fs',(state.font/100).toString());
@@ -629,12 +678,14 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
     document.querySelectorAll('#treeBody .acts [data-side]').forEach(btn=>{ btn.hidden = !state.showSideBtns || !state[sideMap[btn.dataset.side]]; });
     document.querySelectorAll('#treeBody .tnode').forEach(row=>{
       const acts=row.querySelector('.acts');
-      if(!acts){ row.classList.remove('has-acts'); return; }
-      acts.hidden = !state.showSideBtns;
-      row.classList.toggle('has-acts', !acts.hidden && !!acts.querySelector('[data-side]:not([hidden])'));
+      if(!acts){ row.classList.remove('has-acts'); row.style.removeProperty('--acts-n'); return; }
+      const visible=state.showSideBtns?[...acts.querySelectorAll('[data-side]')].filter(b=>state[sideMap[b.dataset.side]]):[];
+      acts.hidden=!visible.length;
+      row.classList.toggle('has-acts', visible.length>0);
+      row.style.setProperty('--acts-n',String(visible.length));
     });
     $('treeFoot').hidden = !state.showBottomBtns;
-    const pairs=[['left','leftR','leftN'],['right','rightR','rightN'],['zoom','zoomR','zoomN'],['font','fontR','fontN'],['bd','bdR','bdN'],['pad','padR','padN'],['gap','gapR','gapN'],['canvasW','canvasWR','canvasWN']];
+    const pairs=[['left','leftR','leftN'],['right','rightR','rightN'],['canvasScale','zoomR','zoomN'],['font','fontR','fontN'],['bd','bdR','bdN'],['pad','padR','padN'],['gap','gapR','gapN'],['canvasW','canvasWR','canvasWN']];
     for(const [k,r,n] of pairs){$(r).value=$(n).value=state[k];}
     $('presetSel').value = state.preset;
     $('densitySel').value = state.density;
@@ -652,12 +703,14 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
   function bind(key,range,num,min,max,onChange){ const sync=v=>{state[key]=clamp(v,min,max); if(onChange)onChange(); apply();}; $(range).addEventListener('input',e=>sync(e.target.value)); $(num).addEventListener('input',e=>sync(e.target.value)); }
   bind('left','leftR','leftN',200,420);
   bind('right','rightR','rightN',260,520);
-  bind('zoom','zoomR','zoomN',70,140);
+  bind('canvasScale','zoomR','zoomN',70,140);
   bind('font','fontR','fontN',80,140,markCustom);
   bind('bd','bdR','bdN',1,4);
   bind('pad','padR','padN',6,20);
   bind('gap','gapR','gapN',4,20);
   bind('canvasW','canvasWR','canvasWN',600,1000);
+  $('zoomOut').addEventListener('click',()=>{state.zoom=clamp(state.zoom-10,70,140);apply();});
+  $('zoomIn').addEventListener('click',()=>{state.zoom=clamp(state.zoom+10,70,140);apply();});
   $('presetSel').addEventListener('change',e=>{
     const v=e.target.value;
     if(v==='standard'){state.preset='standard';state.density='standard';state.font=100;}
@@ -684,6 +737,14 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
     panel.hidden=!panel.hidden;
     $('toggleParams').setAttribute('aria-expanded', panel.hidden?'false':'true');
   });
+  $('canvas').addEventListener('click',e=>{
+    const btn=e.target.closest('.chev[data-col]'); if(!btn) return;
+    const id=btn.dataset.col,node=findNode(TQ.steps,id); if(!node) return;
+    e.stopPropagation();
+    if(node.tag==='option'){ if(expB.has(id)) expB.delete(id); else expB.add(id); }
+    else { if(colB.has(id)) colB.delete(id); else colB.add(id); }
+    renderCanvas(); apply();
+  });
   function dragSplit(handle,key,min,max,invert){
     let startX=0,startVal=0,on=false;
     const move=e=>{ if(!on) return; const dx=(e.clientX-startX)*(invert?-1:1); state[key]=clamp(startVal+dx,min,max); apply(); };
@@ -692,6 +753,7 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
   }
   dragSplit($('splitL'),'left',200,420,false);
   dragSplit($('splitR'),'right',260,520,true);
+  renderCanvas();
   apply();
 })();
 </script>
