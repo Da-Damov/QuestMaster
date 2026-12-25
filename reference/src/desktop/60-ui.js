@@ -24,7 +24,7 @@ const move=S.showMoveButtons?`<button data-act="node-move" data-id="${id}" title
 const del=S.sideTreeDelete?`<button data-act="node-del" data-id="${id}" title="Удалить"></button>`:"";
 const s=ren+add+move+del; return s?`<span class="acts">${s}</span>`:"";
 };
-const questRow=(q,path)=>{const picked=sel&&sel.type==="treeQuest"&&sel.id===q.id;return`<div class="tnode${q.id===S.qid?" on":""}${picked?" picked":""}" draggable="true" data-drag-node="${q.id}" data-node="${q.id}" data-drop="node" data-act="open-quest" data-id="${q.id}"><span class="caret">${fileIco}</span><span class="nm">${paintText(q.title)}<span class="sub mono">${path?esc(path)+" · ":""}${esc(q.file)}</span></span>${sideBtns(q,"quest")}</div>`};
+const questRow=(q,path)=>{const picked=sel&&sel.type==="treeQuest"&&sel.id===q.id;const folderSel=sel&&sel.type==="folder";return`<div class="tnode${(q.id===S.qid&&!folderSel)?" on":""}${picked?" picked":""}" draggable="true" data-drag-node="${q.id}" data-node="${q.id}" data-drop="node" data-act="open-quest" data-id="${q.id}"><span class="caret">${fileIco}</span><span class="nm">${paintText(q.title)}<span class="sub mono">${path?esc(path)+" · ":""}${esc(q.file)}</span></span>${sideBtns(q,"quest")}</div>`};
 if(tq){const hits=qs.filter(x=>(x.q.title+" "+x.q.file).toLowerCase().includes(tq));
 body.innerHTML=hits.length?hits.map(x=>questRow(x.q,x.path.join(" / "))).join(""):`<div class="rootdrop">Ничего не найдено по «${esc(ui.tq)}»</div>`;body.scrollTop=st;return}
 const counts=new Map();
