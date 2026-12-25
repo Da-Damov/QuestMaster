@@ -223,6 +223,37 @@ function persistUiState(){
   syncUiState();
   try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 }
+function resetAllSettings(){
+  S.font="JetBrainsMono NF";
+  S.theme="dark";
+  S.dragHoldMs=320;
+  S.openQuestOnCreate=true;
+  S.autoOpenQuest=true;
+  S.showMoveButtons=false;
+  S.showSideTreeButtons=true;
+  S.showBottomTreeButtons=false;
+  S.sideTreeRename=true;
+  S.sideTreeAdd=true;
+  S.sideTreeDelete=true;
+  S.showBlockMoveButton=false;
+  S.showXmlTab=false;
+  S.showSaveInd=true;
+  S.showZoomControls=true;
+  S.uiDensity="standard";
+  S.uiFontScale="normal";
+  S.uiPreset="standard";
+  S.confirmDelete=true;
+  S.confirmDuplicate=true;
+  S.projectDeleteMode="trash";
+  S.trashDays=30;
+  S.snippetMatchMode="manual";
+  S.snippetAutoAmbiguous="ask";
+  S.uiState=defaultUiState();
+  ui.rtab="pal";
+  ui.zoom=1; ui.folded=[]; ui.showAllTags=false; ui.projectFolderMode="quests"; ui.projectFolderQid=null;
+  normalizeSettings();
+  applyFont(); persistUiState(); save(); renderAll();
+}
 function normalizeSettings(){
   if(typeof S.font!=="string") S.font="JetBrainsMono NF";
   if(typeof S.settingsSeen!=="boolean") S.settingsSeen=false;
@@ -427,7 +458,11 @@ function openSettings(){
   ${sec("Холст")}
   ${chk("settings-show-block-move",!!S.showBlockMoveButton,"Показывать кнопку «Переместить» у блоков")}
 
-  <div class="dfoot" style="margin-top:22px"><button class="btn primary" data-act="modal-close">Готово</button></div>`, 560);
+  <div class="dfoot" style="margin-top:22px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <button class="btn danger" data-act="settings-reset-all">Сбросить настройки</button>
+    <span style="flex:1"></span>
+    <button class="btn primary" data-act="modal-close">Готово</button>
+  </div>`, 560);
   S.settingsSeen=true; try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 }
 function pickCustomFont(){

@@ -721,6 +721,7 @@ document.addEventListener("click",e=>{
   case"settings-project":{ const p=proj(); closeModal(); if(p) openProjectSettings(p.id); else toast("Нет открытого проекта"); break; }
 case"settings-theme":{S.theme=S.theme==="dark"?"light":"dark";save();renderAll();openSettings();break}
 case"settings-reset-view":{S.uiDensity="standard";S.uiFontScale="normal";S.uiPreset="standard";S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;ui.mtab="canvas";ui.zoom=1;ui.folded=[];persistUiState();renderAll();openSettings();toast("Настройки вида сброшены");break}
+case"settings-reset-all":{if(!confirm("Сбросить все настройки программы к значениям по умолчанию?"))break;resetAllSettings();openSettings();toast("Настройки сброшены");break}
 case"settings-export":qfExportSettingsJSON();break;
 case"settings-import":qfOpenImportSettingsInput();break;
 case"settings-add-font":pickCustomFont();break;
