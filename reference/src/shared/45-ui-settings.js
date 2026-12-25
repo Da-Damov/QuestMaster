@@ -1,11 +1,21 @@
 /* ══════════ НАСТРОЙКИ ИНТЕРФЕЙСА ══════════ */
 const QF_PROGRAM_SETTING_KEYS=["font","theme","dragHoldMs","openQuestOnCreate","autoOpenQuest","showMoveButtons","showSideTreeButtons","showBottomTreeButtons","sideTreeRename","sideTreeAdd","sideTreeDelete","showBlockMoveButton","showXmlTab","confirmDelete","confirmDuplicate","projectDeleteMode","trashDays","snippetMatchMode","snippetAutoAmbiguous","showSaveInd","showZoomControls","uiDensity","uiFontScale","uiPreset"];
 const QF_BOOL_SETTING_KEYS=["openQuestOnCreate","autoOpenQuest","showMoveButtons","showSideTreeButtons","showBottomTreeButtons","sideTreeRename","sideTreeAdd","sideTreeDelete","showBlockMoveButton","showXmlTab","confirmDelete","confirmDuplicate","showSaveInd","showZoomControls"];
+function qfFontScaleBucket(v){
+  if(typeof v==="number"&&isFinite(v)) return v<=92?"small":(v>=112?"large":"normal");
+  return ["small","normal","large"].includes(v)?v:"normal";
+}
+function qfFontScalePct(v){
+  if(typeof v==="number"&&isFinite(v)) return Math.max(80,Math.min(140,Math.round(v)));
+  if(v==="small") return 90;
+  if(v==="large") return 115;
+  return 100;
+}
 function qfApplyUiRootAttrs(){
   const r=document.documentElement;
   r.dataset.theme=S.theme==="light"?"light":"dark";
   r.dataset.uiDensity=S.uiDensity==="compact"?"compact":"standard";
-  r.dataset.uiFontScale=["small","normal","large"].includes(S.uiFontScale)?S.uiFontScale:"normal";
+  r.dataset.uiFontScale=qfFontScaleBucket(S.uiFontScale);
   r.dataset.uiPreset=["standard","compact","focus","custom"].includes(S.uiPreset)?S.uiPreset:"standard";
   r.dataset.uiSaveInd=S.showSaveInd===false?"0":"1";
   r.dataset.uiZoomCtl=S.showZoomControls===false?"0":"1";
@@ -96,7 +106,11 @@ function qfSettingsPatchFromImport(src){
   if(has("snippetMatchMode")&&["off","manual","auto"].includes(src.snippetMatchMode))patch.snippetMatchMode=src.snippetMatchMode;
   if(has("snippetAutoAmbiguous")&&["ask","skip"].includes(src.snippetAutoAmbiguous))patch.snippetAutoAmbiguous=src.snippetAutoAmbiguous;
   if(has("uiDensity")&&(src.uiDensity==="standard"||src.uiDensity==="compact"))patch.uiDensity=src.uiDensity;
-  if(has("uiFontScale")&&["small","normal","large"].includes(src.uiFontScale))patch.uiFontScale=src.uiFontScale;
+  if(has("uiFontScale")){
+    const v=src.uiFontScale;
+    if(typeof v==="number"&&isFinite(v)&&v>=80&&v<=140) patch.uiFontScale=Math.round(v);
+    else if(["small","normal","large"].includes(v)) patch.uiFontScale=v;
+  }
   if(has("uiPreset")&&["standard","compact","focus","custom"].includes(src.uiPreset))patch.uiPreset=src.uiPreset;
   return patch;
 }
@@ -113,8 +127,9 @@ function qfImportSettingsFromText(text){
   const fontChanged=Object.prototype.hasOwnProperty.call(patch,"font")&&patch.font!==S.font;
   Object.assign(S,patch);
   if(!hasPreset&&hasLook){
-    if(S.uiDensity==="standard"&&S.uiFontScale==="normal")S.uiPreset="standard";
-    else if(S.uiDensity==="compact"&&S.uiFontScale==="small")S.uiPreset="compact";
+    const b=qfFontScaleBucket(S.uiFontScale);
+    if(S.uiDensity==="standard"&&b==="normal")S.uiPreset="standard";
+    else if(S.uiDensity==="compact"&&b==="small")S.uiPreset="compact";
     else S.uiPreset="custom";
   }
   if(S.uiPreset==="focus"&&typeof ui!=="undefined"&&"mtab" in ui&&ui.mtab==="check")ui.mtab="canvas";

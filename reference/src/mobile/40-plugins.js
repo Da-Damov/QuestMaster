@@ -272,7 +272,8 @@ function normalizeSettings(){
   if(typeof S.showSaveInd!=="boolean") S.showSaveInd=true;
   if(typeof S.showZoomControls!=="boolean") S.showZoomControls=true;
   if(!["standard","compact"].includes(S.uiDensity)) S.uiDensity="standard";
-  if(!["small","normal","large"].includes(S.uiFontScale)) S.uiFontScale="normal";
+  if(typeof S.uiFontScale==="number"){ if(!isFinite(S.uiFontScale)||S.uiFontScale<80||S.uiFontScale>140) S.uiFontScale=100; else S.uiFontScale=Math.round(S.uiFontScale); }
+  else if(!["small","normal","large"].includes(S.uiFontScale)) S.uiFontScale="normal";
   if(!["standard","compact","focus","custom"].includes(S.uiPreset)) S.uiPreset="standard";
   normalizeUiState();
   if(typeof S.confirmDelete!=="boolean") S.confirmDelete=true;
@@ -377,26 +378,11 @@ function openSettings(){
     </div>
   </div>
   ${sec("Интерфейс")}
-  <div class="frow" style="margin-top:10px"><label>Профиль интерфейса</label>
-    <select data-act="settings-ui-preset" style="margin-top:6px;min-width:260px">
-      <option value="standard" ${S.uiPreset==="standard"?"selected":""}>Стандарт</option>
-      <option value="compact" ${S.uiPreset==="compact"?"selected":""}>Компакт</option>
-      <option value="focus" ${S.uiPreset==="focus"?"selected":""}>Фокус на редакторе</option>
-      ${S.uiPreset==="custom"?'<option value="custom" selected disabled>Пользовательский</option>':""}
-    </select>
-  </div>
-  <div class="frow" style="margin-top:10px"><label>Плотность интерфейса</label>
-    <select data-act="settings-density" style="margin-top:6px;min-width:260px">
-      <option value="standard" ${S.uiDensity!=="compact"?"selected":""}>Стандартная</option>
-      <option value="compact" ${S.uiDensity==="compact"?"selected":""}>Компактная</option>
-    </select>
-  </div>
-  <div class="frow" style="margin-top:10px"><label>Размер шрифта интерфейса</label>
-    <select data-act="settings-font-scale" style="margin-top:6px;min-width:260px">
-      <option value="small" ${S.uiFontScale==="small"?"selected":""}>Меньше</option>
-      <option value="normal" ${S.uiFontScale==="normal"?"selected":""}>Обычный</option>
-      <option value="large" ${S.uiFontScale==="large"?"selected":""}>Больше</option>
-    </select>
+  <div class="frow" style="margin-top:10px"><label>Размер шрифта интерфейса (%)</label>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+      <input id="setUiFontScaleRange" type="range" min="80" max="140" step="1" value="${qfFontScalePct(S.uiFontScale)}" data-act="settings-font-scale-range" style="flex:1;min-width:0">
+      <input id="setUiFontScaleNum" type="number" min="80" max="140" step="1" value="${qfFontScalePct(S.uiFontScale)}" data-act="settings-font-scale-num" style="width:84px">
+    </div>
   </div>
   ${chk("settings-show-xml",!!S.showXmlTab,"Показывать раздел XML")}
   ${chk("settings-show-saveind",S.showSaveInd!==false,"Показывать индикатор сохранения")}

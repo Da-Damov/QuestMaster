@@ -271,7 +271,8 @@ function normalizeSettings(){
   if(typeof S.showSaveInd!=="boolean") S.showSaveInd=true;
   if(typeof S.showZoomControls!=="boolean") S.showZoomControls=true;
   if(!["standard","compact"].includes(S.uiDensity)) S.uiDensity="standard";
-  if(!["small","normal","large"].includes(S.uiFontScale)) S.uiFontScale="normal";
+  if(typeof S.uiFontScale==="number"){ if(!isFinite(S.uiFontScale)||S.uiFontScale<80||S.uiFontScale>140) S.uiFontScale=100; else S.uiFontScale=Math.round(S.uiFontScale); }
+  else if(!["small","normal","large"].includes(S.uiFontScale)) S.uiFontScale="normal";
   if(!["standard","compact","focus","custom"].includes(S.uiPreset)) S.uiPreset="standard";
   normalizeUiState();
   if(typeof S.confirmDelete!=="boolean") S.confirmDelete=true;
