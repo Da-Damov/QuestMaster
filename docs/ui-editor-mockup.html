@@ -476,15 +476,15 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
           <div class="spacer"></div>
           <button class="ibtn" id="undoBtn" title="Отменить (Ctrl+Z)">↩</button>
           <button class="ibtn" id="redoBtn" title="Повторить (Ctrl+Y)">↪</button>
-          <button class="btn">Проверка <span class="badge zero" id="probBadge">0</span></button>
-          <button class="btn primary">⇩ Экспорт</button>
-          <button class="ibtn" title="Глобальные плагины"></button>
-          <button class="ibtn" title="Настройки"></button>
+          <button class="btn" data-act="rtab" data-tab="prob">Проверка <span class="badge zero" id="probBadge">0</span></button>
+          <button class="btn primary" data-act="export">⇩ Экспорт</button>
+          <button class="ibtn" data-act="plugins" title="Глобальные плагины"></button>
+          <button class="ibtn" data-act="settings" title="Настройки"></button>
         </header>
         <div id="main" style="grid-template-columns:264px 9px minmax(0,1fr) 9px 352px">
           <aside class="panel" id="tree">
             <div class="phead">
-              <div class="ptitle">Проект <span class="spacer"></span><span id="treeCount" style="text-transform:none;letter-spacing:0">4 квеста</span></div>
+              <div class="ptitle">Проект <span class="spacer"></span><span id="treeCount" style="text-transform:none;letter-spacing:0">3 квеста</span></div>
               <input id="treeQ" placeholder="Поиск квестов…">
               <select style="font-size:12px;padding:5px 8px"><option value="manual">Порядок: как в дереве</option><option value="name">Порядок: по имени</option></select>
             </div>
@@ -519,10 +519,10 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
           <div class="uiEdSplit" id="splitR" title="Потянуть для изменения ширины правой панели"></div>
           <aside class="panel" id="right">
             <div class="tabs" id="rtabs">
-              <button class="on">Блоки</button>
-              <button>Свойства</button>
-              <button data-tab="xml" hidden>XML</button>
-              <button> <span class="badge zero" id="probBadge2">0</span></button>
+              <button data-act="rtab" data-tab="pal" class="on">Блоки</button>
+              <button data-act="rtab" data-tab="ins">Свойства</button>
+              <button data-act="rtab" data-tab="xml" hidden>XML</button>
+              <button data-act="rtab" data-tab="prob"> <span class="badge zero" id="probBadge2">0</span></button>
             </div>
             <div class="pbody" id="rightBody">
               <div class="insp">
@@ -549,6 +549,7 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
       </div>
     </div>
   </section>
+  <div id="modalRoot" hidden></div>
 </div>
 
 <script>
@@ -558,33 +559,41 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
   const state={left:264,right:352,canvasScale:100,zoom:100,font:100,bd:1,pad:10,gap:10,canvasW:740,density:'standard',preset:'standard',showXml:false,showSaveInd:true,showZoomCtl:true,showSideBtns:true,showSideRename:true,showSideAdd:true,showSideMove:false,showSideDelete:true,showBottomBtns:false};
   const defs={...state};
   const clamp=(v,min,max)=>{v=Number(v); if(!Number.isFinite(v)) v=min; return Math.max(min,Math.min(max,Math.round(v)));};
+  let activeTab='pal', selUid=null;
+  const PAL_HTML=$('rightBody').innerHTML;
 
   /* ── Тестовый квест ─────────────────────────────────────────────── */
   const TQ={
     title:'Вступление',npcs:'Сельский староста',file:'intro_quest.xml',daily:true,
     steps:[
-      {tag:'step',id:'s1',attrs:{id:'start'},children:[
+      {tag:'step',id:'s1',attrs:{id:'#start'},children:[
         {tag:'intro',id:'t0',text:'Герой прибывает в деревню и получает первое задание.'},
         {tag:'label',id:'t1',text:'NPC: «Нужна помощь у старых руин».'},
-        {tag:'option',id:'o1',attrs:{text:'Согласиться',to:'step_2'},children:[
+        {tag:'option',id:'o1',attrs:{text:'Согласиться',to:'next_step'},children:[
           {tag:'reward',id:'o1r',attrs:{mode:'exp',exp:'100'}},
           {tag:'notify',id:'o1n',text:'Задание принято. Староста ждёт возвращения героя.'}
         ]}
       ]},
-      {tag:'step',id:'s2',attrs:{id:'step_2'},children:[
+      {tag:'step',id:'s2',attrs:{id:'next_step'},children:[
         {tag:'desc',id:'t2',text:'Староста ждёт вестей из старых руин.'},
-        {tag:'option',id:'o2',attrs:{text:'Дальше',to:'step_3'},children:[
+        {tag:'option',id:'o2',attrs:{text:'Дальше',to:'finish_step'},children:[
           {tag:'notify',id:'o2n',text:'Герой отправляется к руинам.'},
           {tag:'reward',id:'o2r',attrs:{mode:'exp',exp:'50'}}
         ]}
       ]},
-      {tag:'step',id:'s3',attrs:{id:'step_3'},children:[
-        {tag:'label',id:'t3',text:'Задание выполнено! Староста благодарит героя.'},
+      {tag:'step',id:'s3',attrs:{id:'finish_step'},children:[
+        {tag:'label',id:'t3',text:'Ты справился! Староста ждёт тебя в деревне.'},
         {tag:'rewards',id:'rw',attrs:{type:'Display'},children:[
           {tag:'reward',id:'rw1',attrs:{mode:'exp',exp:'250'}}
         ]},
-        {tag:'option',id:'o3',attrs:{text:'Завершить',to:'#end'},children:[
-          {tag:'notify',id:'o3n',text:'Квест завершён.'}
+        {tag:'option',id:'o3',attrs:{text:'Вернуться к старосте',to:'#end'},children:[
+          {tag:'notify',id:'o3n',text:'Возвращайся к старосте.'}
+        ]}
+      ]},
+      {tag:'step',id:'s4',attrs:{id:'#end'},children:[
+        {tag:'desc',id:'t4',text:'Задание выполнено! Староста благодарит героя.'},
+        {tag:'option',id:'o4',attrs:{text:'Закрыть',to:'#close'},children:[
+          {tag:'notify',id:'o4n',text:'Квест завершён.'}
         ]}
       ]}
     ]
@@ -593,12 +602,14 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
     step:{ru:'Шаг',cat:'step',kind:'c'},
     intro:{ru:'Первый текст',cat:'text',kind:'s',text:true},
     desc:{ru:'Повторный текст',cat:'text',kind:'s',text:true},
-    label:{ru:'Label',cat:'text',kind:'s',text:true},
+    label:{ru:'Label (крупный текст)',cat:'text',kind:'s',text:true},
     option:{ru:'Кнопка',cat:'option',kind:'c',inside:true},
     reward:{ru:'Выдать награду',cat:'act',kind:'s'},
     notify:{ru:'Уведомление',cat:'option',kind:'s',text:true},
     rewards:{ru:'Показать награды',cat:'reward',kind:'c'}
   };
+  const SYS_STEPS=['#close','#undef','#start','#end','#end_dark_side'];
+  const TAG_COLOR={step:'var(--c-step)',option:'var(--c-option)',text:'var(--c-text)',act:'var(--c-act)',reward:'var(--c-reward)',cond:'var(--c-cond)',journal:'var(--c-journal)'};
   const expB=new Set(['o1']); // развёрнутые кнопки-опции
   const colB=new Set();      // свёрнутые контейнеры (шаги, витрина наград)
   const sum=n=>{const a=n.attrs||{};switch(n.tag){
@@ -617,11 +628,12 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
     const opened=isBtnOpt?expB.has(n.id):!colB.has(n.id);
     const isC=opened&&d.kind==='c'&&!d.text;
     const hb=(d.inside&&kids.length)?'<span class="hasinside" title="Есть вложенные теги">влож.</span>':'';
+    const sc=selUid===n.id?' sel':'';
     if(isC){
       const outer=isStep?' nt nb step':(flatTop?' nt':'');
       const it0=!kids.length?' it0':'';
       const in0=!kids.length?' in0':'';
-      return `<div class="blk c cat-${d.cat}${outer}${it0}${in0}" data-uid="${n.id}">
+      return `<div class="blk c cat-${d.cat}${outer}${it0}${in0}${sc}" data-uid="${n.id}">
   <div class="shape"><div class="bg"></div></div>
   <div class="ct">
     <div class="chead" data-uid="${n.id}">${hb}<button class="chev" data-col="${n.id}" title="Свернуть или развернуть">▾</button><span class="bname">${esc(d.ru)}</span><span class="bsum">${esc(sum(n))}</span>${bctl()}</div>
@@ -633,19 +645,20 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
     if(d.kind==='c'){
       const chev=kids.length?`<button class="chev" data-col="${n.id}" title="Свернуть или развернуть">▸</button>`:'';
       const nt=(flatTop||isStep)?' nt':'';
-      return `<div class="blk s cat-${d.cat}${nt}" data-uid="${n.id}">
+      return `<div class="blk s cat-${d.cat}${nt}${sc}" data-uid="${n.id}">
   <div class="shape"><div class="bg"></div></div>
   <div class="ct"><div class="hd">${hb}${chev}<span class="bname">${esc(d.ru)}</span><span class="bsum">${esc(sum(n))}</span>${bctl()}</div></div>
 </div>`;
     }
     const nt=flatTop?' nt':'';
-    return `<div class="blk s cat-${d.cat}${nt}" data-uid="${n.id}">
+    return `<div class="blk s cat-${d.cat}${nt}${sc}" data-uid="${n.id}">
   <div class="shape"><div class="bg"></div></div>
   <div class="ct"><div class="hd"><span class="bname">${esc(d.ru)}</span>${bctl()}</div>${d.text?`<div class="btext">${esc(n.text||'')}</div>`:''}</div>
 </div>`;
   }
+  const ruPlural=(n,a,b,c)=>{const m10=n%10,m100=n%100;return n+' '+(m10===1&&m100!==11?a:(m10>=2&&m10<=4&&(m100<12||m100>14)?b:c))};
   function renderCanvas(){
-    const chips=[`<span class="chip">${esc(TQ.npcs)}</span>`,`<span class="chip mono">${esc(TQ.file)}</span>`,`<span class="chip">${TQ.steps.length} шагов</span>`];
+    const chips=[`<span class="chip">${esc(TQ.npcs)}</span>`,`<span class="chip mono">${esc(TQ.file)}</span>`,`<span class="chip">${ruPlural(TQ.steps.length,'шаг','шага','шагов')}</span>`];
     if(TQ.daily) chips.push('<span class="chip hot">daily</span>');
     $('canvas').innerHTML=`<div class="hat"><h2>${esc(TQ.title)}</h2><div class="meta">${chips.join('')}</div></div>`+
       TQ.steps.map(s=>renderBlock(s)).join('')+'<div class="canvas-tail"></div>';
@@ -653,6 +666,139 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
   function findNode(list,id){
     for(const n of list||[]){if(n.id===id)return n;const f=findNode(n.children,id);if(f)return f}
     return null;
+  }
+
+  /* ── Правая панель ──────────────────────────────────────────────── */
+  const xmlEsc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function xmlAttrs(n){
+    const a=n.attrs||{};
+    if(n.tag==='step') return ` id="${xmlEsc(a.id||'')}"`;
+    if(n.tag==='option') return `${a.to!==undefined?` to="${xmlEsc(a.to)}"`:''}${a.text!==undefined?` text="${xmlEsc(a.text)}"`:''}`;
+    if(n.tag==='reward') return a.exp!==undefined?` exp="${xmlEsc(a.exp)}"`:'';
+    if(n.tag==='rewards') return a.type?` type="${xmlEsc(a.type)}"`:'';
+    return '';
+  }
+  function xmlNode(n,dep){
+    const pad='  '.repeat(dep),at=xmlAttrs(n);
+    const sep=dep===1&&n.tag==='step'?'\n\n':'\n';
+    const kids=(n.children||[]).map(c=>xmlNode(c,dep+1)).filter(Boolean).join(sep);
+    const txt=n.text||'';
+    const tf=['intro','desc','finish'].includes(n.tag);
+    if(TAGS[n.tag]&&TAGS[n.tag].text){
+      if(tf&&txt&&!kids) return `${pad}<${n.tag}${at}>${xmlEsc(txt)}</${n.tag}>`;
+      const inner=tf?(txt?xmlEsc(txt):'')+(kids?(txt?'\n':'')+kids:''):(kids?kids+'\n':'')+(txt?xmlEsc(txt):'');
+      if(!inner) return `${pad}<${n.tag}${at}></${n.tag}>`;
+      return `${pad}<${n.tag}${at}>\n${inner.split('\n').map(l=>l?'  '.repeat(dep+1)+l:l).join('\n')}\n${pad}</${n.tag}>`;
+    }
+    if(!n.children||!n.children.length) return `${pad}<${n.tag}${at}/>`;
+    return `${pad}<${n.tag}${at}>\n${kids}\n${pad}</${n.tag}>`;
+  }
+  function xmlTQ(){
+    const L=['<?xml version="1.0" encoding="UTF-8"?>',`<quest npc="${xmlEsc(TQ.npcs)}" title="${xmlEsc(TQ.title)}">`];
+    if(TQ.daily) L.push('  <daily/>');
+    L.push('');
+    L.push(TQ.steps.map(s=>xmlNode(s,1)).join('\n\n'));
+    L.push('</quest>');
+    return L.join('\n');
+  }
+  function hlXML(src){
+    let out='',i=0;
+    while(i<src.length){
+      if(src.startsWith('<!--',i)){let j=src.indexOf('-->',i);j=j<0?src.length:j+3;out+=`<span class="xp">${esc(src.slice(i,j))}</span>`;i=j;continue}
+      if(src[i]==='<'){
+        let j=src.indexOf('>',i);if(j<0)j=src.length-1;const seg=src.slice(i,j+1);
+        const m=seg.match(/^<(\/?)([\w#?]+)/);
+        if(!m){out+=esc(seg);i=j+1;continue}
+        let s=`<span class="xp">&lt;${m[1]}</span><span class="xt">${esc(m[2])}</span>`,k=m[0].length;
+        while(k<seg.length){
+          const rest=seg.slice(k),am=rest.match(/^\s+([\w:-]+)="([^"]*)"/);
+          if(am){s+=` <span class="xa">${am[1]}</span><span class="xp">=</span><span class="xv">"${esc(am[2])}"</span>`;k+=am[0].length;continue}
+          if(rest.startsWith('/>')){s+='<span class="xp">/&gt;</span>';break}
+          if(rest.startsWith('>')){s+='<span class="xp">&gt;</span>';break}
+          if(rest.startsWith('?>')){s+='<span class="xp">?&gt;</span>';break}
+          k++;
+        }
+        out+=s;i=j+1;continue;
+      }
+      let j=src.indexOf('<',i);if(j<0)j=src.length;out+=`<span class="xct">${esc(src.slice(i,j))}</span>`;i=j;
+    }
+    return out;
+  }
+  function textEditorHTML(n){
+    const t=n.text||'';
+    return `<div class="field"><label>Текст</label>
+<div class="tawrap"><div class="taback">${esc(t)}\n</div><textarea class="tafront" spellcheck="false">${esc(t)}</textarea></div>
+<div class="clrbar"><button class="cswatch" style="background:#8AB4FF" title="Открыть палитру"></button><input class="chexin" value="#8AB4FF" maxlength="7" spellcheck="false"><button class="btn">[цвет]…[-]</button><button class="btn">↵ Перенос</button></div>
+<label class="row symsrow"><input type="checkbox"> Служебные символы</label></div>`;
+  }
+  function propsHTML(){
+    if(!selUid){
+      let buttons=0,conds=0;
+      const walk=a=>{for(const n of a||[]){if(n.tag==='option')buttons++;if(['kill','collect'].includes(n.tag))conds++;walk(n.children)}};
+      walk(TQ.steps);
+      return `<div class="insp" style="--c:var(--info)"><div class="insp-head"><span class="dot"></span><b>Сводка квеста</b></div>
+<div class="statgrid"><div class="stat"><b>${TQ.steps.length}</b><span>шагов</span></div><div class="stat"><b>${buttons}</b><span>кнопок</span></div><div class="stat"><b>${conds}</b><span>условий</span></div><div class="stat"><b>${TQ.daily?'∞':'1'}</b><span>прохождений</span></div></div></div>`;
+    }
+    const n=findNode(TQ.steps,selUid);if(!n)return '';
+    const d=TAGS[n.tag];if(!d)return '';
+    let fields='';
+    const sysId=SYS_STEPS.includes(n.attrs.id);
+    if(n.tag==='step'){
+      fields=sysId?`<div class="field"><label>ID (системный)</label><input value="${esc(n.attrs.id)}" disabled></div>`
+        :`<div class="field"><label>ID шага <span class="req">*</span> <span class="mono" style="opacity:.6">id</span></label><input value="${esc(n.attrs.id)}"></div>`;
+    }else if(n.tag==='option'){
+      const ids=[...SYS_STEPS,...TQ.steps.map(s=>s.attrs.id).filter(x=>!SYS_STEPS.includes(x))];
+      fields=`<div class="seg"><button class="on">Кнопка</button><button> Авто-опция</button></div>
+<div class="field"><label>Переход (кнопка) <span class="mono" style="opacity:.6">to</span></label><select><option value="">— выбери шаг —</option>${ids.map(o=>`<option value="${esc(o)}"${n.attrs.to===o?' selected':''}>${esc(o)}</option>`).join('')}</select></div>
+<div class="field"><label>Текст кнопки <span class="mono" style="opacity:.6">text</span></label><input value="${esc(n.attrs.text||'')}"></div>`;
+    }else if(n.tag==='reward'){
+      fields=`<div class="seg"><button class="on">Опыт</button><button>Предмет</button><button>Рецепт</button></div>
+<div class="field"><label>Опыт <span class="mono" style="opacity:.6">exp</span></label><input type="number" step="1" value="${esc(n.attrs.exp||'')}"></div>`;
+    }else if(n.tag==='rewards'){
+      fields=`<div class="field"><label>Заголовок <span class="mono" style="opacity:.6">type</span></label><select>${['Display','Award',''].map(o=>`<option value="${o}"${(n.attrs.type||'')===o?' selected':''}>${o||'— не указано —'}</option>`).join('')}</select></div>`;
+    }else if(d.text){
+      fields=textEditorHTML(n);
+    }
+    const sys=n.tag==='step'&&sysId;
+    return `<div class="insp" style="--c:${TAG_COLOR[d.cat]||'var(--acc)'}"><div class="insp-head"><span class="dot"></span><b>${esc(d.ru)}</b><span class="mono">&lt;${n.tag}&gt;</span></div>
+${fields}
+<div class="ins-actions"><button class="btn">↑ Выше</button><button class="btn">↓ Ниже</button><button class="btn" ${sys?'disabled':''}> Дубликат</button><button class="btn danger"> Удалить</button></div></div>`;
+  }
+  function xmlTabHTML(){
+    return `<div class="xmlbar"><button class="btn"> Копировать</button><button class="btn">⇩ Скачать .xml</button></div><pre class="xml">${hlXML(xmlTQ())}</pre>`;
+  }
+  function renderRight(){
+    document.querySelectorAll('#rtabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===activeTab));
+    const body=$('rightBody');
+    if(activeTab==='pal') body.innerHTML=PAL_HTML;
+    else if(activeTab==='ins') body.innerHTML=propsHTML();
+    else if(activeTab==='xml') body.innerHTML=xmlTabHTML();
+    else body.innerHTML='<div class="allok">\ueab2 Ошибок нет — квесты готовы к экспорту</div>';
+  }
+
+  /* ── Модальные окна макета ──────────────────────────────────────── */
+  function openModal(html,wide){
+    const mr=$('modalRoot');
+    mr.innerHTML=`<div class="scrim" data-mock-close></div><div class="dialog${wide?' wide':''}"><button class="dlg-x" data-mock-close title="Закрыть">\uea76</button>${html}</div>`;
+    mr.hidden=false;
+  }
+  function closeModal(){const mr=$('modalRoot');mr.hidden=true;mr.innerHTML='';}
+  function exportModalHTML(){
+    const tree='Мой набор квестов/\n├── .questforge/\n│   └── project.json\n├── Глава 1/\n│   ├── intro_quest.xml\n│   └── tavern.xml\n└── Побочные/\n    └── ruins.xml';
+    return `<h3>⇩ Экспорт проекта «Мой набор квестов»</h3>
+<label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer"><input type="checkbox" checked style="width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:2px 0 0;accent-color:var(--acc)"><div style="min-width:0;flex:1"><b>Включать плагины в JSON проекта</b></div></label>
+<pre class="xml exptree">${esc(tree)}</pre>
+<p style="font-size:12px;color:var(--dim)">3 XML · 2 папок · 1 служебн.</p>
+<div class="dfoot"><button class="btn">⇩ Проект (JSON)</button><button class="btn">⇩ XML текущего квеста</button><button class="btn primary">⇩ Скачать ZIP проекта</button></div>`;
+  }
+  function pluginsModalHTML(){
+    return `<h3> Глобальные плагины <span class="devtag">0 устан.</span></h3>
+<div class="plglist"><div class="rootdrop">Плагины не установлены.</div></div>
+<div class="dfoot"><button class="btn primary">⤓ Импорт плагина</button><button class="btn" data-mock-close>Закрыть</button></div>`;
+  }
+  function settingsModalHTML(){
+    return `<h3>Настройки</h3>
+<div class="dfoot" style="justify-content:flex-start"><button class="btn primary" data-mock-close>Программы</button><button class="btn" data-mock-close>Проекта</button></div>`;
   }
 
   function apply(){
@@ -669,10 +815,12 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
       b.style.setProperty('--tile-gap-extra',(state.gap-10)+'px');
     });
     $('canvas').style.maxWidth = state.canvasW+'px';
+    document.documentElement.dataset.uiPreset = state.preset;
     document.documentElement.dataset.uiDensity = state.density;
     document.documentElement.dataset.uiSaveInd = state.showSaveInd ? '1' : '0';
     document.documentElement.dataset.uiZoomCtl = state.showZoomCtl ? '1' : '0';
     const xmlTab = document.querySelector('#rtabs [data-tab="xml"]'); if(xmlTab) xmlTab.hidden = !state.showXml;
+    if(!state.showXml && activeTab==='xml'){activeTab='pal';renderRight();}
     $('sideTreeOpts').hidden = !state.showSideBtns;
     const sideMap={rename:'showSideRename',add:'showSideAdd',move:'showSideMove',delete:'showSideDelete'};
     document.querySelectorAll('#treeBody .acts [data-side]').forEach(btn=>{ btn.hidden = !state.showSideBtns || !state[sideMap[btn.dataset.side]]; });
@@ -738,13 +886,40 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
     $('toggleParams').setAttribute('aria-expanded', panel.hidden?'false':'true');
   });
   $('canvas').addEventListener('click',e=>{
-    const btn=e.target.closest('.chev[data-col]'); if(!btn) return;
-    const id=btn.dataset.col,node=findNode(TQ.steps,id); if(!node) return;
-    e.stopPropagation();
-    if(node.tag==='option'){ if(expB.has(id)) expB.delete(id); else expB.add(id); }
-    else { if(colB.has(id)) colB.delete(id); else colB.add(id); }
-    renderCanvas(); apply();
+    const btn=e.target.closest('.chev[data-col]');
+    if(btn){
+      const id=btn.dataset.col,node=findNode(TQ.steps,id);if(!node)return;
+      e.stopPropagation();
+      if(node.tag==='option'){ if(expB.has(id)) expB.delete(id); else expB.add(id); }
+      else { if(colB.has(id)) colB.delete(id); else colB.add(id); }
+      renderCanvas();apply();return;
+    }
+    if(e.target.closest('.bctl'))return;
+    if(e.target.closest('.hat')){
+      if(selUid!==null){selUid=null;renderCanvas();apply();if(activeTab==='ins')renderRight();}
+      return;
+    }
+    const blk=e.target.closest('.blk[data-uid]');
+    if(blk){
+      selUid=selUid===blk.dataset.uid?null:blk.dataset.uid;
+      renderCanvas();apply();
+      if(activeTab==='ins')renderRight();
+    }
   });
+  $('uiEdPage').addEventListener('click',e=>{
+    if(e.target.closest('[data-mock-close]')){closeModal();return;}
+    const rt=e.target.closest('[data-act="rtab"]');
+    if(rt){activeTab=rt.dataset.tab||'pal';renderRight();return;}
+    if(e.target.closest('[data-act="export"]')){openModal(exportModalHTML(),true);return;}
+    if(e.target.closest('[data-act="plugins"]')){openModal(pluginsModalHTML(),true);return;}
+    if(e.target.closest('[data-act="settings"]')){openModal(settingsModalHTML());return;}
+  });
+  $('rightBody').addEventListener('input',e=>{
+    const ta=e.target.closest('.tafront');if(!ta)return;
+    const wrap=ta.closest('.tawrap'),back=wrap&&wrap.querySelector('.taback');
+    if(back)back.textContent=ta.value+'\n';
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modalRoot').hidden)closeModal();});
   function dragSplit(handle,key,min,max,invert){
     let startX=0,startVal=0,on=false;
     const move=e=>{ if(!on) return; const dx=(e.clientX-startX)*(invert?-1:1); state[key]=clamp(startVal+dx,min,max); apply(); };
@@ -755,6 +930,7 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
   dragSplit($('splitR'),'right',260,520,true);
   renderCanvas();
   apply();
+  renderRight();
 })();
 </script>
 </body>
