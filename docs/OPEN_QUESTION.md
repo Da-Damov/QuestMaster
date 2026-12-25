@@ -4,6 +4,8 @@
 
 ## Открытые
 
+План закрытия (рекомендованный): `docs/agent/plan-open-questions/README.md`.
+
 - **`removePlugin()` остаётся в target (`desktop|mobile/40-plugins.js`)**, хотя логика удаления почти одинакова. Причина: функция вызывает UI (`renderAll()`/обновление состояния). Рекомендация: не выносить без явного разделения на pure-remove + UI refresh.
 - **Смешанный не-plugin блок в `40-plugins.js` (seed/fonts/settings/save/project tree/selection) имеет target-различия.** Mobile использует `syncCanvasSel()/pruneSel()/walkSkip()` и свою selection-модель; desktop — `topSelected()` и др. Рекомендация: выносить только реально общий поднабор после точечного diff-аудита, отдельными микро-коммитами.
 - **`cloneIds`/другие чистые model-helpers пока не вынесены.** Рекомендация: выносить только после diff-аудита (канон форматирования, без изменения логики).
