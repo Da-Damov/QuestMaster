@@ -257,7 +257,9 @@ const GUIDE=`<h4>Как добавить новый тег</h4><ol>
 <!-- в allowed тега option дописать: bossfight -->`)}</pre>
 <p style="font-size:12.5px;color:var(--dim);margin-top:8px">Рендер рекурсивный: option → bossfight → phase → spawn/kill/reward отрисуется, вставится перетаскиванием, отредактируется в инспекторе и экспортируется в XML автоматически. Валидатор проверит required-атрибуты и allowed на каждом уровне.</p>`;
 function openNewProjectChoice(){openModal(`<h3>Новый проект</h3>
-<div class="dfoot" style="flex-wrap:wrap"><button class="btn" data-act="proj-import">⤓ Импорт папки XML</button><button class="btn" data-act="proj-import-json">⤓ Импорт проекта (JSON)</button><button class="btn primary" data-act="proj-new">+ Новый проект</button></div>`)}
+<div class="dfoot" style="flex-wrap:wrap"><button class="btn" data-act="proj-import-choice">⤓ Импортировать</button><button class="btn primary" data-act="proj-new">+ Новый проект</button></div>`)}
+function openProjectImportChoice(){openModal(`<h3>Импорт проекта</h3>
+<div class="dfoot" style="flex-wrap:wrap"><button class="btn ghost" data-act="proj-new-choice">← Назад</button><button class="btn" data-act="proj-import-json">⤓ Импорт проекта (JSON)</button><button class="btn" data-act="proj-import">⤓ Импорт папки XML</button></div>`)}
 function openRegistry(){const t=ui.regTag;
 const groups=ALL_CATS.map(c=>{const[ru]=catInfo(c);return`<div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--dim);padding:7px 9px 3px">${ru.toUpperCase()}</div>`+Object.entries(TAGS).filter(([,x])=>x.cat===c&&!x.plug).map(([k])=>`<button data-act="reg-sel" data-tag="${k}" class="${k===t?"on":""}">&lt;${k}&gt;</button>`).join("")}).join("");
 const body=ui.regTab==="tags"?`<div class="regwrap"><div class="reglist">${groups}</div><pre class="xml regjson">${hlXML(xmlOfTag(t))}</pre></div>`:GUIDE;
@@ -837,6 +839,7 @@ case"snip-apply":{if(!_snipPending)break; const pending=_snipPending; _snipPendi
  else toast("Ничего не применено");
  break;}
 case"proj-new-choice":openNewProjectChoice();break;
+case"proj-import-choice":openProjectImportChoice();break;
 case"proj-new":{newProjDraft=null;openNewProjectModal();break}
 case"newproj-gplug-toggle":{if(!newProjDraft||!d.name)break;const pl=PLUGINS.find(x=>x.name===d.name); if(pluginIsBuiltin(pl))break; syncNewProjDraftName();const on=el.checked;newProjDraft.disabledGlobal=newProjDraft.disabledGlobal.filter(x=>x!==d.name);if(!on)newProjDraft.disabledGlobal.push(d.name);openNewProjectModal();break}
 case"newproj-lplug-add":{if(!newProjDraft||!d.name)break;syncNewProjDraftName();if(!newProjDraft.localNames.includes(d.name))newProjDraft.localNames.push(d.name);openNewProjectModal();break}
@@ -858,12 +861,18 @@ case"trash-restore":{
 }
 case"trash-del":{
   const i=+d.i; const it=(S.projectTrash||[])[i]; if(!it) break;
-  askDelete("Удалить из корзины",`«${(it.project&&it.project.name)||"Проект"}» будет удалён безвозвратно.`,"Удалить",()=>{ const it2=(S.projectTrash||[])[i]; if(!it2) return; S.projectTrash.splice(i,1); save(); openTrash(); toast("Удалено из корзины"); });
+  const doDel=()=>{ const it2=(S.projectTrash||[])[i]; if(!it2) return; S.projectTrash.splice(i,1); save(); openTrash(); toast("Удалено из корзины"); };
+  if(S.confirmDelete===false){doDel();break;}
+  confirmFn=doDel;
+  openModal(`<h3>Удалить из корзины</h3><p style="color:var(--dim);font-size:13px">${esc("«"+((it.project&&it.project.name)||"Проект")+"» будет удалён безвозвратно.").replace(/\n/g,"<br>")}</p><div class="dfoot"><button class="btn ghost" data-act="open-trash">Отмена</button><button class="btn danger" data-act="confirm-ok">Удалить</button></div>`);
   break;
 }
 case"trash-empty":{
   if(!(S.projectTrash||[]).length) break;
-  askDelete("Очистить корзину","Все проекты в корзине будут удалены безвозвратно.","Очистить",()=>{ S.projectTrash=[]; save(); openTrash(); toast("Корзина очищена"); });
+  const doEmpty=()=>{ S.projectTrash=[]; save(); openTrash(); toast("Корзина очищена"); };
+  if(S.confirmDelete===false){doEmpty();break;}
+  confirmFn=doEmpty;
+  openModal(`<h3>Очистить корзину</h3><p style="color:var(--dim);font-size:13px">Все проекты в корзине будут удалены безвозвратно.</p><div class="dfoot"><button class="btn ghost" data-act="open-trash">Отмена</button><button class="btn danger" data-act="confirm-ok">Очистить</button></div>`);
   break;
 }
 case"proj-del":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;
