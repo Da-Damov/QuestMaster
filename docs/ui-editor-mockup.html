@@ -387,6 +387,8 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
 .uiEdTop{flex:none;background:var(--sf);border-bottom:1px solid var(--line);padding:10px 14px 12px;display:flex;flex-direction:column;gap:10px;max-height:42vh;overflow:auto;z-index:2}
 .uiEdHead{display:flex;align-items:center;gap:10px}
 .uiEdHead h3{font-size:15px;font-weight:800;letter-spacing:.2px}
+.uiEdPreview #top{position:relative}
+.uiEdParamsBtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1}
 .uiEdActions{margin-left:auto;display:flex;gap:8px;align-items:center}
 .uiEdCtrls{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 18px}
 .uiEdCtrls .field{min-width:0}
@@ -428,7 +430,7 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
 </head>
 <body>
 <div id="uiEdPage">
-  <section class="uiEdTop">
+  <section class="uiEdTop" id="uiEdTop">
     <div class="uiEdHead">
       <h3>Настройка интерфейса</h3>
       <div class="uiEdActions">
@@ -470,6 +472,7 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
           <button class="btn ghost">◂ Проекты</button>
           <span id="projLabel">Мой набор квестов</span>
           <span id="saveInd">Сохранено</span>
+          <button class="btn uiEdParamsBtn" id="toggleParams" aria-expanded="true" title="Скрыть или показать параметры">Параметры</button>
           <div class="spacer"></div>
           <button class="ibtn" id="undoBtn" title="Отменить (Ctrl+Z)">↩</button>
           <button class="ibtn" id="redoBtn" title="Повторить (Ctrl+Y)">↪</button>
@@ -676,6 +679,11 @@ body{height:100%;overflow:hidden;display:flex;flex-direction:column}
   const projectKeys=['showSideBtns','showSideRename','showSideAdd','showSideMove','showSideDelete','showBottomBtns'];
   $('resetView').addEventListener('click',()=>{for(const k in defs){if(!projectKeys.includes(k))state[k]=defs[k];}apply();});
   $('applyView').addEventListener('click',()=>{});
+  $('toggleParams').addEventListener('click',()=>{
+    const panel=$('uiEdTop');
+    panel.hidden=!panel.hidden;
+    $('toggleParams').setAttribute('aria-expanded', panel.hidden?'false':'true');
+  });
   function dragSplit(handle,key,min,max,invert){
     let startX=0,startVal=0,on=false;
     const move=e=>{ if(!on) return; const dx=(e.clientX-startX)*(invert?-1:1); state[key]=clamp(startVal+dx,min,max); apply(); };
