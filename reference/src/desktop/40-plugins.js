@@ -13,7 +13,6 @@ if(pluginIsBundled(PLUGINS[i]))return false;
 PLUGINS.splice(i,1);rebuildPluginIndex();savePluginStorage();renderAll();return true;
 }
 function openPlugins(){openModal(`<h3> Глобальные плагины <span class="devtag">${PLUGINS.length} устан.</span></h3>
-<div class="regnote">Глобальные — для новых проектов. Локальные — в настройках проекта.</div>
 ${pluginsHTML()}`,true)}
 function pluginsHTML(){
 const list=PLUGINS.map(plg=>{
@@ -25,14 +24,13 @@ const delBtn=(!bundled)?`<button class="btn danger" data-act="plugin-del" data-n
 const blocks=plg.blocks.map(b=>`<span class="plgchip"><b>${esc(b.ru||b.name)}</b><span class="mono">${esc(b.name)}</span></span>`).join("");
 const qs=plg.quests.length?`<div class="fhint">Квесты в комплекте: ${plg.quests.map(esc).join(", ")}</div>`:"";
 const originLabel=pluginOriginLabel(plg);
-const gNote=`<span class="plgtag" style="color:${builtin?"var(--acc,#8ab4ff)":(isGlobal||pluginIsBundledGlobal(plg))?"var(--ok,#7fdca2)":"var(--muted)"}">${esc(originLabel)}</span>`;
+const gNote=`<span class="plgtag" style="color:${builtin?"var(--acc,#8ab4ff)":(isGlobal||pluginIsBundledGlobal(plg))?"var(--ok,#7fdca2)":"var(--dim)"}">${esc(originLabel)}</span>`;
 return`<div class="plgcard">
 <div class="plghead"><b>${esc(plg.name)}</b><span class="plgtag">v${esc(plg.version)}</span>${plg.author?`<span class="plgtag">${esc(plg.author)}</span>`:""}${gNote}<span class="spacer"></span>${gBtn}${delBtn}</div>
-${plg.description?`<div class="plgdesc">${esc(plg.description)}</div>`:""}
 <div class="plgmeta">Блоков: ${plg.blocks.length} · Квестов: ${plg.quests.length}${plg.dir?` · Папка: <span class="mono">${esc(plg.dir)}</span>`:""}${bundled?` · <span class="mono">поставляется с программой</span>`:""}</div>
 ${blocks?`<div class="plgblocks">${blocks}</div>`:""}${qs}</div>`}).join("");
 const diag=PLUGIN_DIAG.length?`<div class="plgdiags"><h4>Диагностика</h4>${PLUGIN_DIAG.map(d=>`<div class="plgdiag ${d.level}"><span>${d.level==="error"?"":""}</span><div><b>${esc(d.plugin||"Плагины")}</b>${d.file?` <span class="mono">${esc(d.file)}</span>`:""}<div>${esc(d.msg)}</div></div></div>`).join("")}</div>`:"";
-return`<div class="plglist">${list||`<div class="rootdrop">Плагины не установлены. Импортируй папку с manifest.yaml.</div>`}</div>${diag}
+return`<div class="plglist">${list||`<div class="rootdrop">Плагины не установлены.</div>`}</div>${diag}
 <div class="dfoot">${PLUGIN_DIR?`<button class="btn" data-act="plugin-reload" title="Перечитать папку ${escA(PLUGIN_DIR)}">↻ Обновить из папки</button>`:""}<button class="btn primary" data-act="plugin-import">⤓ Импорт плагина</button><button class="btn" data-act="modal-close">Закрыть</button></div>`;
 }
 async function readPluginEntriesT(root){
@@ -199,14 +197,128 @@ async function applyFont(id,persist){
   S.font=id;
   if(persist){ try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){} }
 }
+function defaultUiState(){return {rtab:"pal",zoom:1,folded:[]};}
+function normalizeUiState(){
+  if(!S.uiState||typeof S.uiState!=="object"||Array.isArray(S.uiState)) S.uiState={};
+  const u=S.uiState;
+  if(!["pal","ins","xml","prob"].includes(u.rtab)) u.rtab="pal";
+  if(typeof u.zoom!=="number"||!isFinite(u.zoom)) u.zoom=1;
+  u.zoom=Math.min(1.4,Math.max(0.7,Math.round(u.zoom*100)/100));
+  if(!Array.isArray(u.folded)) u.folded=[];
+  u.folded=u.folded.filter(x=>typeof x==="string");
+}
+function restoreUiState(){
+  const u=S.uiState||{};
+  ui.rtab=["pal","ins","xml","prob"].includes(u.rtab)?u.rtab:"pal";
+  if(!S.showXmlTab&&ui.rtab==="xml") ui.rtab="pal";
+  ui.zoom=(typeof u.zoom==="number"&&isFinite(u.zoom))?Math.min(1.4,Math.max(0.7,u.zoom)):1;
+  ui.folded=Array.isArray(u.folded)?u.folded.filter(x=>typeof x==="string"):[];
+}
+function syncUiState(){
+  if(!S.uiState||typeof S.uiState!=="object"||Array.isArray(S.uiState)) S.uiState={};
+  S.uiState.rtab=ui.rtab;
+  S.uiState.zoom=ui.zoom;
+  S.uiState.folded=Array.isArray(ui.folded)?ui.folded.slice():[];
+}
+function persistUiState(){
+  syncUiState();
+  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+}
+function normalizeUiEditorSettings(){
+  if(typeof S.uiPanelLeft!=="number"||!isFinite(S.uiPanelLeft)) S.uiPanelLeft=264;
+  S.uiPanelLeft=Math.min(420,Math.max(200,Math.round(S.uiPanelLeft)));
+  if(typeof S.uiPanelRight!=="number"||!isFinite(S.uiPanelRight)) S.uiPanelRight=352;
+  S.uiPanelRight=Math.min(520,Math.max(260,Math.round(S.uiPanelRight)));
+  if(typeof S.uiCanvasScale!=="number"||!isFinite(S.uiCanvasScale)) S.uiCanvasScale=100;
+  S.uiCanvasScale=Math.min(140,Math.max(70,Math.round(S.uiCanvasScale)));
+  if(typeof S.uiTileBd!=="number"||!isFinite(S.uiTileBd)) S.uiTileBd=1;
+  S.uiTileBd=Math.min(4,Math.max(1,Math.round(S.uiTileBd)));
+  if(typeof S.uiTilePad!=="number"||!isFinite(S.uiTilePad)) S.uiTilePad=10;
+  S.uiTilePad=Math.min(20,Math.max(6,Math.round(S.uiTilePad)));
+  if(typeof S.uiTileGap!=="number"||!isFinite(S.uiTileGap)) S.uiTileGap=10;
+  S.uiTileGap=Math.min(20,Math.max(4,Math.round(S.uiTileGap)));
+  if(typeof S.uiCanvasW!=="number"||!isFinite(S.uiCanvasW)) S.uiCanvasW=740;
+  S.uiCanvasW=Math.min(1000,Math.max(600,Math.round(S.uiCanvasW/10)*10));
+  if(typeof S.uiFontPct!=="number"||!isFinite(S.uiFontPct)) S.uiFontPct=qfFontScalePct(S.uiFontScale);
+  S.uiFontPct=Math.min(140,Math.max(80,Math.round(S.uiFontPct)));
+  S.uiFontScale=S.uiFontPct;
+}
+function resetUiEditorViewSettings(){
+  S.uiPanelLeft=264; S.uiPanelRight=352; S.uiCanvasScale=100;
+  S.uiTileBd=1; S.uiTilePad=10; S.uiTileGap=10; S.uiCanvasW=740;
+  S.uiDensity="standard"; S.uiPreset="standard"; S.uiFontPct=100; S.uiFontScale=100;
+  S.showXmlTab=false; S.showSaveInd=true; S.showZoomControls=true;
+  ui.rtab="pal"; ui.zoom=1; ui.folded=[]; ui.uiedParamsOpen=true;
+}
+function resetAllSettings(){
+  S.font="JetBrainsMono NF";
+  S.theme="dark";
+  S.dragHoldMs=320;
+  S.openQuestOnCreate=true;
+  S.autoOpenQuest=true;
+  S.showMoveButtons=false;
+  S.showSideTreeButtons=true;
+  S.showBottomTreeButtons=false;
+  S.sideTreeRename=true;
+  S.sideTreeAdd=true;
+  S.sideTreeDelete=true;
+  S.showBlockMoveButton=false;
+  S.showXmlTab=false;
+  S.showSaveInd=true;
+  S.showZoomControls=true;
+  S.uiDensity="standard";
+  S.uiFontScale=100;
+  S.uiFontPct=100;
+  S.uiPreset="standard";
+  S.uiPanelLeft=264;
+  S.uiPanelRight=352;
+  S.uiCanvasScale=100;
+  S.uiTileBd=1;
+  S.uiTilePad=10;
+  S.uiTileGap=10;
+  S.uiCanvasW=740;
+  S.confirmDelete=true;
+  S.confirmDuplicate=true;
+  S.projectDeleteMode="trash";
+  S.trashDays=30;
+  S.snippetMatchMode="manual";
+  S.snippetAutoAmbiguous="ask";
+  S.uiState=defaultUiState();
+  ui.rtab="pal";
+  ui.zoom=1; ui.folded=[]; ui.showAllTags=false; ui.projectFolderMode="quests"; ui.projectFolderQid=null; ui.uiedParamsOpen=true;
+  normalizeSettings();
+  applyFont(); persistUiState(); save(); renderAll();
+}
 function normalizeSettings(){
   if(typeof S.font!=="string") S.font="JetBrainsMono NF";
   if(typeof S.settingsSeen!=="boolean") S.settingsSeen=false;
   if(typeof S.dragHoldMs!=="number"||S.dragHoldMs<150||S.dragHoldMs>2000) S.dragHoldMs=320;
   if(typeof S.openQuestOnCreate!=="boolean") S.openQuestOnCreate=true;
+  if(typeof S.autoOpenQuest!=="boolean") S.autoOpenQuest=true;
   if(typeof S.showMoveButtons!=="boolean") S.showMoveButtons=false;
+  if(typeof S.showSideTreeButtons!=="boolean") S.showSideTreeButtons=true;
+  if(typeof S.showBottomTreeButtons!=="boolean") S.showBottomTreeButtons=false;
+  if(typeof S.sideTreeRename!=="boolean") S.sideTreeRename=true;
+  if(typeof S.sideTreeAdd!=="boolean") S.sideTreeAdd=true;
+  if(typeof S.sideTreeDelete!=="boolean") S.sideTreeDelete=true;
   if(typeof S.showBlockMoveButton!=="boolean") S.showBlockMoveButton=false;
   if(typeof S.showXmlTab!=="boolean") S.showXmlTab=false;
+  if(typeof S.showSaveInd!=="boolean") S.showSaveInd=true;
+  if(typeof S.showZoomControls!=="boolean") S.showZoomControls=true;
+  if(!["standard","compact"].includes(S.uiDensity)) S.uiDensity="standard";
+  if(typeof S.uiFontScale==="number"){ if(!isFinite(S.uiFontScale)||S.uiFontScale<80||S.uiFontScale>140) S.uiFontScale=100; else S.uiFontScale=Math.round(S.uiFontScale); }
+  else if(!["small","normal","large"].includes(S.uiFontScale)) S.uiFontScale="normal";
+  if(!["standard","compact","focus","custom"].includes(S.uiPreset)) S.uiPreset="standard";
+  normalizeUiEditorSettings();
+  if(S.uiPreset==="standard"&&S.uiDensity==="standard"&&S.uiFontPct===100) S.uiPreset="standard";
+  else if(S.uiPreset==="compact"&&S.uiDensity==="compact"&&S.uiFontPct===90) S.uiPreset="compact";
+  else if(S.uiPreset==="focus"&&S.uiDensity==="compact"&&S.uiFontPct===100) S.uiPreset="focus";
+  normalizeUiState();
+  if(typeof S.confirmDelete!=="boolean") S.confirmDelete=true;
+  if(typeof S.confirmDuplicate!=="boolean") S.confirmDuplicate=true;
+  if(!["trash","delete"].includes(S.projectDeleteMode)) S.projectDeleteMode="trash";
+  if(typeof S.trashDays!=="number"||S.trashDays<1||S.trashDays>3650) S.trashDays=30;
+  if(!Array.isArray(S.projectTrash)) S.projectTrash=[];
   if(!["off","manual","auto"].includes(S.snippetMatchMode)) S.snippetMatchMode="manual";
   if(!["ask","skip"].includes(S.snippetAutoAmbiguous)) S.snippetAutoAmbiguous="ask";
 }
@@ -224,7 +336,7 @@ function openNewProjectModal(){
     const active=pluginIsBuiltin(pl)?true:!draft.disabledGlobal.includes(pl.name);
     const builtin=pluginIsBuiltin(pl);
     const originNote=builtin?` <span class="plgtag" style="color:var(--acc,#8ab4ff)">встроенный</span>`:pluginIsBundledGlobal(pl)?` <span class="plgtag">в комплекте</span>`:"";
-    return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;${builtin?"opacity:.85":"cursor:pointer"}"><input type="checkbox" data-act="newproj-gplug-toggle" data-name="${escA(pl.name)}" ${active?"checked":""} ${builtin?"disabled":""} style="margin-top:3px"><div><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span>${originNote}${builtin?`<div class="fhint">Всегда активен.</div>`:""}</div></label>`;
+    return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;${builtin?"opacity:.85":"cursor:pointer"}"><input type="checkbox" data-act="newproj-gplug-toggle" data-name="${escA(pl.name)}" ${active?"checked":""} ${builtin?"disabled":""} style="margin-top:3px"><div><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span>${originNote}</div></label>`;
   }).join(""):`<div class="fhint">[Глобальных плагинов нет]</div>`;
   const localRows=draft.localNames.length?draft.localNames.map(name=>{
     const pl=PLUGINS.find(x=>x.name===name);
@@ -237,7 +349,7 @@ function openNewProjectModal(){
   <div style="margin-top:16px"><b>Глобальные плагины</b>${globalRows}</div>
   <div style="margin-top:16px"><b>Локальные плагины</b>${localRows}
     <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="newproj-lplug-import">⤓ Добавить локальный плагин</button></div>
-    ${canConnect.length?`<div style="margin-top:10px"><div class="fhint">Можно подключить:</div>${canConnect.map(pl=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span></span><button class="btn small" data-act="newproj-lplug-add" data-name="${escA(pl.name)}">Подключить</button></div>`).join("")}</div>`:""}
+    ${canConnect.length?`<div style="margin-top:10px">${canConnect.map(pl=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span></span><button class="btn small" data-act="newproj-lplug-add" data-name="${escA(pl.name)}">Подключить</button></div>`).join("")}</div>`:""}
   </div>
   <div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="proj-create">Создать</button></div>`,true);
 }
@@ -251,7 +363,7 @@ function openProjectSettings(pid){
     const used=countPluginUsage(p,pl.name);
     const builtin=pluginIsBuiltin(pl);
     const originNote=builtin?` <span class="plgtag" style="color:var(--acc,#8ab4ff)">встроенный</span>`:pluginIsBundledGlobal(pl)?` <span class="plgtag">в комплекте</span>`:"";
-    return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;${builtin?"opacity:.85":"cursor:pointer"}"><input type="checkbox" data-act="proj-gplug-toggle" data-pid="${escA(p.id)}" data-name="${escA(pl.name)}" ${active?"checked":""} ${builtin?"disabled":""} style="margin-top:3px"><div><div><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span>${originNote}${used?` <span class="plgtag">блоков: ${used}</span>`:""}</div>${pl.description?`<div class="fhint">${esc(pl.description)}</div>`:""}${builtin?`<div class="fhint">Встроенный плагин: всегда активен.</div>`:""}</div></label>`;
+    return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;${builtin?"opacity:.85":"cursor:pointer"}"><input type="checkbox" data-act="proj-gplug-toggle" data-pid="${escA(p.id)}" data-name="${escA(pl.name)}" ${active?"checked":""} ${builtin?"disabled":""} style="margin-top:3px"><div><div><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span>${originNote}${used?` <span class="plgtag">блоков: ${used}</span>`:""}</div></div></label>`;
   }).join(""):`<div class="fhint">[Глобальных плагинов нет]</div>`;
 
   const localRefs=ensureProjectPlugins(p);
@@ -259,9 +371,8 @@ function openProjectSettings(pid){
     const pl=PLUGINS.find(x=>x.name===r.name);
     const used=countPluginUsage(p,r.name);
     const title=pl?`<b>${esc(pl.name)}</b> <span class="mono">v${esc(r.version||pl.version||"?")}</span>`:`<b>${esc(r.name)}</b> <span class="mono">v${esc(r.version||"?")}</span> <span class="plgtag">не установлен</span>`;
-    const desc=pl?.description?`<div class="fhint">${esc(pl.description)}</div>`:"";
     const en=projectPluginExportEnabled(p,r.name);
-    return `<div class="plgcard" style="margin:8px 0"><div class="plghead">${title}${used?` <span class="plgtag">блоков: ${used}</span>`:""}<span class="spacer"></span><label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" data-act="proj-lplug-toggle" data-pid="${escA(p.id)}" data-name="${escA(r.name)}" ${en?"checked":""}>включён</label><button class="btn danger" data-act="proj-lplug-remove" data-pid="${escA(p.id)}" data-name="${escA(r.name)}">Удалить</button></div>${desc}</div>`;
+    return `<div class="plgcard" style="margin:8px 0"><div class="plghead">${title}${used?` <span class="plgtag">блоков: ${used}</span>`:""}<span class="spacer"></span><label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" data-act="proj-lplug-toggle" data-pid="${escA(p.id)}" data-name="${escA(r.name)}" ${en?"checked":""}>включён</label><button class="btn danger" data-act="proj-lplug-remove" data-pid="${escA(p.id)}" data-name="${escA(r.name)}">Удалить</button></div></div>`;
   }).join(""):`<div class="fhint">[Локальных плагинов нет]</div>`;
 
   const missing=localRefs.filter(r=>r&&r.name&&!PLUGINS.find(x=>x.name===r.name));
@@ -273,13 +384,13 @@ function openProjectSettings(pid){
   <div style="margin-top:16px"><b>Глобальные плагины</b>${globalRows}</div>
   <div style="margin-top:16px"><b>Локальные плагины</b>${localRows}${missingHTML}
     <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="plugin-import-local" data-pid="${escA(p.id)}">⤓ Добавить локальный плагин</button></div>
-    ${PLUGINS.filter(pl=>!pl.global && !projectPluginRef(p,pl.name)).length?`<div style="margin-top:10px"><div class="fhint">Можно подключить:</div>${PLUGINS.filter(pl=>!pl.global && !projectPluginRef(p,pl.name)).map(pl=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span></span><button class="btn small" data-act="proj-lplug-add" data-pid="${escA(p.id)}" data-name="${escA(pl.name)}">Подключить</button></div>`).join("")}</div>`:""}
+    ${PLUGINS.filter(pl=>!pl.global && !projectPluginRef(p,pl.name)).length?`<div style="margin-top:10px">${PLUGINS.filter(pl=>!pl.global && !projectPluginRef(p,pl.name)).map(pl=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span></span><button class="btn small" data-act="proj-lplug-add" data-pid="${escA(p.id)}" data-name="${escA(pl.name)}">Подключить</button></div>`).join("")}</div>`:""}
   </div>
-  <div style="margin-top:16px"><b>Инструменты</b><div class="fhint">Попробовать свернуть развёрнутые XML-блоки обратно в сниппеты установленных плагинов.</div><div style="margin-top:8px"><button class="btn" data-act="project-recognize-snippets" data-pid="${escA(p.id)}"> Распознать сниппеты</button></div></div>
+  <div style="margin-top:16px"><b>Инструменты</b><div style="margin-top:8px"><button class="btn" data-act="project-recognize-snippets" data-pid="${escA(p.id)}"> Распознать сниппеты</button></div></div>
   <div class="dfoot"><button class="btn" data-act="modal-close">Закрыть</button></div>`,true);
 }
 function openEditorSettingsChoice(){
-  openModal(`<h3>Настройки</h3><p style="font-size:12.5px;color:var(--dim);margin-bottom:14px">Что настроить?</p>
+  openModal(`<h3>Настройки</h3>
   <div class="dfoot" style="justify-content:flex-start"><button class="btn primary" data-act="settings-program">Программы</button><button class="btn" data-act="settings-project">Проекта</button></div>`);
 }
 function openSettings(){
@@ -287,50 +398,81 @@ function openSettings(){
   const cur=S.font||'JetBrainsMono NF';
   const opts=fonts.map(f=>`<option value="${esc(f.id)}"${f.id===cur?' selected':''}>${esc(f.name)}</option>`).join('');
   const isLight=S.theme==='light';
-  const openCreate=!!S.openQuestOnCreate;
-  const showMove=!!S.showMoveButtons;
-  const showBlockMove=!!S.showBlockMoveButton;
+  const sec=(t)=>`<div class="frow" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">${t}</b></div>`;
+  const chk=(act,checked,label)=>`<div class="frow" style="margin-top:10px"><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer"><input type="checkbox" data-act="${act}" ${checked?"checked":""} style="width:auto;margin-top:2px"><span>${label}</span></label></div>`;
   openModal(`<h3>Настройки</h3>
-  <div class="frow" style="margin-top:10px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Глобальные настройки</b></div>
-  <div class="frow"><label>Шрифт</label>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  ${sec("Внешний вид")}
+  <div class="frow" style="margin-top:10px"><label>Шрифт</label>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">
       <select id="setFontSel" data-act="settings-font" style="flex:1;min-width:180px">${opts}</select>
     </div>
     <div style="margin-top:8px"><span data-act="settings-add-font" style="color:var(--acc);cursor:pointer;font-size:13px">+ Добавить шрифт</span></div>
   </div>
-  <div class="frow"><label>Тема</label>
-    <div style="display:flex;align-items:center;gap:12px;margin-top:4px">
-      <span style="font-size:13px;color:var(${!isLight?'--tx':'--muted'})">Тёмная</span>
+  <div class="frow" style="margin-top:10px"><label>Тема</label>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:6px">
+      <span style="font-size:13px;color:var(${!isLight?'--tx':'--dim'})">Тёмная</span>
       <button class="qf-switch${isLight?' on':''}" data-act="settings-theme" role="switch" aria-checked="${isLight?'true':'false'}" title="Переключить тему"><span class="qf-switch-knob"></span></button>
-      <span style="font-size:13px;color:var(${isLight?'--tx':'--muted'})">Светлая</span>
+      <span style="font-size:13px;color:var(${isLight?'--tx':'--dim'})">Светлая</span>
     </div>
   </div>
-  <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-show-xml" ${S.showXmlTab?"checked":""} style="width:auto"> Показывать раздел XML</label></div>
-  <div class="frow"><label>Удержание для перетаскивания (мс)</label>
-    <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
-      <input id="setDragHold" type="range" min="150" max="1200" step="10" value="${S.dragHoldMs||320}" data-act="settings-draghold" style="flex:1">
-      <span id="setDragHoldVal" class="mono" style="min-width:52px;text-align:right;color:var(--muted)">${S.dragHoldMs||320}</span>
+  ${sec("Интерфейс")}
+  <div class="frow" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <button class="btn" data-act="uied-open"> Визуальный редактор</button>
+  </div>
+  <div class="frow" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn" data-act="settings-export">⇩ Экспорт настроек</button>
+    <button class="btn" data-act="settings-import">⤓ Импорт настроек</button>
+  </div>
+
+  ${sec("Проекты и квесты")}
+  ${chk("settings-open-create",!!S.openQuestOnCreate,"Открывать квест сразу после создания")}
+  ${chk("settings-auto-open-quest",!!S.autoOpenQuest,"Открывать квест одним нажатием")}
+  <div class="frow" style="margin-top:12px"><label>Удаление проектов</label>
+    <select data-act="settings-project-delete-mode" style="margin-top:6px;min-width:260px">
+      <option value="trash" ${S.projectDeleteMode!=="delete"?"selected":""}>Перемещать в корзину</option>
+      <option value="delete" ${S.projectDeleteMode==="delete"?"selected":""}>Удалять сразу</option>
+    </select>
+  </div>
+  <div class="frow" style="margin-top:10px"><label>Хранить проекты в корзине (дней)</label>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+      <input id="setTrashDays" type="number" min="1" max="3650" value="${S.trashDays||30}" data-act="settings-trash-days" style="width:110px">
     </div>
   </div>
-  <div class="frow" style="margin-top:12px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Проекты</b></div>
-  <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-open-create" ${openCreate?"checked":""} style="width:auto"> Открывать квест сразу после создания</label></div>
-  <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-show-move" ${showMove?"checked":""} style="width:auto"> Показывать кнопку «Переместить» у папок/квестов</label></div>
-  <div class="frow"><label>Распознавание сниппетов плагинов при импорте XML</label>
-    <select data-act="settings-snippet-match" style="margin-top:6px;min-width:220px">
+
+  ${sec("Управление")}
+  <div class="frow" style="margin-top:10px"><label>Удержание для перетаскивания (мс)</label>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+      <input id="setDragHold" type="range" min="150" max="2000" step="10" value="${S.dragHoldMs||320}" data-act="settings-draghold" style="flex:1">
+      <span id="setDragHoldVal" class="mono" style="min-width:52px;text-align:right;color:var(--dim)">${S.dragHoldMs||320}</span>
+    </div>
+  </div>
+
+  ${sec("Подтверждения")}
+  ${chk("settings-confirm-delete",!!S.confirmDelete,"Спрашивать подтверждение перед удалением")}
+  ${chk("settings-confirm-duplicate",!!S.confirmDuplicate,"Спрашивать подтверждение перед дублированием")}
+
+  ${sec("Импорт")}
+  <div class="frow" style="margin-top:10px"><label>Распознавание сниппетов плагинов при импорте XML</label>
+    <select data-act="settings-snippet-match" style="margin-top:6px;min-width:260px">
       <option value="off" ${S.snippetMatchMode==="off"?"selected":""}>Выключено</option>
       <option value="manual" ${S.snippetMatchMode==="manual"?"selected":""}>Вручную (подтверждать)</option>
       <option value="auto" ${S.snippetMatchMode==="auto"?"selected":""}>Автоматически</option>
     </select>
-    ${S.snippetMatchMode==="auto"?`<div style="margin-top:8px"><label style="font-size:12px;color:var(--dim)">При неоднозначных совпадениях</label>
-    <select data-act="settings-snippet-auto-ambiguous" style="margin-top:6px;min-width:220px">
-      <option value="ask" ${S.snippetAutoAmbiguous==="ask"?"selected":""}>Конвертировать однозначные, спорные предложить на выбор</option>
-      <option value="skip" ${S.snippetAutoAmbiguous==="skip"?"selected":""}>Конвертировать только однозначные, спорные пропускать</option>
+    ${S.snippetMatchMode==="auto"?`<div style="margin-top:10px"><label style="font-size:12px;color:var(--dim)">При неоднозначных совпадениях</label>
+    <select data-act="settings-snippet-auto-ambiguous" style="margin-top:6px;min-width:260px">
+      <option value="ask" ${S.snippetAutoAmbiguous==="ask"?"selected":""}>Конвертировать однозначные, спорные предложить</option>
+      <option value="skip" ${S.snippetAutoAmbiguous==="skip"?"selected":""}>Конвертировать только однозначные</option>
     </select></div>`:""}
-    <div class="fhint" style="margin-top:6px">Если в импортируемом XML найдены развёрнутые блоки, совпадающие со сниппетами установленных плагинов, QuestForge может предложить свернуть их обратно в блоки плагина.</div>
   </div>
-  <div class="frow" style="margin-top:12px"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Холст</b></div>
-  <div class="frow"><label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" data-act="settings-show-block-move" ${showBlockMove?"checked":""} style="width:auto"> Показывать кнопку «Переместить» у блоков</label></div>
-  <div class="modalActions" style="margin-top:22px"><button class="btn primary" data-act="modal-close">Готово</button></div>`, 520);
+
+  ${sec("Холст")}
+  ${chk("settings-show-block-move",!!S.showBlockMoveButton,"Показывать кнопку «Переместить» у блоков")}
+
+  <div class="dfoot" style="margin-top:22px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <button class="btn danger" data-act="settings-reset-all">Сбросить настройки</button>
+    <span style="flex:1"></span>
+    <button class="btn primary" data-act="modal-close">Готово</button>
+  </div>`, 560);
   S.settingsSeen=true; try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 }
 function pickCustomFont(){
@@ -368,6 +510,7 @@ function redo(){if(!redoStack.length)return;undoStack.push(snap());restore(redoS
 function save(skipFolder){
 const ind=$("#saveInd");if(ind){ind.textContent="Сохранение…";ind.classList.add("busy");ind.title=""}
 clearTimeout(saveT);saveT=setTimeout(()=>{
+syncUiState();
 try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 const p=proj();
 if(p&&p.dir&&!skipFolder){queueFolderSave(p.id,ind);return}

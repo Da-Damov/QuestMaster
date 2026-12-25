@@ -120,7 +120,7 @@ function blkHTML(n,flatTop=false){const d=TAGS[n.tag];if(!d)return"";
   const it0=!kids.length?" it0":"";
   const in0=!kids.length?" in0":"";
   const outer=(isStep?" nt nb step":(flatTop?" nt":""));
-  const inner=kids.length?kids.map((c,i)=>blkHTML(c,i===0)).join(""):`<div class="empty">Пусто — выбери этот контейнер и добавь блок во вкладке «+ Блоки». Или удержи палец на блоке и перетащи его сюда.</div>`;
+  const inner=kids.length?kids.map((c,i)=>blkHTML(c,i===0)).join(""):`<div class="empty"></div>`;
   return`<div class="blk c${cat}${fam}${auto}${inFam}${outer}${it0}${in0}${s}" data-uid="${id}"${tint}>${shape}
    <div class="ct">
     <div class="chead" data-drop="head" data-uid="${id}">${hb}<button class="chev" data-act="b-col" data-id="${id}">▾</button>${label(n)}</div>

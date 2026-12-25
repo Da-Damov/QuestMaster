@@ -1,6 +1,6 @@
 # HANDOFF
 
-Обновлён: 2026-12-22. Ветка `slop`.
+Обновлён: 2026-12-25. Ветка `slop`.
 
 ## Сделано (предыдущие этапы)
 
@@ -62,6 +62,22 @@
 - Вынесено в `reference/src/shared/28-text-model-utils.js`: `uid/_u/B/F/Q` (общие конструкторы модели). В `30-registry-data-state.js` оставлен `qfKeyBuf` и остальной state.
 - Обновлены якоря/карточки: `docs/agent/cards/xml-import.md`, `docs/agent/cards/plugins.md`, `docs/agent/INDEX.md`, `docs/agent/HANDOFF.md`.
 
+## Сделано (эта сессия, чистка поясняющих надписей)
+
+- desktop+mobile `40-plugins.js`: убраны `.regnote` в плагинах/реестре, `.plgdesc`, вводные подсказки в модалках настроек/проекта/нового проекта, лишние `.fhint` (чекбоксы, корзина, сниппеты, «Можно подключить», «Всегда активен», «Что настроить?» и т.п.); состояния (`Плагины не установлены.`, `[... нет]`) сохранены.
+- desktop+mobile `60-ui.js`: убраны `<p>` в `emptyBig`, `.ctxhint`/`.legend` и tooltip `.pcard`, `.insp-desc` во всех ветках инспектора, подсказки про цвет/id/отсутствие атрибутов/блок плагина (`Фрагмент разворачивания` оставлен), вводные абзацы и `.regnote` в модалках, подсказки в сниппет-модалке; экспорт/импорт/валидатор/подтверждения не тронуты.
+- desktop+mobile `50-xml-io.js`: пустой контейнер без текста.
+- desktop+mobile `10-styles.css`: удалены ставшие неиспользуемыми `.ctxhint/.legend/.insp-desc/.plgdesc` (`.fhint`/`.regnote` оставлены для состояний/данных).
+- Проверки: `bash scripts/prepare-web.sh`, `QF_TARGET=android bash scripts/prepare-web.sh`, `bash scripts/agent-check-anchors.sh`, `git diff --check`; смоук desktop+mobile (создание проекта, добавление блока, XML-вкладка, экспорт, модалки без старых подсказок, консоль без ошибок) — OK.
+
+## Сделано (эта сессия, фиксы багов аудита)
+
+- desktop `10-styles.css`: убраны переполнения ниже 1120px (`min-width:0`, `minmax(0,1fr)`, адаптивные колонки на 920/720px, скрытие `#saveInd` и сжатие `#projLabel` на узких окнах) — на 640–1120px `scrollWidth == innerWidth`.
+- mobile `10-styles.css`: `.homeToolsRow` с `flex-wrap`, селект `flex:1 1 auto;min-width:0`, кнопка на всю ширину — без переполнения на 320–390px.
+- desktop+mobile `40-plugins.js`: несуществующая `--muted` заменена на `--dim`; слайдер `dragHoldMs` `max="2000"` согласован с `normalizeSettings`/clamp.
+- desktop+mobile `60-ui.js`: удалены дублирующие ветки `settings-draghold`/`settings-trash-days` в change-обработчике (остались в input); boot читает `load()` один раз.
+- Проверки: сборка desktop+mobile, `agent-check-anchors.sh`, `git diff --check`, смоук и layout-диагностика 640–1120px (desktop) / 320–390px (mobile) — OK.
+
 ## Дальше
 
 - При желании: вынести `cloneIds`/другие чистые model-helpers только после diff-аудита; не трогать смешанный app-state блок в `40-plugins.js`.
@@ -82,3 +98,21 @@
 ## Открытые вопросы
 
 - См. `docs/OPEN_QUESTION.md` (актуальные пункты на 2026-12-22). XML остаётся только для формата игрового квеста (импорт/экспорт) и не используется для реестра/словарей/манифестов плагинов.
+
+## Сделано (эта сессия, визуальный редактор интерфейса)
+
+- Desktop: Program Settings → «Интерфейс» → кнопка «Визуальный редактор» (`data-act="uied-open"`) открывает полноэкранный редактор вида (`#uiEdPage`) с живым превью реального `#app` (DOM переносится в `#uiEdPreviewHost` и возвращается обратно при выходе). Кнопка «Параметры» (`uied-toggle-params`) сворачивает верхнюю панель; «Сбросить вид» (`uied-reset`) сбрасывает только вид (ширины/масштаб холста/шрифт/плитки/плотность/preset/XML/индикатор/кнопки масштаба), не трогая project-management toggles; «Готово» (`uied-done`) возвращает в редактор.
+- Настройки вида сохранены в `S` (персистентно, export/import JSON): `uiPanelLeft/Right`, `uiCanvasScale`, `uiFontPct` (синхронизирован с `uiFontScale`), `uiTileBd/Pad/Gap`, `uiCanvasW`, плюс существующие `uiDensity/uiPreset/showXmlTab/showSaveInd/showZoomControls/showSideTreeButtons/sideTreeRename/sideTreeAdd/showMoveButtons/sideTreeDelete/showBottomTreeButtons`. `qfApplyUiRootAttrs()` применяет root CSS vars/attrs (`--ui-panel-left/right`, `--canvas-scale`, `--ui-fs`, `--ui-tile-*`, `--ui-canvas-w`, `data-ui-xml/side/bottom`).
+- Runtime: `#main` — 5 колонок с drag-split (`#splitL/#splitR`, `data-act="uied-split"`), `#canvas` использует `--canvas-scale`+`--ui-fs`+`--ui-canvas-w`; плитки используют `--ui-tile-bd/pad/gap` (дефолты эквивалентны прежним). Toolbar zoom (`ui.zoom`) отделён от canvas scale (`S.uiCanvasScale`).
+- Program Settings (desktop/mobile): из интерфейсной секции удалены дубли (preset/density/font-scale/show XML/save/zoom/side-tree/bottom/reset-view); добавлена кнопка «Визуальный редактор». Mobile: безопасный поднабор в модалке (без ширин панелей/сплитов), live-apply.
+- Shared: `45-ui-settings.js` расширен новыми ключами/валидацией/`qfUiFontPct`/`qfSyncUiFontFromPct`; `qfMarkUiCustom()` обновляет и visual-editor preset select. `normalizeSettings()`/`resetAllSettings()` в обоих таргетах нормализуют новые поля; добавлен `defaultUiState()` (исправляет отсутствовавший helper).
+
+## Сделано (эта сессия, UI customization — безопасная кастомизация вида)
+
+- Новый shared-модуль `reference/src/shared/45-ui-settings.js`: `QF_UI_*_KEYS`, `qfApplyUiRootAttrs`, `qfSetUiPreset`, `qfMarkUiCustom`, `qfSettingsSnapshot`, `qfExportSettingsJSON` (через `window.QF.saveSettingsFile` при наличии, иначе blob-download), `qfSettingsPatchFromImport` (валидация/whitelist/типы/диапазоны), `qfImportSettingsFromText`, `qfOpenImportSettingsInput`.
+- desktop+mobile `40-plugins.js`: `normalizeUiState/restoreUiState/syncUiState/persistUiState`, новые поля настроек (`uiDensity/uiFontScale/uiPreset/showSaveInd/showZoomControls/uiState`) с дефолтами как раньше; `save()` вызывает `syncUiState()`; в «Настройки» добавлен раздел «Интерфейс» (профиль, плотность, размер UI-шрифта, показ XML/индикатора сохранения/кнопок масштаба, сброс вида, экспорт/импорт настроек JSON) без дублирования XML-чекбокса.
+- desktop+mobile `60-ui.js`: `qfApplyUiRootAttrs()` в `renderAll()`, восстановление `uiState` на boot, сохранение при `beforeunload`; обработчики `settings-ui-preset/density/font-scale/show-saveind/show-zoomctl/reset-view/export/import`; `rtab/mtab/zoom/fold` и show-xml переключают preset в `custom`/сохраняют `uiState` где нужно.
+- desktop+mobile `10-styles.css`: правила по `data-ui-*` (`density=compact`, `font-scale=small|large`, `preset=focus` скрывает только вторичную крошку `#ctools .crumb`, `save-ind/zoom-ctl` toggles). Без изменений CSS-переменных и `clip-path` геометрии блоков.
+- `web/bridge.js`: добавлен `window.QF.saveSettingsFile(name,text)` (Tauri dialog+fs) для нативного экспорта JSON настроек; браузерный fallback — blob download.
+- Mobile: `proj-open` не форсирует `mtab=canvas`, чтобы восстановленная вкладка сохранялась после перезагрузки/открытия проекта (кламп невалидных вкладок остаётся в `renderAll()`).
+- Проверки: `bash scripts/prepare-web.sh`, `QF_TARGET=android bash scripts/prepare-web.sh`, `bash scripts/agent-check-anchors.sh`, `git diff --check`. CDP smoke desktop+mobile: настройка/применение/сброс, сохранение после reload, экспорт/импорт JSON, битый/неподдерживаемый импорт с toast без мутации состояния, добавление блока + XML + экспорт XML, консоль чистая.

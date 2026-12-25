@@ -1,6 +1,6 @@
 function renderCanvas(){const sc=$("#canvasScroll"),st=sc.scrollTop;const q=activeQuest();const cv=$("#canvas");
 cv.style.setProperty("--zoom",ui.zoom);$("#zoomLbl").textContent=Math.round(ui.zoom*100)+"%";
-if(!q){$("#crumb").innerHTML="";cv.innerHTML=`<div class="emptyBig"><h3>Квест не выбран</h3><p>Выбери квест в дереве проекта или создай новый — холст заполнится блоками.</p><button class="btn primary" data-act="new-quest">+ Новый квест</button></div>`;return}
+if(!q){$("#crumb").innerHTML="";cv.innerHTML=`<div class="emptyBig"><h3>Квест не выбран</h3><button class="btn primary" data-act="new-quest">+ Новый квест</button></div>`;return}
 const path=questPath(q.id);
 $("#crumb").innerHTML=`<span>${esc(proj().name)}</span> ▸ ${path.map(esc).join(" ▸ ")}${path.length?" ▸":""} <b class="mono">${esc(q.file)}</b>`;
 const chips=[`<span class="chip">${esc(npcRu(q.npc))}</span>`,`<span class="chip mono">${esc(q.file)}</span>`,`<span class="chip">${q.steps.length} шагов</span>`];
@@ -12,19 +12,29 @@ cv.innerHTML=`<div class="hat${sel&&sel.type==="quest"?" selected":""}" data-act
 sc.scrollTop=st;hovEl=null}
 /* TREE */
 function renderTree(){const body=$("#treeBody"),st=body.scrollTop;const p=proj();const qs=allQuests(p.tree);
+const foot=$("#treeFoot"); if(foot) foot.hidden=!S.showBottomTreeButtons;
 $("#treeCount").textContent=qs.length+" "+plural(qs.length,"квест","квеста","квестов");
 const tq=ui.tq.trim().toLowerCase();
-const questRow=(q,path)=>{const moveBtn=S.showMoveButtons?`<button data-act="node-move" data-id="${q.id}" title="Переместить"></button>`:"";return`<div class="tnode${q.id===S.qid?" on":""}" draggable="true" data-drag-node="${q.id}" data-node="${q.id}" data-drop="node" data-act="open-quest" data-id="${q.id}"><span class="caret">${fileIco}</span><span class="nm">${paintText(q.title)}<span class="sub mono">${path?esc(path)+" · ":""}${esc(q.file)}</span></span><span class="acts"><button data-act="node-rename" data-id="${q.id}" title="Переименовать"></button>${moveBtn}<button data-act="node-del" data-id="${q.id}" title="Удалить"></button></span></div>`};
+const sideBtns=(n,kind)=>{
+if(!S.showSideTreeButtons) return {html:"",count:0};
+const id=n.id,items=[];
+if(S.sideTreeRename) items.push(`<button data-act="node-rename" data-id="${id}" title="Переименовать"></button>`);
+if(kind==="folder"&&S.sideTreeAdd) items.push(`<button data-act="node-add" data-id="${id}" title="Добавить">+</button>`);
+if(S.showMoveButtons) items.push(`<button data-act="node-move" data-id="${id}" title="Переместить"></button>`);
+if(S.sideTreeDelete) items.push(`<button data-act="node-del" data-id="${id}" title="Удалить"></button>`);
+return items.length?{html:`<span class="acts">${items.join("")}</span>`,count:items.length}:{html:"",count:0};
+};
+const questRow=(q,path)=>{const picked=sel&&sel.type==="treeQuest"&&sel.id===q.id;const folderSel=sel&&sel.type==="folder";const acts=sideBtns(q,"quest");const actCls=acts.count?" has-acts":"",actStyle=acts.count?` style="--acts-n:${acts.count}"`:"";return`<div class="tnode${actCls}${(q.id===S.qid&&!folderSel)?" on":""}${picked?" picked":""}"${actStyle} draggable="true" data-drag-node="${q.id}" data-node="${q.id}" data-drop="node" data-act="open-quest" data-id="${q.id}"><span class="caret">${fileIco}</span><span class="nm">${paintText(q.title)}<span class="sub mono">${path?esc(path)+" · ":""}${esc(q.file)}</span></span>${acts.html}</div>`};
 if(tq){const hits=qs.filter(x=>(x.q.title+" "+x.q.file).toLowerCase().includes(tq));
 body.innerHTML=hits.length?hits.map(x=>questRow(x.q,x.path.join(" / "))).join(""):`<div class="rootdrop">Ничего не найдено по «${esc(ui.tq)}»</div>`;body.scrollTop=st;return}
 const counts=new Map();
 const countQ=n=>{if(n.type==="quest")return 1;if(n.type!=="folder")return 0;let c=0;for(const x of n.children)c+=countQ(x);counts.set(n.id,c);return c};
 p.tree.forEach(countQ);
-const folderRow=f=>{const folded=ui.folded.includes(f.id);const cnt=counts.get(f.id)||0;const moveBtn=S.showMoveButtons?`<button data-act="node-move" data-id="${f.id}" title="Переместить"></button>`:"";const selOn=sel&&sel.type==="folder"&&sel.id===f.id;
-return`<div class="tnode${selOn?" picked":""}" draggable="true" data-drag-node="${f.id}" data-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span><span class="acts"><button data-act="node-rename" data-id="${f.id}" title="Переименовать"></button><button data-act="node-add" data-id="${f.id}" title="Добавить">+</button>${moveBtn}<button data-act="node-del" data-id="${f.id}" title="Удалить"></button></span></div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
+const folderRow=f=>{const folded=ui.folded.includes(f.id);const cnt=counts.get(f.id)||0;const selOn=sel&&sel.type==="folder"&&sel.id===f.id;
+const acts=sideBtns(f,"folder");const actCls=acts.count?" has-acts":"",actStyle=acts.count?` style="--acts-n:${acts.count}"`:"";return`<div class="tnode${actCls}${selOn?" picked":""}"${actStyle} draggable="true" data-drag-node="${f.id}" data-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span>${acts.html}</div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
 const renderNodes=arr=>{let a=[...arr];if(ui.tsort==="name")a.sort((x,y)=>(x.name||x.title||"").localeCompare(y.name||y.title||"","ru"));
 return a.map(n=>n.type==="folder"?folderRow(n):questRow(n)).join("")};
-body.innerHTML=(p.tree.length?renderNodes(p.tree):`<div class="emptyBig" style="margin:30px auto"><h3>Пустой проект</h3><p>Создай папку и первый квест — структура попадёт в экспорт как есть.</p></div>`)+`<div class="rootdrop" data-drop="root">⤓ Перетащи сюда, чтобы вынести в корень</div>`;
+body.innerHTML=p.tree.length?renderNodes(p.tree):`<div class="emptyBig" style="margin:30px auto"><h3>Пустой проект</h3></div>`;
 body.scrollTop=st}
 /* PALETTE / INSPECTOR */
 function resolveTarget(tag,q=activeQuest(),sf=null){if(!q)return null;
@@ -46,19 +56,13 @@ param:'<svg width="34" height="22" viewBox="0 0 34 22"><path d="M1 2h17l2 3h6l2-
 function shapeFor(d,color){if(d.fam==="step")return SHAPES.step.replaceAll("var(--c-step)",color);if(d.fam==="cond")return SHAPES.cond;if(PARAM_TAGS.has(d.tag||"")||d.fam==="param")return SHAPES.param;return SHAPES.node.replaceAll("var(--c-text)",color)}
 function renderPalette(){const aq=activeQuest(),qs=aq?aq.steps:[],sf=sel&&sel.type==="block"?findBlk(qs,sel.id):null,srch=ui.pq.trim().toLowerCase(),cats=paletteCats(),cat=cats.includes(ui.pcat)?ui.pcat:"all";ui.pcat=cat;
 const chips=[`<button data-act="pcat" data-cat="all" class="${cat==="all"?"on":""}">Все</button>`]+cats.map(k=>{const[ru,c]=catInfo(k);return`<button data-act="pcat" data-cat="${escA(k)}" class="${cat===k?"on":""}" style="--ac:${c}">${esc(ru)}</button>`}).join("");
-let ctx="Выбери блок на холсте — палитра подскажет, куда вставится новый. Ctrl+клик или рамка ЛКМ по пустому месту — несколько блоков.";
-if(selIds.size>1)ctx=`Выбрано <b>${selIds.size}</b> блоков — перетащи любой из них, чтобы перенести все.`;
-else if(sel&&sel.type==="block"){if(sf)ctx=`Контекст: <b>${esc(TAGS[sf.node.tag].ru)}</b> ${sumText(sf.node,40)}`}
-else if(sel&&sel.type==="quest")ctx="Контекст: <b>квест</b> — новые шаги встанут перед #end.";
 const cards=PALETTE.map((e,i)=>{const d=TAGS[e.tag];if(cat!=="all"&&d.cat!==cat)return"";
 const ru=e.ru||d.ru;const pl=d.plug;if(srch&&!`${ru} ${e.tag}${pl?` ${pl.plugin} ${pl.block}`:""}`.toLowerCase().includes(srch))return"";
 const ok=!!resolveTarget(e.tag,aq,sf)&&!(e.sys&&qs.some(s=>s.attrs.id===e.preset.attrs.id));
 const col=e.preset?.attrs?.auto!==undefined?"#6E5BFF":tagColor(e.tag);
 const sub=pl?`<span class="plgsrc"> <b>${esc(pl.plugin)}</b></span>`:`<span>&lt;${e.tag}&gt;</span>`;
-const ttl=pl?`Плагин «${pl.plugin}» · ${pl.block}${d.desc?" — "+d.desc:""}`:d.desc;
-return`<div class="pcard${pl?" plug":""}${ok?"":" dim"}" draggable="true" data-pal="${i}" data-act="pal-ins" data-i="${i}" title="${escA(ttl)}">${shapeFor({...d,tag:e.tag},col)}<span class="pt"><b>${esc(ru)}</b>${sub}</span><span class="plus">+</span></div>`}).join("");
-const legend=`<div class="legend"><span>Паз = семейство:</span>${SHAPES.step}<span>шаг</span>${SHAPES.node}<span>стек</span>${SHAPES.cond}<span>условие</span>${SHAPES.param}<span>параметр</span></div>`;
-return`<div class="insp"><input placeholder="Поиск блоков…" data-inp="pq" value="${escA(ui.pq)}"><div class="catchips">${chips}</div>${legend}<div class="ctxhint">${ctx}</div>${cards||`<div class="rootdrop pal-empty">Нет блоков по запросу</div>`}</div>`}
+return`<div class="pcard${pl?" plug":""}${ok?"":" dim"}" draggable="true" data-pal="${i}" data-act="pal-ins" data-i="${i}">${shapeFor({...d,tag:e.tag},col)}<span class="pt"><b>${esc(ru)}</b>${sub}</span><span class="plus">+</span></div>`}).join("");
+return`<div class="insp"><input placeholder="Поиск блоков…" data-inp="pq" value="${escA(ui.pq)}"><div class="catchips">${chips}</div>${cards||`<div class="rootdrop pal-empty">Нет блоков по запросу</div>`}</div>`}
 function filterPalette(box=$("#rightBody .insp")){if(!box)return;const srch=ui.pq.trim().toLowerCase();let shown=0;
 box.querySelectorAll(".pcard").forEach(el=>{const e=PALETTE[+el.dataset.i];const d=TAGS[e.tag];const pl=d.plug;const ok=!srch||`${e.ru||d.ru} ${e.tag}${pl?` ${pl.plugin} ${pl.block}`:""}`.toLowerCase().includes(srch);el.style.display=ok?"":"none";if(ok)shown++});
 let em=box.querySelector(".pal-empty");if(shown)em?.remove();else if(!em){em=document.createElement("div");em.className="rootdrop pal-empty";em.textContent="Нет блоков по запросу";box.appendChild(em)}}
@@ -89,21 +93,19 @@ const bx=$("#cp-barhex");if(bx&&document.activeElement!==bx)bx.value=ui.pick;
 const px=$("#cp-hex");if(px&&document.activeElement!==px)px.value=ui.pick;
 const sw=$("#cp-swatch");if(sw)sw.style.background=ui.pick}
 function inspectorHTML(){const q=activeQuest();
-if(!q)return`<div class="emptyBig" style="margin:20px auto"><h3>Нет квеста</h3><p>Открой квест из дерева проекта.</p></div>`;
+if(!q)return`<div class="emptyBig" style="margin:20px auto"><h3>Нет квеста</h3></div>`;
 if(selIds.size>1)return`<div class="insp" style="--c:var(--acc)"><div class="insp-head"><span class="dot"></span><b>Выбрано блоков: ${selIds.size}</b></div>
-<div class="insp-desc">Групповые действия применяются ко всем выбранным блокам. Вложенные блоки учитываются один раз — вместе с родителем.</div>
 <div class="ins-actions"><button class="btn" data-act="sel-dup"> Дублировать все</button><button class="btn danger" data-act="sel-del"> Удалить все</button><button class="btn ghost" data-act="sel-clear">Снять выделение</button></div>
-<div class="fhint">Ctrl+клик — добавить/убрать блок. Рамка ЛКМ по пустому месту холста — выделить область. Delete — удалить выбранные. Перетаскивание любого выбранного блока переносит всю группу.</div></div>`;
+</div>`;
 if(sel&&sel.type==="quest"){const g=q.gate||{quest:"",step:""};
 return`<div class="insp" style="--c:var(--acc)"><div class="insp-head"><span class="dot"></span><b>Квест</b><span class="mono">&lt;quest&gt;</span></div>
-<div class="insp-desc">Корневой тег. Гейт <b>&lt;complete&gt;</b> скрывает квест, пока игрок не дойдёт до нужного шага другого квеста. <b>daily</b> — раз в сутки.</div>
 <div class="field"><label>Название (title) <span class="req">*</span></label>
 <div class="tawrap tawrap-title"><div class="taback" data-taback="qtitle">${paintText(q.title)}</div><textarea class="tafront" data-qkey="title" data-tafront="qtitle" data-raw="${escA(q.title)}" spellcheck="false">${esc(ui.syms?(q.title||""):stripMarkers(q.title||""))}</textarea></div>
 <div class="clrbar"><button class="cswatch" id="cp-swatch" data-act="cp-toggle" style="background:${ui.pick}" title="Открыть палитру"></button><input class="chexin" id="cp-barhex" data-cphex="bar" value="${ui.pick}" maxlength="7" spellcheck="false"><button class="btn" data-act="ins-color" data-id="qtitle">[цвет]…[-]</button></div>
 <label class="row symsrow"><input type="checkbox" data-act="toggle-syms" ${ui.syms?"checked":""}> Служебные символы</label>
 ${ui.cpick?cpickerHTML("qtitle"):""}
-<div class="fhint">Цвет в игре: [RRGGBB]текст[-]. Выдели фрагмент и вставь цвет — превью на холсте и в поле покажет его сразу.</div></div>
-<div class="field"><label>Имя файла</label><input data-qkey="file" value="${escA(q.file)}" class="mono"><div class="fhint">Латиница, без пробелов, .xml</div></div>
+</div>
+<div class="field"><label>Имя файла</label><input data-qkey="file" value="${escA(q.file)}" class="mono"></div>
 <div class="field"><label>NPC</label><select data-qkey="npc">${NPC.map(([k,ru])=>`<option value="${k}"${q.npc===k?" selected":""}>${ru} (${k})</option>`).join("")}</select></div>
 <div class="field"><label class="row" style="cursor:pointer"><input type="checkbox" data-qkey="daily" ${q.daily?"checked":""} style="width:auto"> Ежедневный квест &lt;daily/&gt;</label></div>
 <div class="field"><label>Гейт: квест (title, регистр важен)</label><input data-qkey="gate.quest" list="dl-quest" value="${escA(g.quest)}" placeholder="пусто — без гейта"></div>
@@ -112,7 +114,7 @@ ${ui.cpick?cpickerHTML("qtitle"):""}
 if(!sel||sel.type!=="block"){let steps=q.steps.length,btn=0,cond=0;walkBlk(q.steps,n=>{if(n.tag==="option"&&n.attrs.auto===undefined)btn++;if(COND.includes(n.tag))cond++});
 return`<div class="insp" style="--c:var(--info)"><div class="insp-head"><span class="dot"></span><b>Сводка квеста</b></div>
 <div class="statgrid"><div class="stat"><b>${steps}</b><span>шагов</span></div><div class="stat"><b>${btn}</b><span>кнопок</span></div><div class="stat"><b>${cond}</b><span>условий</span></div><div class="stat"><b>${q.daily?"∞":"1"}</b><span>прохождений</span></div></div>
-<div class="insp-desc">Выбери блок на холсте, чтобы редактировать атрибуты. Клик по шапке квеста — его настройки (NPC, daily, гейт).</div></div>`}
+</div>`}
 const f=findBlk(q.steps,sel.id);if(!f)return"";const n=f.node,d=TAGS[n.tag];
 let fields="";
 if(n.tag==="option"){const isAuto=n.attrs.auto!==undefined;
@@ -122,24 +124,22 @@ else if(n.tag==="reward"){const m=n.attrs.mode||"exp";
 fields+=`<div class="seg">${["exp","item","recipe"].map(x=>`<button data-act="rew-mode" data-mode="${x}" class="${m===x?"on":""}">${x==="exp"?"Опыт":x==="item"?"Предмет":"Рецепт"}</button>`).join("")}</div>`;
 fields+=d.attrs.filter(a=>a.k==="mode"?false:m==="exp"?a.k==="exp":m==="item"?["item","count"].includes(a.k):["recipe","type"].includes(a.k)).map(a=>fieldHTML(a,n)).join("")}
 else fields=d.attrs.map(a=>{if(n.tag==="step"&&SYS_STEPS.includes(n.attrs.id)&&a.k==="id")return`<div class="field"><label>ID (системный)</label><input value="${escA(n.attrs.id)}" disabled></div>`;return fieldHTML(a,n)}).join("");
-if(!d.text&&!d.attrs.length)fields+=`<div class="fhint">${d.plug?"У блока плагина нет атрибутов.":"У этого блока нет атрибутов — его настройки задаются вложенными блоками (вкладка «Блоки»)."}</div>`;
 let textEd="";
 if(d.text)textEd=`<div class="field"><label>Текст</label>
 <div class="tawrap"><div class="taback" data-taback="${n.id}">${paintText(n.text||"")}\n</div><textarea class="tafront" data-fkey="__text" data-fuid="${n.id}" data-tafront="${n.id}" data-raw="${escA(n.text||"")}" spellcheck="false">${esc(ui.syms?(n.text||""):stripMarkers(n.text||""))}</textarea></div>
 <div class="clrbar"><button class="cswatch" id="cp-swatch" data-act="cp-toggle" style="background:${ui.pick}" title="Открыть палитру"></button><input class="chexin" id="cp-barhex" data-cphex="bar" value="${ui.pick}" maxlength="7" spellcheck="false"><button class="btn" data-act="ins-color" data-id="${n.id}">[цвет]…[-]</button><button class="btn" data-act="ins-nl" data-id="${n.id}">↵ Перенос</button></div>
 <label class="row symsrow"><input type="checkbox" data-act="toggle-syms" ${ui.syms?"checked":""}> Служебные символы</label>
 ${ui.cpick?cpickerHTML(n.id):""}
-<div class="fhint">Цвет в игре: [RRGGBB]текст[-]. Выдели фрагмент и вставь цвет — превью на холсте и в поле покажет его сразу.</div></div>`;
+</div>`;
 const sys=n.tag==="step"&&SYS_STEPS.includes(n.attrs.id);const pd=d.plug;
 return`<div class="insp" style="--c:${tagColor(n.tag)}"><div class="insp-head"><span class="dot"></span><b>${esc(d.ru)}</b>${pd?`<span class="plgflag"> ${esc(pd.plugin)}${pd.orphan?" · не установлен":""}</span>`:`<span class="mono">&lt;${n.tag}&gt;</span>`}</div>
-<div class="insp-desc">${esc(d.desc)}</div>${fields}${textEd}
-${pd?`<div class="fhint">Блок плагина «${esc(pd.plugin)}» v${esc(pd.version||"?")} · ${esc(pd.block)}. Размещается как &lt;${esc(d.base)}&gt;, при экспорте разворачивается в игровой код.${pd.expand?`<details class="plgcode"><summary>Фрагмент разворачивания</summary><pre class="xml">${esc(pd.expand)}</pre></details>`:""}</div>`:""}
-${n.tag==="step"&&!sys?`<div class="fhint">Правила id: snake_case, латиница, суффикс _step. При переименовании ссылки to/auto обновятся автоматически.</div>`:""}
+${fields}${textEd}
+${pd?.expand?`<details class="plgcode"><summary>Фрагмент разворачивания</summary><pre class="xml">${esc(pd.expand)}</pre></details>`:""}
 <div class="ins-actions"><button class="btn" data-act="b-up" data-id="${n.id}">↑ Выше</button><button class="btn" data-act="b-down" data-id="${n.id}">↓ Ниже</button><button class="btn" data-act="b-dup" data-id="${n.id}" ${sys?"disabled":""}> Дубликат</button><button class="btn danger" data-act="b-del" data-id="${n.id}"> Удалить</button></div></div>`}
 function problemsHTML(){const P=validate();
 return P.length?P.map(p=>`<div class="prob ${p.sev}" data-act="prob-goto" data-q="${p.q}" data-uid="${p.uid||""}"><span class="pd"></span><span class="pm">${esc(p.msg)}<small>${esc(p.file)}</small></span></div>`).join(""):`<div class="allok"> Ошибок нет — квесты готовы к экспорту</div>`}
 function xmlTabHTML(){const q=activeQuest();
-return q?`<div class="xmlbar"><button class="btn" data-act="copy-xml"> Копировать</button><button class="btn" data-act="export-xml">⇩ Скачать .xml</button></div><pre class="xml">${hlXML(questXML(q))}</pre>`:`<div class="rootdrop">Открой квест — здесь появится его XML в реальном времени.</div>`}
+return q?`<div class="xmlbar"><button class="btn" data-act="copy-xml"> Копировать</button><button class="btn" data-act="export-xml">⇩ Скачать .xml</button></div><pre class="xml">${hlXML(questXML(q))}</pre>`:`<div class="rootdrop">Квест не выбран</div>`}
 function renderRight(){const t=ui.rtab;$$("#rtabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
 const body=$("#rightBody"),st=body.scrollTop,snap=captureTextFocus();
 body.innerHTML=t==="pal"?renderPalette():t==="ins"?inspectorHTML():t==="xml"?xmlTabHTML():problemsHTML();
@@ -174,8 +174,13 @@ return`<div class="pcardP">
 </div></div>`}).join("");
 g.innerHTML=`<button class="newCard" data-act="proj-new-choice"><span class="plus">+</span>Новый проект</button>`+cards;
 if(!list.length&&hq)g.innerHTML=`<button class="newCard" data-act="proj-new-choice"><span class="plus">+</span>Новый проект</button><div class="rootdrop" style="grid-column:1/-1">Ничего не найдено по «${esc(ui.hq)}»</div>`}
-function renderAll(){_valCache=null;_aqHas=false;document.documentElement.dataset.theme=S.theme;
-$("#home").hidden=view!=="home";$("#app").hidden=view!=="editor";
+function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();
+const uiedPage=$("#uiEdPage");
+if(uiedPage) uiedPage.hidden=view!=="uied";
+if(typeof placeAppForView==="function") placeAppForView();
+$("#home").hidden=view!=="home";$("#app").hidden=!(view==="editor"||view==="uied");
+const tpBtn=$("#toggleParamsBtn"); if(tpBtn){ tpBtn.hidden=view!=="uied"; tpBtn.setAttribute("aria-expanded", ui.uiedParamsOpen===false?"false":"true"); tpBtn.textContent=ui.uiedParamsOpen===false?"Показать параметры":"Параметры"; }
+const topPanel=$("#uiEdTop"); if(topPanel) topPanel.hidden = !(view==="uied" && ui.uiedParamsOpen!==false);
 if(view==="home"){renderHome();return}
 $("#projLabel").textContent=proj()?.name||"—";
 $("#undoBtn").disabled=!undoStack.length;$("#redoBtn").disabled=!redoStack.length;
@@ -186,16 +191,52 @@ const P=validate();
 ["probBadge","probBadge2"].forEach(id=>{const el=$("#"+id);el.textContent=P.length;el.classList.toggle("zero",!P.length)});
 $("#treeQ").value=ui.tq;$('[data-inp="tsort"]').value=ui.tsort;
 $("#dl-quest").innerHTML=allQuests(proj().tree).map(x=>`<option value="${escA(x.q.title)}">`).join("");
-renderTree();renderCanvas();renderRight()}
+renderTree();renderCanvas();renderRight()
+if(view==="uied"&&typeof syncUiEditorControls==="function") syncUiEditorControls();
+}
 /* МОДАЛКИ / ТОСТЫ */
+function trashPurge(){
+  const days=Math.max(1,+(S.trashDays||30)); const maxAge=days*24*60*60*1000; const now=Date.now();
+  const before=(S.projectTrash||[]).length;
+  S.projectTrash=(S.projectTrash||[]).filter(x=>x&&x.project&&((now-(+x.deletedAt||0))<maxAge));
+  if(before!==S.projectTrash.length) save();
+  return before-S.projectTrash.length;
+}
+function moveProjectToTrash(p,idx){
+  if(!S.projectTrash) S.projectTrash=[];
+  S.projectTrash.unshift({project:clone(p),deletedAt:Date.now()});
+  S.projects.splice(idx,1);
+  if(!S.projects.length)S.projects.push({id:uid(),name:"Мой проект",plugins:[],tree:[],modified:Date.now()});
+  if(S.pid===p.id){S.pid=S.projects[0].id;S.qid=allQuests(proj().tree)[0]?.q.id||null}
+}
+function deleteProjectHard(p,idx){
+  S.projects.splice(idx,1);
+  if(!S.projects.length)S.projects.push({id:uid(),name:"Мой проект",plugins:[],tree:[],modified:Date.now()});
+  if(S.pid===p.id){S.pid=S.projects[0].id;S.qid=allQuests(proj().tree)[0]?.q.id||null}
+}
+function openTrash(){
+  trashPurge();
+  const items=(S.projectTrash||[]);
+  const days=Math.max(1,+(S.trashDays||30));
+  const rows=items.length?items.map((it,i)=>{
+    const p=it.project||{}; const qn=allQuests(p.tree||[]).length;
+    const left=Math.max(0,Math.ceil((days*86400000-(Date.now()-(+it.deletedAt||0)))/86400000));
+    return `<div class="plgcard" style="margin:8px 0"><div class="plghead"><b>${esc(p.name||"Проект")}</b><span class="plgtag">${qn} квест.</span><span class="plgtag">осталось ${left} дн.</span><span class="spacer"></span><button class="btn" data-act="trash-restore" data-i="${i}">Восстановить</button><button class="btn danger" data-act="trash-del" data-i="${i}">Удалить</button></div><div class="fhint">Удалён: ${fmtDate(it.deletedAt)}</div></div>`;
+  }).join(""):`<div class="fhint" style="margin:12px 0">Корзина пуста.</div>`;
+  openModal(`<h3>Корзина</h3>
+  ${rows}
+  <div class="dfoot"><button class="btn danger" data-act="trash-empty" ${items.length?"":"disabled"}>Очистить корзину</button><button class="btn" data-act="modal-close">Закрыть</button></div>`,true);
+}
 function openModal(html,wide){$("#modalRoot").innerHTML=`<div class="scrim" data-act="modal-close"></div><div class="dialog${wide?" wide":""}"><button class="dlg-x" data-act="modal-close"></button>${html}</div>`;$("#modalRoot").hidden=false;const i=$("#modalInput");if(i){i.focus();i.select()}}
 function closeModal(){$("#modalRoot").hidden=true;$("#modalRoot").innerHTML="";confirmFn=promptFn=null;renameQ=null;_snipPending=null}
 function openPrompt(title,val,ok,fn){promptFn=fn;openModal(`<h3>${esc(title)}</h3><input id="modalInput" value="${escA(val)}"><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="prompt-ok">${esc(ok)}</button></div>`)}
 function openConfirm(title,text,ok,fn){confirmFn=fn;openModal(`<h3>${esc(title)}</h3><p style="color:var(--dim);font-size:13px">${esc(text).replace(/\n/g,"<br>")}</p><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn danger" data-act="confirm-ok">${esc(ok)}</button></div>`)}
+function askDelete(title,text,ok,fn){ if(S.confirmDelete===false){ fn(); return; } openConfirm(title,text,ok,fn); }
+function askDup(title,text,ok,fn){ if(S.confirmDuplicate===false){ fn(); return; } confirmFn=fn; openModal(`<h3>${esc(title)}</h3><p style="color:var(--dim);font-size:13px">${esc(text).replace(/\n/g,"<br>")}</p><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="confirm-ok">${esc(ok)}</button></div>`); }
 function openQuestRename(id){const f=findTree(id);if(!f||f.node.type!=="quest")return;renameQ=f.node;
 openModal(`<h3> Переименовать квест</h3>
 <div class="field"><label>Название (title) <span class="req">*</span></label><input id="ri-title" value="${escA(renameQ.title)}"></div>
-<div class="field"><label>Имя файла</label><input id="ri-file" class="mono" value="${escA(renameQ.file)}"><div class="fhint">Латиница, без пробелов, обязательно .xml</div></div>
+<div class="field"><label>Имя файла</label><input id="ri-file" class="mono" value="${escA(renameQ.file)}"></div>
 <div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="qrename-ok">Сохранить</button></div>`);
 const t=$("#ri-title");t.focus();t.select()}
 function toast(msg,act,fn){const id="t"+(++toastN);const el=document.createElement("div");el.className="toast";el.id=id;
@@ -223,13 +264,13 @@ const GUIDE=`<h4>Как добавить новый тег</h4><ol>
 <!-- в allowed тега option дописать: bossfight -->`)}</pre>
 <p style="font-size:12.5px;color:var(--dim);margin-top:8px">Рендер рекурсивный: option → bossfight → phase → spawn/kill/reward отрисуется, вставится перетаскиванием, отредактируется в инспекторе и экспортируется в XML автоматически. Валидатор проверит required-атрибуты и allowed на каждом уровне.</p>`;
 function openNewProjectChoice(){openModal(`<h3>Новый проект</h3>
-<p style="font-size:12.5px;color:var(--dim);margin-bottom:14px">Создай пустой проект, импортируй папку с XML-квестами или импортируй файл проекта QuestForge (.json).</p>
-<div class="dfoot" style="flex-wrap:wrap"><button class="btn" data-act="proj-import">⤓ Импорт папки XML</button><button class="btn" data-act="proj-import-json">⤓ Импорт проекта (JSON)</button><button class="btn primary" data-act="proj-new">+ Новый проект</button></div>`)}
+<div class="dfoot" style="flex-wrap:wrap"><button class="btn" data-act="proj-import-choice">⤓ Импортировать</button><button class="btn primary" data-act="proj-new">+ Новый проект</button></div>`)}
+function openProjectImportChoice(){openModal(`<h3>Импорт проекта</h3>
+<div class="dfoot" style="flex-wrap:wrap"><button class="btn ghost" data-act="proj-new-choice">← Назад</button><button class="btn" data-act="proj-import-json">⤓ Импорт проекта (JSON)</button><button class="btn" data-act="proj-import">⤓ Импорт папки XML</button></div>`)}
 function openRegistry(){const t=ui.regTag;
 const groups=ALL_CATS.map(c=>{const[ru]=catInfo(c);return`<div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--dim);padding:7px 9px 3px">${ru.toUpperCase()}</div>`+Object.entries(TAGS).filter(([,x])=>x.cat===c&&!x.plug).map(([k])=>`<button data-act="reg-sel" data-tag="${k}" class="${k===t?"on":""}">&lt;${k}&gt;</button>`).join("")}).join("");
 const body=ui.regTab==="tags"?`<div class="regwrap"><div class="reglist">${groups}</div><pre class="xml regjson">${hlXML(xmlOfTag(t))}</pre></div>`:GUIDE;
 openModal(`<h3>Реестр тегов <span class="devtag">XML · DEV</span></h3>
-<div class="regnote">Реестр — данные, не код. Конечные пользователи его не редактируют: он вшивается при сборке.</div>
 <div class="seg" style="margin-bottom:12px"><button data-act="reg-tab" data-t="tags" class="${ui.regTab==="tags"?"on":""}">Теги</button><button data-act="reg-tab" data-t="guide" class="${ui.regTab==="guide"?"on":""}">Как добавлять</button></div>
 ${body}<div class="dfoot"><button class="btn" data-act="reg-dl">⇩ registry.yaml</button></div>`,true)}
 /* МУТАЦИИ */
@@ -534,7 +575,7 @@ function openSnippetMatchModal(pending){
     const title=`${_snipEsc(c?.plugin?.name||"?")}/${_snipEsc(c?.block?.name||"?")}`;
     const where=`${_snipEsc(m.quest?.title||m.quest?.file||"?")}`;
     const what=m.count>1?`${m.count} блоков подряд`:`&lt;${_snipEsc(m.node?.tag||"?")}&gt;`;
-    const amb = m.ambiguous ? `<div class="fhint">Неоднозначно: ${m.candidates.map((cc,ci)=>`<label style="display:inline-flex;gap:4px;margin-right:10px"><input type="radio" name="snipamb${i}" data-act="snip-amb" data-i="${i}" data-c="${ci}" ${ci===0?"checked":""}>${_snipEsc(cc.plugin.name)}/${_snipEsc(cc.block.name)}</label>`).join("")}</div>` : (m.close?`<div class="fhint" style="color:var(--warn,#f6c36a)">Близкое совпадение (проверьте вручную; авто не применяет)</div>`:`<div class="fhint">Однозначное совпадение</div>`);
+    const amb = m.ambiguous ? `<div class="fhint">Неоднозначно: ${m.candidates.map((cc,ci)=>`<label style="display:inline-flex;gap:4px;margin-right:10px"><input type="radio" name="snipamb${i}" data-act="snip-amb" data-i="${i}" data-c="${ci}" ${ci===0?"checked":""}>${_snipEsc(cc.plugin.name)}/${_snipEsc(cc.block.name)}</label>`).join("")}</div>` : (m.close?`<div class="fhint" style="color:var(--warn,#f6c36a)">Близкое совпадение</div>`:"");
     const attrs = c?.attrs||{};
     const keys = Object.keys(attrs);
     const cur = (m.node&&m.node.attrs)||{};
@@ -543,8 +584,8 @@ function openSnippetMatchModal(pending){
     return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="snip-pick" data-i="${i}" ${checked?"checked":""} style="margin-top:3px"><div><div><b>${title}</b> <span class="mono">${what}</span></div><div class="fhint">Квест: ${where}</div>${amb}<details style="margin-top:4px"><summary class="fhint" style="cursor:pointer">Атрибуты</summary>${diff}</details></div></label>`;
   }).join("");
   const head = pending.mode==="ambiguous"
-    ? `<h3>Неоднозначные сниппеты</h3><p style="font-size:12.5px;color:var(--dim)">Однозначные совпадения уже применены. Выберите, какие спорные совпадения заменить.</p>`
-    : `<h3>Найдены сниппеты плагинов</h3><p style="font-size:12.5px;color:var(--dim)">Отметьте совпадения, которые нужно свернуть обратно в блоки плагинов.</p>`;
+    ? `<h3>Неоднозначные сниппеты</h3>`
+    : `<h3>Найдены сниппеты плагинов</h3>`;
   openModal(`${head}<div style="max-height:50vh;overflow:auto;margin-top:8px">${rows||'<div class="fhint">Нет совпадений</div>'}</div>
   <div class="dfoot"><button class="btn ghost" data-act="modal-close">Пропустить</button><button class="btn primary" data-act="snip-apply">Применить выбранные</button></div>`,true);
 }
@@ -655,41 +696,151 @@ return files}
 function exportDstPath(){return ui.exportDst==="android"?"Android/data/com.mindblocks.blocks/files/Quests":"Документы/Cube Story/Quests"}
 function openExport(){const p=proj();const files=exportFiles();const xmls=files.filter(f=>f.path.toLowerCase().endsWith(".xml")); const metas=files.filter(f=>!f.path.endsWith("/")&&!f.path.toLowerCase().endsWith(".xml"));
 const choices=exportPluginChoices(p);
-const collHTML=_pluginExportCollisions.length?`<div class="regnote" style="margin-top:10px"><b>Переименованы квесты плагинов</b><div class="fhint">Одинаковые имена файлов внутри одного плагина были переименованы при экспорте:</div>${_pluginExportCollisions.map(c=>`<div class="fhint">• ${esc(c.plugin)}: <span class="mono">${esc(c.from)}</span> → <span class="mono">${esc(c.to)}</span></div>`).join("")}</div>`:"";
-const plugHTML=choices.length?`<div class="regnote" style="margin-top:10px"><b>Квесты плагинов</b><div class="fhint">Отметь плагины, чьи квесты нужно положить в подпапку <span class="mono">${esc(pluginExportSubdir())}/</span> внутри экспорта. Квесты проекта остаются в корне.</div>
-${choices.map(c=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="export-plugin-toggle" data-name="${escA(c.name)}" ${c.enabled?"checked":""} ${(!c.installed||!c.questCount||c.locked)?"disabled":""} style="margin-top:3px"><div><div><b>${esc(c.name)}</b> <span class="mono">v${esc(c.version)}</span>${c.scope==="builtin"?` <span class="plgtag" style="color:var(--acc,#8ab4ff)">встроенный</span>`:c.scope==="global"?` <span class="plgtag">глобальный</span>`:""}${c.bundled&&c.scope!=="builtin"?` <span class="plgtag">в комплекте</span>`:""}${!c.installed?` <span class="plgtag">не установлен</span>`:""}${!c.questCount?` <span class="plgtag">нет квестов</span>`:` <span class="plgtag">${c.questCount} квест.</span>`}</div>${c.quests.length?`<div class="fhint">${c.quests.map(esc).join(", ")}</div>`:""}</div></label>`).join("")}</div>`:"";
+const collHTML=_pluginExportCollisions.length?`<div class="regnote" style="margin-top:10px"><b>Переименованы квесты плагинов</b>${_pluginExportCollisions.map(c=>`<div class="fhint">• ${esc(c.plugin)}: <span class="mono">${esc(c.from)}</span> → <span class="mono">${esc(c.to)}</span></div>`).join("")}</div>`:"";
+const plugHTML=choices.length?`<div class="regnote" style="margin-top:10px"><b>Квесты плагинов</b>${choices.map(c=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="export-plugin-toggle" data-name="${escA(c.name)}" ${c.enabled?"checked":""} ${(!c.installed||!c.questCount||c.locked)?"disabled":""} style="margin-top:3px"><div><div><b>${esc(c.name)}</b> <span class="mono">v${esc(c.version)}</span>${c.scope==="builtin"?` <span class="plgtag" style="color:var(--acc,#8ab4ff)">встроенный</span>`:c.scope==="global"?` <span class="plgtag">глобальный</span>`:""}${c.bundled&&c.scope!=="builtin"?` <span class="plgtag">в комплекте</span>`:""}${!c.installed?` <span class="plgtag">не установлен</span>`:""}${!c.questCount?` <span class="plgtag">нет квестов</span>`:` <span class="plgtag">${c.questCount} квест.</span>`}</div>${c.quests.length?`<div class="fhint">${c.quests.map(esc).join(", ")}</div>`:""}</div></label>`).join("")}</div>`:"";
 openModal(`<h3>⇩ Экспорт проекта «${esc(p.name)}»</h3>
-<p style="font-size:12.5px;color:var(--dim)">ZIP повторяет дерево папок проекта 1:1.</p>
 ${plugHTML}
-<label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer"><input type="checkbox" data-act="export-include-plugins" ${ui.exportIncludePlugins!==false?"checked":""} style="width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:2px 0 0;accent-color:var(--acc)"><div style="min-width:0;flex:1"><b>Включать плагины в JSON проекта</b><div class="fhint">В \`.qfproject.json\` будут вложены манифесты/quests используемых плагинов (по умолчанию включено).</div></div></label>
-<pre class="xml exptree">${esc(p.name+"/\n"+files.map(f=>"  "+f.path).join("\n"))}</pre>
+<label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer"><input type="checkbox" data-act="export-include-plugins" ${ui.exportIncludePlugins!==false?"checked":""} style="width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:2px 0 0;accent-color:var(--acc)"><div style="min-width:0;flex:1"><b>Включать плагины в JSON проекта</b></div></label>
+<pre class="xml exptree">${esc(qfProjectTreeText(p.name, files.map(f=>f.path)))}</pre>
 <p style="font-size:12px;color:var(--dim)">${xmls.length} XML · ${files.length-xmls.length-metas.length} папок · ${metas.length} служебн.</p>
 ${collHTML}
 ${pluginExportDiagHTML(_pluginExportDiag)}
 <div class="dfoot"><button class="btn" data-act="export-project-json">⇩ Проект (JSON)</button><button class="btn" data-act="export-xml" ${activeQuest()?"":"disabled"}>⇩ XML текущего квеста</button><button class="btn primary" data-act="export-zip">⇩ Скачать ZIP проекта</button></div>`,true)}
+/* UI EDITOR */
+function uiEditorVisible(){return view==="uied"}
+function placeAppForView(){
+  const app=$("#app"), host=$("#uiEdPreviewHost"), page=$("#uiEdPage");
+  if(!app||!host||!page) return;
+  if(view==="uied"){ if(app.parentElement!==host) host.appendChild(app); }
+  else { if(app.parentElement!==document.body || app.nextElementSibling!==page){ document.body.insertBefore(app,page); } }
+}
+function syncUiEditorControls(){
+  const set=(id,val)=>{const el=$("#"+id); if(el) el.value=String(val);};
+  set("uiedLeftR",S.uiPanelLeft); set("uiedLeftN",S.uiPanelLeft);
+  set("uiedRightR",S.uiPanelRight); set("uiedRightN",S.uiPanelRight);
+  set("uiedZoomR",S.uiCanvasScale); set("uiedZoomN",S.uiCanvasScale);
+  set("uiedFontR",qfUiFontPct()); set("uiedFontN",qfUiFontPct());
+  set("uiedBdR",S.uiTileBd); set("uiedBdN",S.uiTileBd);
+  set("uiedPadR",S.uiTilePad); set("uiedPadN",S.uiTilePad);
+  set("uiedGapR",S.uiTileGap); set("uiedGapN",S.uiTileGap);
+  set("uiedCanvasWR",S.uiCanvasW); set("uiedCanvasWN",S.uiCanvasW);
+  const preset=$("#uiedPreset"); if(preset){
+    const v=["standard","compact","focus","custom"].includes(S.uiPreset)?S.uiPreset:"standard";
+    if(v==="custom"&&![...preset.options].some(o=>o.value==="custom")){const o=document.createElement("option");o.value="custom";o.textContent="Пользовательский";o.disabled=true;preset.appendChild(o)}
+    preset.value=v;
+  }
+  const dens=$("#uiedDensity"); if(dens) dens.value=S.uiDensity==="compact"?"compact":"standard";
+  const chk=(id,on)=>{const el=$("#"+id); if(el) el.checked=!!on;};
+  chk("uiedChkXml",!!S.showXmlTab); chk("uiedChkSaveInd",S.showSaveInd!==false); chk("uiedChkZoomCtl",S.showZoomControls!==false);
+  chk("uiedChkSideBtns",S.showSideTreeButtons!==false); chk("uiedChkBottomBtns",!!S.showBottomTreeButtons);
+  chk("uiedChkSideRename",S.sideTreeRename!==false); chk("uiedChkSideAdd",S.sideTreeAdd!==false); chk("uiedChkSideMove",!!S.showMoveButtons); chk("uiedChkSideDelete",S.sideTreeDelete!==false);
+  const sub=$("#uiedSideOpts"); if(sub) sub.style.display=S.showSideTreeButtons===false?"none":"flex";
+  const top=$("#uiEdTop"); if(top) top.hidden = ui.uiedParamsOpen===false;
+  const btn=$("#toggleParamsBtn"); if(btn){ btn.hidden=!uiEditorVisible(); btn.setAttribute("aria-expanded", ui.uiedParamsOpen===false?"false":"true"); btn.textContent=ui.uiedParamsOpen===false?"Показать параметры":"Параметры"; }
+}
+function applyUiEditorState(persist){
+  normalizeUiEditorSettings();
+  if(S.showXmlTab===false&&ui.rtab==="xml") ui.rtab="pal";
+  qfApplyUiRootAttrs();
+  if(persist){ if(typeof persistUiState==="function") persistUiState(); else save(); }
+  else { if(typeof syncUiState==="function") syncUiState(); }
+  renderAll();
+  syncUiEditorControls();
+}
+function openUiEditor(){
+  view="uied";
+  ui.uiedParamsOpen = ui.uiedParamsOpen!==false;
+  placeAppForView();
+  applyUiEditorState(false);
+  closeModal();
+}
+function closeUiEditor(){
+  if(view!=="uied") return;
+  view="editor";
+  placeAppForView();
+  renderAll();
+  syncUiEditorControls();
+}
+function uiedBindPair(rangeId,numId,cb){
+  const r=$("#"+rangeId), n=$("#"+numId); if(!r||!n) return;
+  const h=()=>{ const v=r.value; n.value=v; cb(v); };
+  const hn=()=>{ const v=n.value; r.value=v; cb(v); };
+  r.addEventListener("input",h); n.addEventListener("input",hn);
+}
+let _uiSplit=null;
+document.addEventListener("pointerdown",e=>{
+  const sp=e.target.closest("#splitL,#splitR");
+  if(!sp) return;
+  if(e.button!==0) return;
+  e.preventDefault();
+  _uiSplit={side:sp.id==="splitL"?"left":"right",startX:e.clientX,left:S.uiPanelLeft,right:S.uiPanelRight};
+  document.body.classList.add("uied-dragging");
+  sp.classList.add("on");
+  sp.setPointerCapture?.(e.pointerId);
+});
+document.addEventListener("pointermove",e=>{
+  if(!_uiSplit) return;
+  const dx=e.clientX-_uiSplit.startX;
+  if(_uiSplit.side==="left") S.uiPanelLeft=Math.min(420,Math.max(200,_uiSplit.left+dx));
+  else S.uiPanelRight=Math.min(520,Math.max(260,_uiSplit.right-dx));
+  normalizeUiEditorSettings();
+  qfApplyUiRootAttrs();
+  syncUiEditorControls();
+});
+document.addEventListener("pointerup",e=>{
+  if(!_uiSplit) return;
+  const sp=$("#"+(_uiSplit.side==="left"?"splitL":"splitR")); if(sp) sp.classList.remove("on");
+  document.body.classList.remove("uied-dragging");
+  _uiSplit=null;
+  if(typeof persistUiState==="function")persistUiState(); else save();
+  qfApplyUiRootAttrs();
+  renderAll();
+});
+
 /* СОБЫТИЯ */
 document.addEventListener("click",e=>{
 const el=e.target.closest("[data-act]");if(!el)return;const act=el.dataset.act,d=el.dataset;
 if(el.closest(".tnode")&&["node-rename","node-del","node-move","new-quest"].includes(act))e.stopPropagation();
 switch(act){
-case"settings":{ if(view==="editor") openEditorSettingsChoice(); else openSettings(); break; }
+case"settings":{ if(view==="editor"||view==="uied") openEditorSettingsChoice(); else openSettings(); break; }
 case"settings-program":closeModal();openSettings();break;
 case"settings-project":{ const p=proj(); closeModal(); if(p) openProjectSettings(p.id); else toast("Нет открытого проекта"); break; }
 case"settings-theme":{S.theme=S.theme==="dark"?"light":"dark";save();renderAll();openSettings();break}
+case"settings-reset-view":{resetUiEditorViewSettings();applyUiEditorState(true);openSettings();toast("Настройки вида сброшены");break}
+	case"uied-open":closeModal();openUiEditor();break;
+	case"uied-done":closeUiEditor();break;
+	case"uied-reset":{resetUiEditorViewSettings();applyUiEditorState(true);toast("Настройки вида сброшены");break}
+	case"uied-toggle-params":{ui.uiedParamsOpen=ui.uiedParamsOpen===false;syncUiEditorControls();break}
+case"settings-reset-all":{if(!confirm("Сбросить все настройки программы к значениям по умолчанию?"))break;resetAllSettings();openSettings();toast("Настройки сброшены");break}
+case"settings-export":qfExportSettingsJSON();break;
+case"settings-import":qfOpenImportSettingsInput();break;
 case"settings-add-font":pickCustomFont();break;
 case"go-home":view="home";clearSel();save();renderAll();break;
 case"undo":undo();break;case"redo":redo();break;
-case"rtab":ui.rtab=d.tab;renderRight();break;
+case"rtab":ui.rtab=d.tab;persistUiState();renderRight();break;
 case"pcat":ui.pcat=d.cat;renderRight();break;
 case"pal-ins":insertPal(+d.i);break;
-case"open-quest":S.qid=d.id;clearSel();save();renderAll();break;
-case"fold":{const i=ui.folded.indexOf(d.id);i<0?ui.folded.push(d.id):ui.folded.splice(i,1);renderTree();break}
+case"open-quest":{
+  const now=Date.now();
+  if(!S.autoOpenQuest){
+    const last=ui._lastQuestTap||{};
+    const dbl=last.id===d.id && (now-last.t)<450;
+    ui._lastQuestTap={id:d.id,t:now};
+    if(dbl){ ui._lastQuestTap=null; S.qid=d.id;clearSel();save();renderAll(); }
+    else { sel={type:"treeQuest",id:d.id}; selIds.clear(); renderTree(); }
+  }else{
+    S.qid=d.id;clearSel();save();renderAll();
+  }
+  break;
+}
+case"fold":{const i=ui.folded.indexOf(d.id);i<0?ui.folded.push(d.id):ui.folded.splice(i,1);persistUiState();renderTree();break}
 case"node-sel":{sel=(sel&&sel.type==="folder"&&sel.id===d.id)?null:{type:"folder",id:d.id};selIds.clear();renderTree();break}
-case"quest-props":sel={type:"quest"};selIds.clear();ui.rtab="ins";syncCanvasSel();renderRight();break;
+case"quest-props":sel={type:"quest"};selIds.clear();ui.rtab="ins";persistUiState();syncCanvasSel();renderRight();break;
 case"b-up":shiftBlk(d.id,-1);break;case"b-down":shiftBlk(d.id,1);break;
-case"b-dup":dupBlk(d.id);break;case"b-del":delBlk(d.id);break;
-case"sel-dup":duplicateSelected();break;
-case"sel-del":deleteSelected();break;
+case"b-dup":{const id=d.id; askDup("Дублировать блок","Создать копию выбранного блока?","Дублировать",()=>dupBlk(id));break;}
+case"b-del":{const id=d.id; askDelete("Удалить блок","Блок будет удалён. Действие можно отменить (Ctrl+Z).","Удалить",()=>delBlk(id));break;}
+case"sel-dup":askDup("Дублировать блоки",`Продублировать выбранные блоки (${selIds.size})?`,"Дублировать",()=>duplicateSelected());break;
+case"sel-del":askDelete("Удалить блоки",`Удалить выбранные блоки (${selIds.size})? Действие можно отменить (Ctrl+Z).`,"Удалить",()=>deleteSelected());break;
 case"sel-clear":clearSel();syncCanvasSel();renderRight();break;
 case"b-col":{const q=activeQuest(),n=q&&findBlk(q.steps,d.id)?.node;
 if(n&&n.tag==="option"&&n.attrs.auto===undefined){const i=ui.expB.indexOf(d.id);i<0?ui.expB.push(d.id):ui.expB.splice(i,1)}
@@ -698,8 +849,8 @@ renderCanvas();break}
 case"cp-toggle":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)lastTa=ta;ui.cpick=!ui.cpick;renderRight();break;}
 case"toggle-syms":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)lastTa=ta;ui.syms=!!el.checked;renderCanvas();renderRight();break;}
 case"cp-pre":setPick(d.hex);break;
-case"zoom-in":ui.zoom=Math.min(1.4,+(ui.zoom+0.1).toFixed(2));renderCanvas();break;
-case"zoom-out":ui.zoom=Math.max(0.7,+(ui.zoom-0.1).toFixed(2));renderCanvas();break;
+case"zoom-in":ui.zoom=Math.min(1.4,+(ui.zoom+0.1).toFixed(2));persistUiState();renderCanvas();break;
+case"zoom-out":ui.zoom=Math.max(0.7,+(ui.zoom-0.1).toFixed(2));persistUiState();renderCanvas();break;
 case"node-add":openAddNode(d.id||(sel&&sel.type==="folder"?sel.id:""));break;
 case"node-create":{const kind=(document.querySelector('input[name="newNodeKind"]:checked')?.value)||"quest"; const pid=d.id||""; closeModal();
  if(kind==="folder"){openPrompt("Новая папка","Новая папка","Создать",v=>{if(!v.trim())return;commit(()=>{const dest=pid?findTree(pid):null;const f=F(v.trim());if(dest&&dest.node.type==="folder")dest.node.children.push(f);else proj().tree.push(f)});toast("Папка создана")});}
@@ -717,8 +868,18 @@ if(!f){toast("Имя файла не может быть пустым");break}
 if(/[\\/:*?"<>|]/.test(f)){toast("Недопустимые символы в имени файла");break}
 if(allQuests(proj().tree).some(x=>x.q!==renameQ&&x.q.file===f)){toast("Файл с таким именем уже есть в проекте");break}
 const q=renameQ;closeModal();commit(()=>{const old=q.title;q.title=t;q.file=f;renameQuestRefs(old,t)});toast("Квест переименован");break}
-case"node-del":{const f=findTree(d.id);if(!f)break;const n=f.node;const cnt=n.type==="folder"?allQuests([n]).length:1;
-openConfirm("Удалить "+(n.type==="folder"?"папку":"квест"),`«${n.name||n.title}»${cnt?` и вложенные квесты (${cnt})`:""} будут удалены. Действие можно отменить (Ctrl+Z).`,"Удалить",()=>{commit(()=>{f.arr.splice(f.idx,1);if(S.qid&&!findTree(S.qid)){const qs=allQuests(proj().tree);S.qid=qs[0]?.q.id||null}clearSel()});toast("Удалено","Отменить",undo)});break}
+case"tree-del-selected":{
+  let id=null;
+  if(sel && (sel.type==="folder"||sel.type==="treeQuest")) id=sel.id;
+  else if(S.qid) id=S.qid;
+  if(!id){ toast("Сначала выбери папку или квест"); break; }
+  const f=findTree(id); if(!f){ toast("Не найдено"); break; }
+  const n=f.node; const cnt=n.type==="folder"?allQuests([n]).length:1;
+  askDelete("Удалить "+(n.type==="folder"?"папку":"квест"),`«${n.name||n.title}»${cnt?` и вложенные квесты (${cnt})`:""} будут удалены. Действие можно отменить (Ctrl+Z).`,"Удалить",()=>{const f2=findTree(id); if(!f2) return; commit(()=>{f2.arr.splice(f2.idx,1);if(S.qid&&!findTree(S.qid)){const qs=allQuests(proj().tree);S.qid=qs[0]?.q.id||null}clearSel()});toast("Удалено","Отменить",undo)});
+  break;
+}
+case"node-del":{const id=d.id; const f=findTree(id);if(!f)break;const n=f.node;const cnt=n.type==="folder"?allQuests([n]).length:1;
+askDelete("Удалить "+(n.type==="folder"?"папку":"квест"),`«${n.name||n.title}»${cnt?` и вложенные квесты (${cnt})`:""} будут удалены. Действие можно отменить (Ctrl+Z).`,"Удалить",()=>{const f2=findTree(id); if(!f2) return; commit(()=>{f2.arr.splice(f2.idx,1);if(S.qid&&!findTree(S.qid)){const qs=allQuests(proj().tree);S.qid=qs[0]?.q.id||null}clearSel()});toast("Удалено","Отменить",undo)});break}
 case"node-move":openMoveTree(d.id);break;
 case"move-pick":{const f=findTree(d.node);if(!f)break;const n=f.node;
 commit(()=>{f.arr.splice(f.idx,1);if(d.target==="root")proj().tree.push(n);else{const t=findTree(d.target);if(t&&t.node.type==="folder")t.node.children.push(n);else proj().tree.push(n)}});closeModal();toast("Перемещено");break}
@@ -759,12 +920,12 @@ case"proj-settings":{openProjectSettings(d.id);break;}
 case"proj-settings-rename":{const p=S.projects.find(x=>x.id===d.pid); if(!p)break; const inp=$("#psName"); const v=inp?inp.value.trim():""; if(!v){toast("Имя не может быть пустым");break} p.name=v; p.modified=Date.now(); save(); renderAll(); openProjectSettings(p.id); toast("Имя проекта сохранено"); break;}
 case"proj-gplug-toggle":{const p=S.projects.find(x=>x.id===d.pid); if(!p||!d.name)break; const pl=PLUGINS.find(x=>x.name===d.name); if(pluginIsBuiltin(pl))break; ensureProjectGlobalPluginState(p); const on=el.checked; setGlobalPluginActiveForProject(p,d.name,on); p.modified=Date.now(); save(); renderAll(); openProjectSettings(p.id); break;}
 case"proj-lplug-add":{const p=S.projects.find(x=>x.id===d.pid); if(!p||!d.name)break; if(addPluginToProject(p,d.name)){p.modified=Date.now(); save(); renderAll(); openProjectSettings(p.id); toast("Локальный плагин добавлен: "+d.name)} break;}
-case"proj-lplug-remove":{const p=S.projects.find(x=>x.id===d.pid); if(!p||!d.name)break; const used=countPluginUsage(p,d.name); const doRemove=()=>{removeProjectPlugin(p,d.name); p.modified=Date.now(); save(); renderAll(); openProjectSettings(p.id); toast("Локальный плагин убран: "+d.name)}; if(used>0){openConfirm("Убрать локальный плагин",`«${d.name}» используется в проекте (${used} блок.). Блоки останутся в дереве, но плагин будет убран из локальных подключений проекта.`,"Убрать",doRemove)} else doRemove(); break;}
+case"proj-lplug-remove":{const p=S.projects.find(x=>x.id===d.pid); if(!p||!d.name)break; const used=countPluginUsage(p,d.name); const doRemove=()=>{removeProjectPlugin(p,d.name); p.modified=Date.now(); save(); renderAll(); openProjectSettings(p.id); toast("Локальный плагин убран: "+d.name)}; if(used>0){askDelete("Убрать локальный плагин",`«${d.name}» используется в проекте (${used} блок.). Блоки останутся в дереве, но плагин будет убран из локальных подключений проекта.`,"Убрать",doRemove)} else doRemove(); break;}
 case"proj-lplug-toggle":{const p=S.projects.find(x=>x.id===d.pid); if(!p||!d.name)break; const ref=projectPluginRef(p,d.name); if(ref){ ref.exportQuests=!!el.checked; p.modified=Date.now(); save(); renderAll(); openProjectSettings(p.id);} break;}
 case"plugin-proj-add":{const p=proj();if(!p||!d.name)break;if(addPluginToProject(p,d.name)){p.modified=Date.now();save();openPlugins();toast("Плагин добавлен в проект: "+d.name)}break}
 case"plugin-proj-remove":{const p=proj();if(!p||!d.name)break;const used=countPluginUsage(p,d.name);const doRemove=()=>{removeProjectPlugin(p,d.name);p.modified=Date.now();save();openPlugins();toast("Плагин убран из проекта: "+d.name)};
-if(used>0){openConfirm("Убрать плагин из проекта",`«${d.name}» используется в проекте (${used} блок.). Блоки останутся в дереве, но плагин будет отмечен как не подключённый к проекту.`,"Убрать",doRemove)}else doRemove();break}
-case"plugin-del":{const nm=d.name;const pl=PLUGINS.find(x=>x.name===nm);if(!pl||pluginIsBundled(pl))break;openConfirm("Удалить плагин",`«${pl.name}» v${pl.version} будет удалён из установленных плагинов.`,"Удалить",()=>{if(removePlugin(nm))toast("Плагин удалён: "+nm);openPlugins()});break}
+if(used>0){askDelete("Убрать плагин из проекта",`«${d.name}» используется в проекте (${used} блок.). Блоки останутся в дереве, но плагин будет отмечен как не подключённый к проекту.`,"Убрать",doRemove)}else doRemove();break}
+case"plugin-del":{const nm=d.name;const pl=PLUGINS.find(x=>x.name===nm);if(!pl||pluginIsBundled(pl))break;askDelete("Удалить плагин",`«${pl.name}» v${pl.version} будет удалён из установленных плагинов.`,"Удалить",()=>{if(removePlugin(nm))toast("Плагин удалён: "+nm);openPlugins()});break}
 case"proj-import":closeModal();importProjectFromFolder();break;
 case"proj-import-json":closeModal();openImportProjectInput();break;
 case"export-project-json":exportProjectJSON();break;
@@ -781,6 +942,7 @@ case"snip-apply":{if(!_snipPending)break; const pending=_snipPending; _snipPendi
  else toast("Ничего не применено");
  break;}
 case"proj-new-choice":openNewProjectChoice();break;
+case"proj-import-choice":openProjectImportChoice();break;
 case"proj-new":{newProjDraft=null;openNewProjectModal();break}
 case"newproj-gplug-toggle":{if(!newProjDraft||!d.name)break;const pl=PLUGINS.find(x=>x.name===d.name); if(pluginIsBuiltin(pl))break; syncNewProjDraftName();const on=el.checked;newProjDraft.disabledGlobal=newProjDraft.disabledGlobal.filter(x=>x!==d.name);if(!on)newProjDraft.disabledGlobal.push(d.name);openNewProjectModal();break}
 case"newproj-lplug-add":{if(!newProjDraft||!d.name)break;syncNewProjDraftName();if(!newProjDraft.localNames.includes(d.name))newProjDraft.localNames.push(d.name);openNewProjectModal();break}
@@ -789,16 +951,41 @@ case"newproj-lplug-import":{syncNewProjDraftName();importPluginsFromFolder("newp
 case"proj-create":{if(!newProjDraft)break;syncNewProjDraftName();const draft=newProjDraft;const name=draft.name.trim();if(!name){toast("Имя не может быть пустым");break}const p={id:uid(),name,plugins:[],disabledGlobalPlugins:draft.disabledGlobal.filter(n=>PLUGINS.some(x=>x.name===n&&x.global)),enabledGlobalPlugins:[],globalSeen:PLUGINS.filter(x=>x.global).map(x=>x.name),tree:[],modified:Date.now()};for(const nm of draft.localNames){addPluginToProject(p,nm)}newProjDraft=null;S.projects.push(p);S.pid=p.id;S.qid=null;clearSel();undoStack=[];redoStack=[];view="editor";save();closeModal();renderAll();toast("Проект создан — добавь первый квест");break}
 case"proj-rename":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;openPrompt("Имя проекта",p.name,"Сохранить",v=>{if(v.trim()){p.name=v.trim();p.modified=Date.now();save();renderAll()}});break}
 case"proj-dup":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;
-openConfirm("Дублировать проект",`Вы точно хотите продублировать проект «${p.name}»?`,"Дублировать",()=>{
+askDup("Дублировать проект",`Вы точно хотите продублировать проект «${p.name}»?`,"Дублировать",()=>{
 const c=clone(p);c.id=uid();c.name=p.name+" (копия)";c.modified=Date.now();delete c.dir;delete c.diskFiles;
 (function reid(arr){for(const n of arr){n.id=uid();if(n.type==="folder")reid(n.children);else if(n.type==="quest")walkBlk(n.steps,x=>x.id=uid())}})(c.tree);
 S.projects.push(c);save();renderAll();toast("Проект продублирован")});break}
+case"open-trash":openTrash();break;
+case"trash-restore":{
+  const i=+d.i; const it=(S.projectTrash||[])[i]; if(!it||!it.project) break;
+  const p=it.project; if(S.projects.some(x=>x.id===p.id)) p.id=uid();
+  S.projects.push(p); S.projectTrash.splice(i,1); save(); renderAll(); openTrash(); toast("Проект восстановлен");
+  break;
+}
+case"trash-del":{
+  const i=+d.i; const it=(S.projectTrash||[])[i]; if(!it) break;
+  const doDel=()=>{ const it2=(S.projectTrash||[])[i]; if(!it2) return; S.projectTrash.splice(i,1); save(); openTrash(); toast("Удалено из корзины"); };
+  if(S.confirmDelete===false){doDel();break;}
+  confirmFn=doDel;
+  openModal(`<h3>Удалить из корзины</h3><p style="color:var(--dim);font-size:13px">${esc("«"+((it.project&&it.project.name)||"Проект")+"» будет удалён безвозвратно.").replace(/\n/g,"<br>")}</p><div class="dfoot"><button class="btn ghost" data-act="open-trash">Отмена</button><button class="btn danger" data-act="confirm-ok">Удалить</button></div>`);
+  break;
+}
+case"trash-empty":{
+  if(!(S.projectTrash||[]).length) break;
+  const doEmpty=()=>{ S.projectTrash=[]; save(); openTrash(); toast("Корзина очищена"); };
+  if(S.confirmDelete===false){doEmpty();break;}
+  confirmFn=doEmpty;
+  openModal(`<h3>Очистить корзину</h3><p style="color:var(--dim);font-size:13px">Все проекты в корзине будут удалены безвозвратно.</p><div class="dfoot"><button class="btn ghost" data-act="open-trash">Отмена</button><button class="btn danger" data-act="confirm-ok">Очистить</button></div>`);
+  break;
+}
 case"proj-del":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;
-openConfirm("Удалить проект",`«${p.name}» и все его квесты будут удалены.`,"Удалить",()=>{
-const idx=S.projects.indexOf(p);lastDeleted={p,idx};S.projects.splice(idx,1);
-if(!S.projects.length)S.projects.push({id:uid(),name:"Мой проект",plugins:[],tree:[],modified:Date.now()});
-if(S.pid===p.id){S.pid=S.projects[0].id;S.qid=allQuests(proj().tree)[0]?.q.id||null}
-save();renderAll();toast("Проект удалён","Отменить",()=>{if(lastDeleted){S.projects.splice(Math.min(lastDeleted.idx,S.projects.length),0,lastDeleted.p);lastDeleted=null;save();renderAll()}})});break}
+ const toTrash=S.projectDeleteMode!=="delete";
+ const msg=toTrash?`«${p.name}» будет перемещён в корзину. Его можно будет восстановить в течение ${Math.max(1,+(S.trashDays||30))} дн.`:`«${p.name}» и все его квесты будут удалены без возможности восстановления.`;
+ askDelete("Удалить проект",msg,"Удалить",()=>{
+  const idx=S.projects.findIndex(x=>x.id===p.id); if(idx<0) return;
+  if(toTrash){ moveProjectToTrash(p,idx); save(); renderAll(); toast("Проект в корзине","Открыть корзину",()=>openTrash()); }
+  else { deleteProjectHard(p,idx); save(); renderAll(); toast("Проект удалён"); }
+ });break}
 case"reg-sel":ui.regTag=d.tag;openRegistry();break;
 case"reg-tab":ui.regTab=d.t;openRegistry();break;
 case"export-plugin-toggle":{const p=proj();if(!p||!d.name)break;const pl=PLUGINS.find(x=>x.name===d.name); if(pluginIsBuiltin(pl))break; setProjectPluginExport(p,d.name,el.checked);p.modified=Date.now();save();openExport();break}
@@ -811,16 +998,64 @@ case"toast-act":{const t=$("#"+d.t);const fn=t?._fn;t?.remove();fn&&fn();break}
 });
 document.addEventListener("input",e=>{
  const _t=e.target;
+ const ua=_t&&_t.dataset&&_t.dataset.act||"";
+ if(ua.startsWith("uied-")){
+  const pair=(a,b,val)=>{const A=$("#"+a),B=$("#"+b); if(A)A.value=String(val); if(B)B.value=String(val);};
+  const num=(def,min,max)=>{const v=parseFloat(_t.value); return Math.min(max,Math.max(min,isFinite(v)?Math.round(v):def));};
+  switch(ua){
+   case"uied-left":{const v=num(S.uiPanelLeft,200,420);S.uiPanelLeft=v;pair("uiedLeftR","uiedLeftN",v);qfMarkUiCustom();break}
+   case"uied-right":{const v=num(S.uiPanelRight,260,520);S.uiPanelRight=v;pair("uiedRightR","uiedRightN",v);qfMarkUiCustom();break}
+   case"uied-canvas-scale":{const v=num(S.uiCanvasScale,70,140);S.uiCanvasScale=v;pair("uiedZoomR","uiedZoomN",v);qfMarkUiCustom();break}
+   case"uied-font":{const v=num(qfUiFontPct(),80,140);qfSyncUiFontFromPct(v);pair("uiedFontR","uiedFontN",v);qfMarkUiCustom();break}
+   case"uied-bd":{const v=num(S.uiTileBd,1,4);S.uiTileBd=v;pair("uiedBdR","uiedBdN",v);qfMarkUiCustom();break}
+   case"uied-pad":{const v=num(S.uiTilePad,6,20);S.uiTilePad=v;pair("uiedPadR","uiedPadN",v);qfMarkUiCustom();break}
+   case"uied-gap":{const v=num(S.uiTileGap,4,20);S.uiTileGap=v;pair("uiedGapR","uiedGapN",v);qfMarkUiCustom();break}
+   case"uied-canvas-w":{let v=num(S.uiCanvasW,600,1000);v=Math.round(v/10)*10;S.uiCanvasW=v;pair("uiedCanvasWR","uiedCanvasWN",v);qfMarkUiCustom();break}
+   case"uied-show-xml":S.showXmlTab=!!_t.checked;if(!S.showXmlTab&&ui.rtab==="xml")ui.rtab="pal";break;
+   case"uied-show-saveind":S.showSaveInd=!!_t.checked;break;
+   case"uied-show-zoomctl":S.showZoomControls=!!_t.checked;break;
+   case"uied-show-side":S.showSideTreeButtons=!!_t.checked;break;
+   case"uied-show-bottom":S.showBottomTreeButtons=!!_t.checked;break;
+   case"uied-side-rename":S.sideTreeRename=!!_t.checked;break;
+   case"uied-side-add":S.sideTreeAdd=!!_t.checked;break;
+   case"uied-side-move":S.showMoveButtons=!!_t.checked;break;
+   case"uied-side-delete":S.sideTreeDelete=!!_t.checked;break;
+   default:break;
+  }
+  if(ua.startsWith("uied-")){
+   normalizeUiEditorSettings();
+   if(typeof persistUiState==="function")persistUiState(); else save();
+   qfApplyUiRootAttrs();
+   renderAll();
+   return;
+  }
+ }
  if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-trash-days"){const v=Math.max(1,Math.min(3650,parseInt(_t.value,10)||30));S.trashDays=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-auto-open-quest"){S.autoOpenQuest=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-move"){S.showMoveButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-side-tree"){S.showSideTreeButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); openSettings(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-bottom-tree"){S.showBottomTreeButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); openSettings(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-side-rename"){S.sideTreeRename=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-side-add"){S.sideTreeAdd=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-side-delete"){S.sideTreeDelete=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-delete"){S.confirmDelete=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-duplicate"){S.confirmDuplicate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-block-move"){S.showBlockMoveButton=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
- if(_t&&_t.dataset&&_t.dataset.act==="settings-show-xml"){S.showXmlTab=!!_t.checked;if(!S.showXmlTab&&ui.rtab==="xml")ui.rtab="pal";try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-saveind"){S.showSaveInd=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-zoomctl"){S.showZoomControls=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
+ if(_t&&_t.dataset&&_t.dataset.act==="settings-show-xml"){S.showXmlTab=!!_t.checked;qfMarkUiCustom();if(!S.showXmlTab&&ui.rtab==="xml")ui.rtab="pal";persistUiState();renderAll(); return;}
 });
 document.addEventListener("change",e=>{
 const _t=e.target;
 if(_t && _t.dataset && _t.dataset.act==="settings-font"){applyFont(_t.value,true);return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-ui-preset"){const v=_t.value;if(qfSetUiPreset(v)){persistUiState();renderAll();openSettings()}return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-density"){S.uiDensity=_t.value==="compact"?"compact":"standard";qfMarkUiCustom();persistUiState();renderAll();openSettings();return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-font-scale"){const v=_t.value;S.uiFontScale=["small","normal","large"].includes(v)?v:"normal";qfMarkUiCustom();persistUiState();renderAll();openSettings();return;}
+	if(_t&&_t.dataset&&_t.dataset.act==="uied-preset"){const v=_t.value;if(qfSetUiPreset(v)){if(typeof persistUiState==="function")persistUiState(); else save();qfApplyUiRootAttrs();renderAll();}return;}
+	if(_t&&_t.dataset&&_t.dataset.act==="uied-density"){S.uiDensity=_t.value==="compact"?"compact":"standard";qfMarkUiCustom();if(typeof persistUiState==="function")persistUiState(); else save();qfApplyUiRootAttrs();renderAll();return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-project-delete-mode"){const v=_t.value; S.projectDeleteMode=v==="delete"?"delete":"trash"; try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-match"){const v=_t.value; S.snippetMatchMode=["off","manual","auto"].includes(v)?v:"manual"; if(S.snippetMatchMode==="auto" && !["ask","skip"].includes(S.snippetAutoAmbiguous)) S.snippetAutoAmbiguous="ask"; try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} toast("Настройка распознавания сниппетов сохранена"); openSettings(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-auto-ambiguous"){const v=_t.value; S.snippetAutoAmbiguous=["ask","skip"].includes(v)?v:"ask"; try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} toast("Настройка распознавания сниппетов сохранена"); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="export-include-plugins"){ui.exportIncludePlugins=!!_t.checked; return;}
@@ -1079,16 +1314,17 @@ let ins=Math.min(Math.max(0,idx-before),arr.length);for(const n of nodes){arr.sp
 selIds=new Set(nodes.map(n=>n.id));sel={type:"block",id:nodes[nodes.length-1].id}});
 if(nodes.length>1)toast(`Перемещено блоков: ${nodes.length}`);
 });
-window.addEventListener("beforeunload",()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+window.addEventListener("beforeunload",()=>{syncUiState();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 const p=proj();if(p&&p.dir)syncProjectFolder(p).catch(()=>{});});
 /* СТАРТ */
 (async function(){
-const fresh=!load();S=load()||seed();const hadSettingsSeen=typeof S.settingsSeen==="boolean";normalizeSettings();if(!fresh&&!hadSettingsSeen)S.settingsSeen=true;normalizeAllProjectPlugins();loadPluginRegistry();if(PLUGIN_DIR)reloadPluginsFromNative(false).catch(()=>{});
+const loaded=load();const fresh=!loaded;S=loaded||seed();const hadSettingsSeen=typeof S.settingsSeen==="boolean";normalizeSettings();if(!fresh&&!hadSettingsSeen)S.settingsSeen=true;trashPurge();normalizeAllProjectPlugins();loadPluginRegistry();if(PLUGIN_DIR)reloadPluginsFromNative(false).catch(()=>{});
 await restoreCustomFonts();
 await applyFont(S.font||'JetBrainsMono NF',false);
 const fill=(id,arr)=>{$("#"+id).innerHTML=arr.map(v=>`<option value="${escA(v)}">`).join("")};
 fill("dl-mob",MOBS);fill("dl-item",ITEMS);fill("dl-recipe",RECIPES);fill("dl-color",COLORS);fill("dl-ui",UIIDS);
 $("#dl-npc").innerHTML=NPC.map(([k,ru])=>`<option value="${k}">${ru}</option>`).join("");
+restoreUiState();
 renderAll();
 if(fresh)toast("Демо-проекты загружены. Всё сохраняется локально в браузере.");
 if(!NPC.length&&!MOBS.length&&!ITEMS.length&&!RECIPES.length)toast("Словари не загружены: пикеры будут пустыми");
