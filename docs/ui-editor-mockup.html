@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuestForge — макет визуального редактора интерфейса (ПК)</title>
+<style>
+  :root{
+    --bg:#171a1f;--bg2:#1d2229;--bg3:#232933;--tx:#e6ebf2;--dim:#98a4b3;
+    --line:#3a4250;--acc:#d39a52;--acc2:#f0c06a;--ok:#7fb069;--bad:#d96c6c;
+    --left:280px;--right:340px;--font:14px;--tile-bd:1px;--tile-pad:10px;--tile-gap:8px;--radius:4px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#0f1216;color:var(--tx);font:14px/1.45 "JetBrainsMono NF",ui-monospace,monospace}
+  .wrap{max-width:1400px;margin:0 auto;padding:20px}
+  h1{font-size:18px;margin:0 0 6px;color:var(--acc2)}
+  p.lead{margin:0 0 18px;color:var(--dim);font-size:13px}
+  .layout{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start}
+  .panel{background:var(--bg2);border:1px solid var(--line);padding:14px}
+  .panel h2{margin:0 0 12px;font-size:13px;color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
+  .row{margin:10px 0}
+  .row label{display:block;font-size:12px;color:var(--dim);margin-bottom:6px}
+  .ctrl{display:flex;gap:10px;align-items:center}
+  .ctrl input[type=range]{flex:1;min-width:0}
+  .ctrl input[type=number]{width:76px;background:var(--bg);color:var(--tx);border:1px solid var(--line);padding:6px 8px;font:inherit}
+  .val{min-width:46px;text-align:right;color:var(--dim);font-size:12px}
+  .btn{background:var(--bg3);color:var(--tx);border:1px solid var(--line);padding:8px 12px;font:inherit;cursor:pointer}
+  .btn:hover{border-color:var(--acc)}
+  .btn.primary{background:#3a2d18;border-color:var(--acc);color:var(--acc2)}
+  .btn.danger{color:#f2b0b0;border-color:#6a3a3a}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .note{margin-top:14px;padding:10px 12px;border:1px dashed #5a4a2a;color:#d8c7a0;font-size:12px;background:#1b1914}
+  /* preview */
+  .previewShell{background:var(--bg2);border:1px solid var(--line);padding:10px}
+  .previewTitle{font-size:12px;color:var(--dim);margin-bottom:8px;display:flex;justify-content:space-between;gap:10px}
+  .app{border:1px solid var(--line);background:var(--bg);min-height:620px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+  .top{height:46px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 10px;background:#1a1f26;font-size:12px}
+  .top .brand{color:var(--acc2);font-weight:700;margin-right:8px}
+  .top .pill{padding:4px 8px;border:1px solid var(--line);color:var(--dim)}
+  .body{flex:1;display:grid;grid-template-columns:var(--left) 8px minmax(0,1fr) 8px var(--right);min-height:0}
+  .side,.center,.right{min-width:0;min-height:0;overflow:auto}
+  .side{border-right:0;background:#161a20;padding:10px}
+  .right{border-left:0;background:#161a20;padding:10px}
+  .center{padding:12px;background:#14181d}
+  .split{background:#20262f;cursor:col-resize;position:relative}
+  .split:hover,.split.active{background:#3a2f1d}
+  .split::after{content:"";position:absolute;top:50%;left:50%;width:2px;height:36px;transform:translate(-50%,-50%);background:var(--acc);opacity:.7;border-radius:2px}
+  .secTitle{font-size:11px;color:var(--dim);text-transform:uppercase;margin:4px 0 8px;letter-spacing:.04em}
+  .treeItem{padding:7px 8px;border:1px solid transparent;color:#c9d3df;font-size:12px;margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .treeItem.sel{border-color:#6a5632;background:#2a241a;color:var(--acc2)}
+  .treeItem.folder{color:#d7c08a}
+  .canvasHead{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}
+  .canvasHead .name{font-size:13px;color:var(--acc2)}
+  .canvasHead .meta{font-size:11px;color:var(--dim)}
+  .block{border:var(--tile-bd) solid #5a6472;background:#1f252d;margin:0 0 var(--tile-gap);padding:var(--tile-pad);font-size:var(--font)}
+  .block .btitle{color:var(--acc2);font-size:calc(var(--font) - 1px);margin-bottom:4px}
+  .block .btext{color:#d7dee7}
+  .block.sel{border-color:var(--acc);box-shadow:inset 0 0 0 1px rgba(211,154,82,.25)}
+  .insField{margin:8px 0}
+  .insField label{display:block;font-size:11px;color:var(--dim);margin-bottom:4px}
+  .insField .fake{height:30px;border:1px solid var(--line);background:var(--bg);padding:6px 8px;font-size:12px;color:#b8c3d0}
+  .badge{display:inline-block;padding:2px 6px;border:1px solid #5a4a2a;color:var(--acc2);font-size:11px;margin-left:6px}
+  .hint{font-size:11px;color:var(--dim);margin-top:10px;line-height:1.5}
+  @media (max-width:1100px){.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Макет: визуальный редактор интерфейса (ПК-версия)</h1>
+  <p class="lead">Это отдельный макет для согласования вида. Здесь можно подвигать разделители и ползунки, но панели нельзя перетаскивать/переставлять местами.</p>
+
+  <div class="layout">
+    <div class="panel">
+      <h2>Настройки вида</h2>
+
+      <div class="row">
+        <label>Ширина левой панели (проект/дерево)</label>
+        <div class="ctrl">
+          <input id="leftR" type="range" min="200" max="420" value="280">
+          <input id="leftN" type="number" min="200" max="420" value="280">
+        </div>
+      </div>
+
+      <div class="row">
+        <label>Ширина правой панели (палитра/инспектор)</label>
+        <div class="ctrl">
+          <input id="rightR" type="range" min="260" max="520" value="340">
+          <input id="rightN" type="number" min="260" max="520" value="340">
+        </div>
+      </div>
+
+      <div class="row">
+        <label>Размер шрифта в блоках</label>
+        <div class="ctrl">
+          <input id="fontR" type="range" min="12" max="20" value="14">
+          <input id="fontN" type="number" min="12" max="20" value="14">
+        </div>
+      </div>
+
+      <div class="row">
+        <label>Толщина рамки плиток (блоков)</label>
+        <div class="ctrl">
+          <input id="bdR" type="range" min="1" max="4" value="1">
+          <input id="bdN" type="number" min="1" max="4" value="1">
+        </div>
+      </div>
+
+      <div class="row">
+        <label>Внутренний отступ плиток</label>
+        <div class="ctrl">
+          <input id="padR" type="range" min="4" max="22" value="10">
+          <input id="padN" type="number" min="4" max="22" value="10">
+        </div>
+      </div>
+
+      <div class="row">
+        <label>Расстояние между плитками</label>
+        <div class="ctrl">
+          <input id="gapR" type="range" min="2" max="20" value="8">
+          <input id="gapN" type="number" min="2" max="20" value="8">
+        </div>
+      </div>
+
+      <div class="btns">
+        <button class="btn" id="reset">Сбросить вид</button>
+        <button class="btn primary" id="pretendSave">Применить (макет)</button>
+      </div>
+
+      <div class="note">
+        <b>Что это демонстрирует:</b><br>
+        1) размеры панелей меняются ползунками и перетаскиванием разделителей на превью;<br>
+        2) плитки/шрифт меняются визуально;<br>
+        3) панели нельзя переставить местами — только менять размеры.
+      </div>
+      <div class="hint">
+        Вопросы к согласованию перед внедрением: какие именно параметры нужны (кроме этих), нужна ли настройка высоты верхней панели/масштаба дерева, и считать ли «толщину плиток» именно рамкой или чем-то другим.
+      </div>
+    </div>
+
+    <div class="previewShell">
+      <div class="previewTitle">
+        <span>Превью рабочего окна</span>
+        <span id="state">лево: 280px · право: 340px · шрифт: 14px</span>
+      </div>
+      <div class="app" id="app">
+        <div class="top">
+          <span class="brand">QuestForge</span>
+          <span class="pill">Проект</span>
+          <span class="pill">Квест</span>
+          <span class="pill">Экспорт</span>
+          <span style="margin-left:auto;color:var(--dim)">настройки вида (макет)</span>
+        </div>
+        <div class="body" id="body">
+          <aside class="side">
+            <div class="secTitle">Проект</div>
+            <div class="treeItem folder"> Глава 1/</div>
+            <div class="treeItem sel">   intro_quest.xml</div>
+            <div class="treeItem">   tavern.xml</div>
+            <div class="treeItem folder"> Побочные/</div>
+            <div class="treeItem">   herbs.xml</div>
+          </aside>
+          <div class="split" id="splitL" title="Потянуть для изменения ширины левой панели"></div>
+          <main class="center">
+            <div class="canvasHead">
+              <div class="name">intro_quest <span class="badge">квест</span></div>
+              <div class="meta">превью плиток</div>
+            </div>
+            <div class="block">
+              <div class="btitle">description</div>
+              <div class="btext">Приветствие и ввод в задание.</div>
+            </div>
+            <div class="block sel">
+              <div class="btitle">step #start</div>
+              <div class="btext">NPC: «Нужна помощь у старых руин».</div>
+            </div>
+            <div class="block">
+              <div class="btitle">option</div>
+              <div class="btext">«Согласиться» → step_2</div>
+            </div>
+            <div class="block">
+              <div class="btitle">reward</div>
+              <div class="btext">Опыт +100, предмет: potion_small</div>
+            </div>
+          </main>
+          <div class="split" id="splitR" title="Потянуть для изменения ширины правой панели"></div>
+          <aside class="right">
+            <div class="secTitle">Инспектор</div>
+            <div class="insField"><label>Тип блока</label><div class="fake">step</div></div>
+            <div class="insField"><label>ID</label><div class="fake">start</div></div>
+            <div class="insField"><label>Текст</label><div class="fake">NPC: «Нужна помощь…»</div></div>
+            <div class="hint">Правая панель остаётся на месте; меняется только ширина.</div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const root=document.documentElement;
+  const $=id=>document.getElementById(id);
+  const state={left:280,right:340,font:14,bd:1,pad:10,gap:8};
+  const defs={...state};
+  function clamp(v,min,max){v=Number(v); if(!Number.isFinite(v)) v=min; return Math.max(min,Math.min(max,Math.round(v)));}
+  function apply(){
+    root.style.setProperty('--left',state.left+'px');
+    root.style.setProperty('--right',state.right+'px');
+    root.style.setProperty('--font',state.font+'px');
+    root.style.setProperty('--tile-bd',state.bd+'px');
+    root.style.setProperty('--tile-pad',state.pad+'px');
+    root.style.setProperty('--tile-gap',state.gap+'px');
+    $('leftR').value=$('leftN').value=state.left;
+    $('rightR').value=$('rightN').value=state.right;
+    $('fontR').value=$('fontN').value=state.font;
+    $('bdR').value=$('bdN').value=state.bd;
+    $('padR').value=$('padN').value=state.pad;
+    $('gapR').value=$('gapN').value=state.gap;
+    $('state').textContent=`лево: ${state.left}px · право: ${state.right}px · шрифт: ${state.font}px`;
+  }
+  function bind(key,range, num, min, max){
+    const sync=(v)=>{state[key]=clamp(v,min,max); apply();};
+    $(range).addEventListener('input',e=>sync(e.target.value));
+    $(num).addEventListener('input',e=>sync(e.target.value));
+  }
+  bind('left','leftR','leftN',200,420);
+  bind('right','rightR','rightN',260,520);
+  bind('font','fontR','fontN',12,20);
+  bind('bd','bdR','bdN',1,4);
+  bind('pad','padR','padN',4,22);
+  bind('gap','gapR','gapN',2,20);
+  $('reset').addEventListener('click',()=>{Object.assign(state,defs);apply();});
+  $('pretendSave').addEventListener('click',()=>{alert('Макет: в реальной версии это сохранит настройки вида проекта/программы.');});
+
+  // drag splitters
+  function dragSplit(handle, key, min, max, invert){
+    let startX=0,startVal=0,on=false;
+    const move=(e)=>{
+      if(!on) return;
+      const dx=(e.clientX-startX) * (invert?-1:1);
+      state[key]=clamp(startVal+dx,min,max);
+      apply();
+    };
+    const up=()=>{on=false; handle.classList.remove('active'); window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',up);};
+    handle.addEventListener('pointerdown',(e)=>{
+      on=true; startX=e.clientX; startVal=state[key]; handle.classList.add('active');
+      handle.setPointerCapture && handle.setPointerCapture(e.pointerId);
+      window.addEventListener('pointermove',move); window.addEventListener('pointerup',up);
+    });
+  }
+  dragSplit($('splitL'),'left',200,420,false);
+  dragSplit($('splitR'),'right',260,520,true);
+  apply();
+})();
+</script>
+</body>
+</html>
