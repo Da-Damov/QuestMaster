@@ -58,7 +58,9 @@ def pairs(rs): return [[r['Системное имя'], r.get('Русский п
 J = lambda v: json.dumps(v, ensure_ascii=False)
 
 # ── реестр ──
-reg = D/'registry.yaml'
+reg = D/'plugins'/'builtin'/'System'/'registry.yaml'
+if not reg.exists():
+    reg = D/'registry.yaml'
 if reg.exists():
     body = reg.read_text(encoding='utf-8').rstrip()
     new = 'const REGISTRY_YAML=`' + body + '`;'

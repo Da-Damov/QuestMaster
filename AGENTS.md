@@ -17,10 +17,11 @@ Source of truth — `reference/src/shared/` (общий код) и `reference/sr
 ЖЁСТКИЙ КОНТРАКТ (нарушение ломает сборку или игру):
 1. Зоны между /*QF-REGISTRY-BEGIN*/…/*QF-REGISTRY-END*/, /*QF-DATA-BEGIN*/…/*QF-DATA-END*/ и
    /*QF-BUNDLED-PLUGINS-BEGIN*/…/*QF-BUNDLED-PLUGINS-END*/ в source JS-модулях на сборке
-   ЗАМЕНЯЮТСЯ содержимым `data/registry.yaml`, `data/dictionaries/*.yaml` и `data/plugins/*`.
+   ЗАМЕНЯЮТСЯ содержимым `data/plugins/builtin/System/registry.yaml` (или fallback `data/registry.yaml`),
+   `data/dictionaries/*.yaml` и `data/plugins/*`.
    Не меняй их содержимое, не двигай и не удаляй маркеры, не добавляй внутрь код.
    Если задача требует правки реестра/словарей/встроенных плагинов — остановись и скажи об этом:
-   реестр живёт в `data/registry.yaml`, списки — в `data/dictionaries/*.yaml`, bundled — в `data/plugins/`.
+   реестр живёт в `data/plugins/builtin/System/registry.yaml`, списки — в `data/dictionaries/*.yaml`, bundled — в `data/plugins/`.
 2. `</body>` — последний значимый тег собранного HTML: перед ним `prepare-web.sh` вставляет `bridge.js`.
    В source это обеспечивают `99-tail.html` и ассемблер; не ломай хвост документа.
 3. Никаких внешних ресурсов: без CDN, без `<script src>/<link href>` в сеть, без fetch/http.
