@@ -316,7 +316,7 @@ function insertPal(i){const e=PALETTE[i];const q=activeQuest();
  const t=resolveTarget(e.tag);
  if(!t){const base=pluginBaseTag(e.tag);toast(STEP_TAGS.includes(base)?"Открой квест":TAGS[e.tag]?.plug?`Сначала выбери контейнер, куда вставляется блок (как <${base}>)`:"Сначала выбери контейнер на холсте (тап по блоку)");return}
  const node=makePresetNode(e,q);
- commit(()=>{if(node.plugin)setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");t.arr.splice(t.idx,0,node);sel={type:"block",id:node.id};ui.mtab="canvas";closeSheet()});
+ commit(()=>{if(node.plugin){const _pl=PLUGINS.find(x=>x.name===node.plugin); if(_pl&&!_pl.global&&!pluginIsBuiltin(_pl)) setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");}t.arr.splice(t.idx,0,node);sel={type:"block",id:node.id};ui.mtab="canvas";closeSheet()});
  requestAnimationFrame(()=>document.querySelector(`#canvas [data-uid="${node.id}"]`)?.scrollIntoView({block:"center",behavior:"smooth"}));
  toast("Добавлено: "+(e.ru||TAGS[e.tag].ru))}
 function delBlk(id){const q=activeQuest();const f=findBlk(q.steps,id);if(!f)return;

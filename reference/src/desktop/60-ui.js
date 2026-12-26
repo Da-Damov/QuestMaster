@@ -304,7 +304,7 @@ if(e.sys&&q.steps.some(s=>s.attrs.id===e.preset.attrs.id)){toast(`Шаг ${e.pre
 const t=resolveTarget(e.tag);
 if(!t){const base=pluginBaseTag(e.tag);toast(STEP_TAGS.includes(base)?"Открой квест":TAGS[e.tag]?.plug?`Сначала выбери контейнер, куда вставляется блок (как <${base}>)`:"Сначала выбери контейнер (шаг, опцию, info…) на холсте");return}
 const node=makePresetNode(e,q);
-commit(()=>{if(node.plugin)setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");t.arr.splice(t.idx,0,node);setSel(node.id);ui.rtab="ins"});
+commit(()=>{if(node.plugin){const _pl=PLUGINS.find(x=>x.name===node.plugin); if(_pl&&!_pl.global&&!pluginIsBuiltin(_pl)) setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");}t.arr.splice(t.idx,0,node);setSel(node.id);ui.rtab="ins"});
 requestAnimationFrame(()=>document.querySelector(`#canvas [data-uid="${node.id}"]`)?.scrollIntoView({block:"center",behavior:"smooth"}));
 toast("Добавлено: "+(e.ru||TAGS[e.tag].ru))}
 function delBlk(id){const q=activeQuest();const f=findBlk(q.steps,id);if(!f)return;
@@ -1306,7 +1306,7 @@ if(ctx.type==="pal"){const entry=PALETTE[ctx.i];
 if(entry.sys&&q.steps.some(s=>s.attrs.id===entry.preset.attrs.id)){toast(`Шаг ${entry.preset.attrs.id} уже есть в квесте`);return}
 if(!check(entry.tag)){toast(parentUid===null&&STEP_TAGS.includes(pluginBaseTag(entry.tag))?"Шаги живут на верхнем уровне квеста":`Нельзя вложить <${entry.tag}> сюда`);return}
 const node=makePresetNode(entry,q);
-commit(()=>{if(node.plugin)setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");arr.splice(Math.min(idx,arr.length),0,node);setSel(node.id);ui.rtab="ins"});toast("Добавлено: "+(entry.ru||TAGS[entry.tag].ru));return}
+commit(()=>{if(node.plugin){const _pl=PLUGINS.find(x=>x.name===node.plugin); if(_pl&&!_pl.global&&!pluginIsBuiltin(_pl)) setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");}arr.splice(Math.min(idx,arr.length),0,node);setSel(node.id);ui.rtab="ins"});toast("Добавлено: "+(entry.ru||TAGS[entry.tag].ru));return}
 const uids=ctx.type==="multi"?ctx.uids:[ctx.uid];
 for(const id of uids){const f=findBlk(q.steps,id);if(!f)return;
 if(parentUid&&(parentUid===id||isDesc(id,parentUid))){toast("Нельзя вложить блок в самого себя");return}
