@@ -93,7 +93,7 @@ function fieldHTML(f,n){const v=n.attrs[f.k]??"";const req=f.req?`<span class="r
  else{
   if(f.list){
     const opts=listOptions(f.list).map(o=>`<option value="${escA(String(o))}">${esc(String(o))}</option>`).join("");
-    inp=`<div class="combo"><input ${base} value="${escA(v)}" placeholder="${escA(f.ph||"")}" autocomplete="off"><span class="combo-pick"><button class="btn" type="button" tabindex="-1">▾</button><select data-act="combo-pick" data-target-uid="${escA(n.id)}" data-target-key="${escA(f.k)}" aria-label="Выбрать"><option value=""></option>${opts}</select></span></div>`;
+    inp=`<div class="combo"><input ${base} value="${escA(v)}" placeholder="${escA(f.ph||"")}" autocomplete="off"><span class="combo-pick"><button class="btn" type="button" tabindex="-1">▾</button><select data-act="combo-pick" data-target-uid="${escA(n.id)}" data-target-key="${escA(f.k)}" aria-label="Выбрать"><option value="__qf_pick__" selected disabled hidden></option><option value="">— очистить —</option>${opts}</select></span></div>`;
   } else inp=`<input ${base} value="${escA(v)}" placeholder="${escA(f.ph||"")}">`;
  }
  return`<div class="field"><label>${esc(f.ru)} ${req}<span class="mono" style="opacity:.6">${f.k}</span></label>${inp}</div>`}
@@ -146,8 +146,8 @@ function inspectorHTML(){const q=activeQuest();
   <div class="field"><label>NPC</label><select data-qkey="npc">${NPC.map(([k,ru])=>`<option value="${k}"${q.npc===k?" selected":""}>${ru} (${k})</option>`).join("")}</select></div>
   <div class="field"><label>Музыка (music)</label><select data-qkey="music"><option value="">— не указано —</option>${MUSIC.map(m=>`<option value="${escA(m)}"${(q.music||"")===m?" selected":""}>${esc(m)}</option>`).join("")}</select></div>
   <div class="field"><label class="row" style="cursor:pointer"><input type="checkbox" data-qkey="daily" ${q.daily?"checked":""} style="width:auto"> Ежедневный квест &lt;daily/&gt;</label></div>
-  <div class="field"><label>Гейт: квест (title, регистр важен)</label><div class="combo"><input data-qkey="gate.quest" value="${escA(g.quest)}" placeholder="пусто — без гейта" autocomplete="off"><span class="combo-pick"><button class="btn" type="button" tabindex="-1">▾</button><select data-act="combo-pick-q" data-qkey-target="gate.quest" aria-label="Выбрать квест"><option value=""></option>${gateQOpts}</select></span></div></div>
-  <div class="field"><label>Гейт: шаг</label><div class="combo"><input data-qkey="gate.step" value="${escA(g.step)}" placeholder="go_to_warrior_step / #end" autocomplete="off"><span class="combo-pick"><button class="btn" type="button" tabindex="-1">▾</button><select data-act="combo-pick-q" data-qkey-target="gate.step" aria-label="Выбрать шаг"><option value=""></option>${gateStepOpts}</select></span></div></div>
+  <div class="field"><label>Гейт: квест (title, регистр важен)</label><div class="combo"><input data-qkey="gate.quest" value="${escA(g.quest)}" placeholder="пусто — без гейта" autocomplete="off"><span class="combo-pick"><button class="btn" type="button" tabindex="-1">▾</button><select data-act="combo-pick-q" data-qkey-target="gate.quest" aria-label="Выбрать квест"><option value="__qf_pick__" selected disabled hidden></option><option value="">— очистить —</option>${gateQOpts}</select></span></div></div>
+  <div class="field"><label>Гейт: шаг</label><div class="combo"><input data-qkey="gate.step" value="${escA(g.step)}" placeholder="go_to_warrior_step / #end" autocomplete="off"><span class="combo-pick"><button class="btn" type="button" tabindex="-1">▾</button><select data-act="combo-pick-q" data-qkey-target="gate.step" aria-label="Выбрать шаг"><option value="__qf_pick__" selected disabled hidden></option><option value="">— очистить —</option>${gateStepOpts}</select></span></div></div>
   <div class="ins-actions"><button class="btn" data-act="export-xml">⇩ XML квеста</button></div></div>`}
  if(!sel||sel.type!=="block"){let steps=q.steps.length,btn=0,cond=0;walkBlk(q.steps,n=>{if(n.tag==="option"&&n.attrs.auto===undefined)btn++;if(COND.includes(n.tag))cond++});
   return`<div class="insp" style="--c:var(--info)"><div class="insp-head"><span class="dot"></span><b>Сводка квеста</b></div>
@@ -1278,21 +1278,11 @@ function handleAndroidBack(){
 function openGoHomeConfirm(){
   openModal(`<h3>Выйти в главное меню?</h3><p style="color:var(--dim);font-size:13px;line-height:1.55">Откроется список проектов. Несохранённые в файл изменения проекта останутся в локальном хранилище.</p><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="go-home-confirmed">Выйти</button></div>`);
 }
-(function initAndroidBack(){
-  let exitArmed=false;
-  const pushTrap=()=>{
-    try{history.pushState({qfBack:1},"",location.href);return true}
-    catch(_){try{history.pushState({qfBack:1},"");return true}catch(__){return false}}
-  };
-  if(!pushTrap())return;
-  window.addEventListener("popstate",()=>{
-    const consumed=handleAndroidBack();
-    if(consumed){exitArmed=false;pushTrap();return}
-    exitArmed=true;
-    toast("Нажмите ещё раз для выхода");
-    setTimeout(()=>{if(exitArmed){exitArmed=false;pushTrap()}},2000);
-  });
-})();
+window.__QF_ANDROID_BACK__=function(){
+  if(handleAndroidBack()) return true;
+  try{ if(window.__TAURI__?.core?.invoke){ window.__TAURI__.core.invoke('exit_app'); return true; } }catch(_){ }
+  return false;
+};
 /* СТАРТ */
 (async function(){
  const loaded=load();const fresh=!loaded;S=loaded||seed();const hadSettingsSeen=typeof S.settingsSeen==="boolean";normalizeSettings();if(!fresh&&!hadSettingsSeen)S.settingsSeen=true;trashPurge();normalizeAllProjectPlugins();loadPluginRegistry();if(PLUGIN_DIR)reloadPluginsFromNative(false).catch(()=>{});

@@ -241,8 +241,8 @@ svg.logo{width:24px;height:24px;flex:none}
 .cp-row{display:flex;gap:7px;align-items:center}
 .cp-presets{display:flex;gap:6px;flex-wrap:wrap}
 .cp-pre{width:26px;height:26px;border-radius:7px;border:1px solid var(--line)}
-.ins-actions{display:flex;gap:6px;flex-wrap:wrap;padding-top:9px;border-top:1px solid var(--line)}
-.ins-actions .btn{font-size:12px;padding:8px 11px}
+.ins-actions{display:flex;gap:4px;flex-wrap:nowrap;padding-top:9px;border-top:1px solid var(--line);overflow-x:auto}
+.ins-actions .btn{font-size:11px;padding:8px 7px;white-space:nowrap;flex:0 0 auto}
 .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .stat{background:var(--sf2);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
 .stat b{font-size:20px;display:block}

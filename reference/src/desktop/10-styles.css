@@ -263,8 +263,8 @@ calc(var(--b) + .7px) calc(100% - var(--th)),calc(var(--b) - 5.7px) 100%,calc(va
 .cp-presets{display:flex;gap:5px;flex-wrap:wrap}
 .cp-pre{width:20px;height:20px;border-radius:6px;border:1px solid var(--line);cursor:pointer;transition:transform .1s}
 .cp-pre:hover{transform:scale(1.15)}
-.ins-actions{display:flex;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line)}
-.ins-actions .btn{font-size:12px;padding:6px 10px}
+.ins-actions{display:flex;gap:6px;flex-wrap:nowrap;padding-top:8px;border-top:1px solid var(--line);overflow-x:auto}
+.ins-actions .btn{font-size:12px;padding:6px 10px;white-space:nowrap;flex:0 0 auto}
 .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .stat{background:var(--sf2);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
 .stat b{font-size:19px;display:block}

@@ -398,8 +398,8 @@ function openProjectSettings(pid){
   <div class="dfoot"><button class="btn" data-act="modal-close">Закрыть</button></div>`,true);
 }
 function openEditorSettingsChoice(){
-  openModal(`<h3>Настройки</h3>
-  <div class="dfoot" style="justify-content:flex-start"><button class="btn primary" data-act="settings-program">Программы</button><button class="btn" data-act="settings-project">Проекта</button></div>`);
+  openModal(`<h3 style="text-align:center">Настройки</h3>
+  <div class="dfoot" style="justify-content:center"><button class="btn primary" data-act="settings-program">Программы</button><button class="btn" data-act="settings-project">Проекта</button></div>`);
 }
 function openUiEditorMobile(){
   const sec=(t)=>`<div class="frow" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">${t}</b></div>`;
@@ -525,9 +525,9 @@ function openSettings(){
   ${chk("settings-show-block-move",!!S.showBlockMoveButton,"Показывать кнопку «Переместить» у блоков")}
 
   ${sec("Настройки")}
-  <div class="frow" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-    <button class="btn" data-act="settings-export">⇩ Экспорт настроек</button>
-    <button class="btn" data-act="settings-import">⤓ Импорт настроек</button>
+  <div class="frow" style="margin-top:10px;display:flex;gap:8px;flex-wrap:nowrap;align-items:center">
+    <button class="btn" data-act="settings-export">⇩ Экспорт</button>
+    <button class="btn" data-act="settings-import">⤓ Импорт</button>
   </div>
 
   <div class="dfoot" style="margin-top:22px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
