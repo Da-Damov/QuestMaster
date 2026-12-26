@@ -18,6 +18,7 @@
 | Tauri, `window.QF`/`__TAURI__`, сохранение/скачивание, фолбэки | `cards/tauri-bridge.md` | `grep -n 'window.QF\|__TAURI__\|localStorage\|function syncProjectFolder\|function importProjectFromFolder' reference/src/desktop/50-xml-io.js web/bridge.js` |
 | Mobile: selbar, шторка, тап, тач-драг, color-scheme | `cards/mobile-ui.md` | `grep -n 'selbar\|#sheet\|ui.sheet\|renderSelbar\|touchstart\|color-scheme' reference/src/mobile/60-ui.js reference/src/mobile/10-styles.css` |
 | UI-ядро: делегация `data-act`, модалки, тосты, CSS/clip-path | `cards/ui-core.md` | `grep -n 'document.addEventListener(\"click\"' reference/src/desktop/60-ui.js; grep -n 'clip-path\|\.btn{' reference/src/desktop/10-styles.css | head` |
+| Настройки UI / визуальный редактор (preset/плотность/шрифт/панели) | `cards/ui-core.md`, `cards/project-storage.md` | `grep -n 'qfApplyUiRootAttrs\|openUiEditor\|uied-' reference/src/shared/45-ui-settings.js reference/src/desktop/60-ui.js` |
 | Проекты, модель узлов, undo/redo, сохранение, дерево проекта | `cards/project-storage.md` | `grep -n 'const LS=\|function seed\|function commit\|function undo\|function save\|function syncProjectFolder' reference/src/desktop/30-registry-data-state.js reference/src/desktop/50-xml-io.js` |
 | Формат XML-квестов игры: теги, атрибуты, шаблоны, авто-опции | `DOMAIN.md`, `../guide-quest-xml.md` | `grep -n 'name:\|key:' data/registry.yaml \| head` |
 | Протокол сессии, багфикс, фичи, смоук, resume | `PROTOCOL.md` | `sed -n '1,120p' docs/agent/PROTOCOL.md` |
@@ -37,7 +38,7 @@
 - `cards/text-editor.md` — `paintText`, видимый текст vs raw-маркеры (`30-registry-data-state.js`/`60-ui.js`).
 - `cards/tauri-bridge.md` — мост, нативные диалоги/fs, браузерные фолбэки.
 - `cards/mobile-ui.md` — `#selbar`, `#sheet`, `#mnav`, тач-жесты (mobile `60-ui.js`/`10-styles.css`).
-- `cards/ui-core.md` — делегация, модалки, тосты, тема, CSS/геометрия.
+- `cards/ui-core.md` — делегация, модалки, тосты, тема, CSS/геометрия, визуальный редактор UI.
 - `cards/project-storage.md` — `S`, `LS`, undo/redo, `commit`, `save`, проекты.
 
 ## Обязательные проверки перед ответом

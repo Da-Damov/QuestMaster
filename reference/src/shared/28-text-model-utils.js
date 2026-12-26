@@ -46,4 +46,4 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 let _u=0;const uid=()=>"n"+(++_u).toString(36)+Math.random().toString(36).slice(2,7);
 const B=(tag,attrs={},children=[],text="")=>({id:uid(),tag,attrs,children,text});
 const F=(name,children=[])=>({id:uid(),type:"folder",name,children});
-const Q=(file,title,npc,steps,x={})=>Object.assign({id:uid(),type:"quest",file,title,npc,daily:false,gate:null,steps},x);
+const Q=(file,title,npc,steps,x={})=>Object.assign({id:uid(),type:"quest",file,title,npc,daily:false,gate:null,music:"",steps},x);

@@ -50,6 +50,10 @@ Source of truth — `reference/src/shared/` (общий код) и `reference/sr
     в браузере, консоль без ошибок; смоук: проект открывается, блок добавляется, вкладка XML
     показывает правку, экспорт отдаёт файл.
 11. Обязательный пуш в удалённый репозиторий (строго ветка slop, ветку main не трогать).
+12. У каждого нового тега в реестре должен быть явный уникальный цвет в `TINT` в обоих
+    таргетах (`reference/src/desktop/30-registry-data-state.js` и
+    `reference/src/mobile/30-registry-data-state.js`), не совпадающий с уже используемыми
+    цветами других блоков.
 
 
 ФОРМАТ ОТВЕТА: Вариант 1: «Что изменено:
@@ -71,7 +75,7 @@ Source of truth — `reference/src/shared/` (общий код) и `reference/sr
 <сюда вставь описание фичи>
 
 ДОПОЛНЕНИЯ (важное, что не попало в основной контракт):
-- Source of truth — `reference/src/desktop|mobile/`; старые монолитные `reference/questforge-*.html` удалены.
+- Source of truth — `reference/src/shared/` (общее) + `reference/src/desktop|mobile/` (target-специфичное); старые монолитные `reference/questforge-*.html` удалены.
 - `dist/` и `dist/index.html` — генерируемые артефакты; не коммитить. Собираются `dist/index.html` + именованный web-артефакт (`dist/web-version.html` для desktop, `dist/web-mobile.html` для mobile).
 - Сборка: `bash scripts/prepare-web.sh` (desktop по умолчанию), `QF_TARGET=android bash scripts/prepare-web.sh` (mobile/android). Ассемблер: `python3 scripts/assemble.py --target desktop|mobile --out ...`.
 - `REGISTRY_YAML` — один шаблонный литерал строго между маркерами `QF-REGISTRY-BEGIN/END` в `30-registry-data-state.js` обоих таргетов; старые массивы PALETTE не оставлять.

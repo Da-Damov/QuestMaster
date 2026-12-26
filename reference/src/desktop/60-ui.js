@@ -107,6 +107,7 @@ ${ui.cpick?cpickerHTML("qtitle"):""}
 </div>
 <div class="field"><label>Имя файла</label><input data-qkey="file" value="${escA(q.file)}" class="mono"></div>
 <div class="field"><label>NPC</label><select data-qkey="npc">${NPC.map(([k,ru])=>`<option value="${k}"${q.npc===k?" selected":""}>${ru} (${k})</option>`).join("")}</select></div>
+<div class="field"><label>Музыка (music)</label><input data-qkey="music" list="dl-music" value="${escA(q.music||"")}" placeholder="An Old Friend"></div>
 <div class="field"><label class="row" style="cursor:pointer"><input type="checkbox" data-qkey="daily" ${q.daily?"checked":""} style="width:auto"> Ежедневный квест &lt;daily/&gt;</label></div>
 <div class="field"><label>Гейт: квест (title, регистр важен)</label><input data-qkey="gate.quest" list="dl-quest" value="${escA(g.quest)}" placeholder="пусто — без гейта"></div>
 <div class="field"><label>Гейт: шаг</label><input data-qkey="gate.step" value="${escA(g.step)}" placeholder="go_to_warrior_step / #end"></div>
@@ -177,6 +178,7 @@ if(!list.length&&hq)g.innerHTML=`<button class="newCard" data-act="proj-new-choi
 function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();
 const uiedPage=$("#uiEdPage");
 if(uiedPage) uiedPage.hidden=view!=="uied";
+document.body.classList.toggle("ui-editor-mode",view==="uied");
 if(typeof placeAppForView==="function") placeAppForView();
 $("#home").hidden=view!=="home";$("#app").hidden=!(view==="editor"||view==="uied");
 const tpBtn=$("#toggleParamsBtn"); if(tpBtn){ tpBtn.hidden=view!=="uied"; tpBtn.setAttribute("aria-expanded", ui.uiedParamsOpen===false?"false":"true"); tpBtn.textContent=ui.uiedParamsOpen===false?"Показать параметры":"Параметры"; }
@@ -771,6 +773,7 @@ let _uiSplit=null;
 document.addEventListener("pointerdown",e=>{
   const sp=e.target.closest("#splitL,#splitR");
   if(!sp) return;
+  if(view!=="uied") return;
   if(e.button!==0) return;
   e.preventDefault();
   _uiSplit={side:sp.id==="splitL"?"left":"right",startX:e.clientX,left:S.uiPanelLeft,right:S.uiPanelRight};
@@ -1322,7 +1325,7 @@ const loaded=load();const fresh=!loaded;S=loaded||seed();const hadSettingsSeen=t
 await restoreCustomFonts();
 await applyFont(S.font||'JetBrainsMono NF',false);
 const fill=(id,arr)=>{$("#"+id).innerHTML=arr.map(v=>`<option value="${escA(v)}">`).join("")};
-fill("dl-mob",MOBS);fill("dl-item",ITEMS);fill("dl-recipe",RECIPES);fill("dl-color",COLORS);fill("dl-ui",UIIDS);
+fill("dl-mob",MOBS);fill("dl-item",ITEMS);fill("dl-recipe",RECIPES);fill("dl-color",COLORS);fill("dl-ui",UIIDS);fill("dl-music",MUSIC);
 $("#dl-npc").innerHTML=NPC.map(([k,ru])=>`<option value="${k}">${ru}</option>`).join("");
 restoreUiState();
 renderAll();

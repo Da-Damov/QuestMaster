@@ -1,8 +1,8 @@
 # DOMAIN — предметная область QuestForge (Cube Story 15)
 
-Актуально на момент Stage 3 split-monolith (ветка `slop`). Источники: `data/registry.yaml`,
-`reference/src/desktop/50-xml-io.js` (экспорт/импорт/валидатор),
-`reference/src/mobile/50-xml-io.js` (те же правила) и `scripts/prepare-web.sh`.
+Актуально на 2026-12-26 (ветка `slop`). Источники: `data/registry.yaml`,
+`reference/src/shared/50-xml-core.js` (XML core), `reference/src/shared/50-validate.js` (валидатор),
+`reference/src/desktop|mobile/50-xml-io.js` (импорт-обвязка) и `scripts/prepare-web.sh`.
 Краткий фактологичный гайд: `docs/guide-quest-xml.md`.
 
 ## 1. Что редактирует QuestForge
@@ -21,7 +21,7 @@
 
 ## 2. XML-формат квеста
 
-Экспорт (`questXML`, desktop:677 / mobile:935):
+Экспорт (`questXML`, `reference/src/shared/50-xml-core.js`):
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -47,13 +47,11 @@
   `<spawn .../>`). Текстовые теги (`text="true"`) выводят текст; для
   `intro/desc/finish` без детей и с текстом возможна однострочная запись.
 
-## 3. Реестр тегов (`data/registry.xml`)
+## 3. Реестр тегов (`data/registry.yaml`)
 
-Каждый `<tag>` задаёт `name`, `ru`, `category`, `family`, `kind`,
-опциональные `hasinside`, `text`, `condition`; внутри — `<description>`,
-`<attr key ru type required default placeholder list options>` и
-`<allowed>`. Парсер в HTML читает и `<attr>`, и `<attribute>`
-(`querySelectorAll("attr,attribute")`).
+Каждый тег задаёт `name`, `ru`, `cat`, `fam`, `kind`, опциональные
+`text`, `condAttr`, `hasinside`, `desc`; внутри — `attributes[]` (`key/ru/type/required/default/placeholder/list/options`)
+и `allowed[]`. Рантайм читает YAML через `qfYamlParse` (`reference/src/shared/29-qf-yaml.js`), а не XML DOMParser.
 
 Категории (`CATS`, desktop:401 / mobile:664): `step`, `tpl`, `option`, `cond`,
 `act`, `text`, `journal`, `reward`, `fx`. Семейства (`fam`): `step`, `node`,
@@ -107,7 +105,7 @@
   `item`/`count`, для `recipe` — `recipe`/`type`.
 - `color`: при заданном `name` не выводятся `r`,`g`,`b`,`a`.
 
-## 5. Валидатор (`validate`, desktop:858–917 / mobile:1116–1176)
+## 5. Валидатор (`validate`, `reference/src/shared/50-validate.js`)
 
 Кэш `_valCache`; результат — массив `{sev,msg,q,file,uid}` (`error`/`warn`).
 Правила:

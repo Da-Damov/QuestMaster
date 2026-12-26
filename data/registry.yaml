@@ -184,6 +184,7 @@ tags:
       - look
       - walk
       - jump
+      - lightningrepair
       - journal
       - notify
       - reward
@@ -191,6 +192,7 @@ tags:
       - clearmobs
       - spawnmobs
       - start
+      - startstep
       - attention
       - teleport
       - delay
@@ -201,6 +203,12 @@ tags:
     kind: s
     text: true
     description: "Текст при первом переходе на шаг. Цвет: [FF0000]…[-]. Переносы строк — прямо в тексте."
+    attributes:
+      - key: music
+        ru: Музыка
+        type: text
+        list: dl-music
+        placeholder: "An Old Friend"
     allowed:
       - replace
       - append
@@ -211,6 +219,12 @@ tags:
     kind: s
     text: true
     description: "Текст при повторных обращениях. Пустой desc нужен, если в шаге только label."
+    attributes:
+      - key: music
+        ru: Музыка
+        type: text
+        list: dl-music
+        placeholder: "An Old Friend"
     allowed:
       - replace
       - append
@@ -221,6 +235,12 @@ tags:
     kind: s
     text: true
     description: Текст после выполнения задания (только шаблонные шаги).
+    attributes:
+      - key: music
+        ru: Музыка
+        type: text
+        list: dl-music
+        placeholder: "An Old Friend"
     allowed:
       - replace
       - append
@@ -675,6 +695,12 @@ tags:
     family: cond
     kind: s
     description: "Проверка прыжка. check=0.25."
+  - name: lightningrepair
+    ru: Починка молнией
+    category: cond
+    family: cond
+    kind: s
+    description: "Срабатывает, когда предмет в наковальне починен усиленным электричеством. Ставится только в опции."
   - name: condition
     ru: Тип устройства
     category: cond
@@ -741,6 +767,23 @@ tags:
         type: quest
         required: true
         list: dl-quest
+  - name: startstep
+    ru: Запустить квест с шага
+    category: act
+    family: node
+    kind: s
+    description: "Мгновенно запускает квест (точный title!) с указанного шага без подтверждения."
+    attributes:
+      - key: quest
+        ru: Квест (title)
+        type: quest
+        required: true
+        list: dl-quest
+      - key: step
+        ru: Шаг
+        type: text
+        required: true
+        placeholder: "meet_paula"
   - name: attention
     ru: Моргание Журнала
     category: act

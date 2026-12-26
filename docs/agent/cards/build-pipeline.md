@@ -1,6 +1,6 @@
 # Карточка: сборка и зоны QF
 
-Актуально на момент Stage 4 (ветка `slop`). Назад: [INDEX](../INDEX.md).
+Актуально на 2026-12-26 (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -30,7 +30,7 @@ sed -n '1,120p' scripts/assemble.py
 |---|---|
 | `scripts/assemble.py` | merge `reference/src/shared/*` + `reference/src/<target>/*` по basename, проверка маркеров/хвоста |
 | `scripts/prepare-web.sh` | выбор target, вызов ассемблера, инъекции, bridge, fonts, named artifact |
-| `reference/src/shared/*.js` | общий JS (сейчас: `28-text-model-utils.js`, `29-qf-yaml.js`, `35-plugin-core.js`, `50-xml-core.js`, `50-validate.js`) |
+| `reference/src/shared/*.js` | общий JS: `28-text-model-utils.js`, `29-qf-yaml.js`, `35-plugin-core.js`, `45-ui-settings.js`, `50-validate.js`, `50-xml-core.js` |
 | `reference/src/desktop/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` |
 | `reference/src/desktop/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` |
 | `reference/src/mobile/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` |
@@ -78,6 +78,7 @@ sed -n '1,120p' scripts/assemble.py
 - Реестр/справочники: [registry-dicts.md](registry-dicts.md).
 - Плагины: [plugins.md](plugins.md).
 - Мост Tauri и фолбэки: [tauri-bridge.md](tauri-bridge.md).
+- Настройки UI: [ui-core.md](ui-core.md), `reference/src/shared/45-ui-settings.js`.
 
 ## Типовая задача → куда править
 

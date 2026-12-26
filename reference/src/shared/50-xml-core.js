@@ -18,7 +18,7 @@ if(!inner)return`${pad}<${n.tag}${at}></${n.tag}>`;
 return`${pad}<${n.tag}${at}>\n${inner.split("\n").map(l=>l?"  ".repeat(dep+1)+l:l).join("\n")}\n${pad}</${n.tag}>`}
 if(!n.children||!n.children.length)return`${pad}<${n.tag}${at}/>`;
 return`${pad}<${n.tag}${at}>\n${kids}\n${pad}</${n.tag}>`}
-function questXML(q,diag){const out=diag||_pluginExportDiag;if(!diag)out.length=0;let L=['<?xml version="1.0" encoding="UTF-8"?>',`<quest npc="${escA(q.npc)}" title="${escA(q.title)}">`];
+function questXML(q,diag){const out=diag||_pluginExportDiag;if(!diag)out.length=0;let L=['<?xml version="1.0" encoding="UTF-8"?>',`<quest npc="${escA(q.npc)}" title="${escA(q.title)}"${q.music?` music="${escA(q.music)}"`:""}>`];
 if(q.gate&&(q.gate.quest||q.gate.step))L.push(`  <complete${q.gate.quest?` quest="${escA(q.gate.quest)}"`:""}${q.gate.step?` step="${escA(q.gate.step)}"`:""}/>`);
 if(q.daily)L.push("  <daily/>");
 L.push("");
@@ -108,7 +108,8 @@ function parseQuestXML(text,file){
  const fileName=String(file||"").split(/[\\/]/).pop()||"quest.xml";
  const title=root.getAttribute("title")||fileName.replace(/\.xml$/i,"");
  const npc=root.getAttribute("npc")||"Wizard";
- return Q(fileName,title,npc,steps,{daily,gate});
+ const music=root.getAttribute("music")||"";
+ return Q(fileName,title,npc,steps,{daily,gate,music});
 }
 function buildImportedProject(name,entries){
  const tree=[],folders=new Map();let quests=0,skipped=0;
