@@ -38,7 +38,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 .btn.ghost{background:transparent}
 .btn:disabled,.ibtn:disabled{opacity:.4}
 .ibtn{width:38px;height:38px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:var(--sf2);border:1px solid var(--line);font-size:15px;flex:none}
-.go-home-btn{font-size:45px;width:48px;height:48px;line-height:1;padding:0}
+.go-home-btn{font-size:30px;width:38px;height:38px;line-height:1;padding:0}
 .ibtn:active:not(:disabled){background:var(--sf3)}
 .badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--err);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
 .badge.zero{background:var(--sf3);color:var(--dim)}
@@ -305,7 +305,7 @@ body.has-selbar #toasts{bottom:var(--toast-bottom,calc(124px + env(safe-area-ins
 .plgcard{background:var(--sf2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .plghead{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .plghead b{font-size:13.5px}
-.plgtag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--sf3);border:1px solid var(--line);color:var(--dim)}
+.plgtag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--sf3);border:1px solid var(--line);color:var(--dim);white-space:nowrap;display:inline-block}
 .plghead .btn{font-size:11px;padding:4px 9px}
 .plgmeta{font-size:11px;color:var(--dim)}
 .plgblocks{display:flex;flex-wrap:wrap;gap:5px}
