@@ -4,8 +4,8 @@ function pluginIsBuiltin(pl){return pluginOrigin(pl)==="builtin"}
 function pluginIsBundledGlobal(pl){return pluginOrigin(pl)==="bundled-global"}
 function pluginIsBundled(pl){return pluginIsBuiltin(pl)||pluginIsBundledGlobal(pl)}
 function pluginOriginLabel(pl){if(pluginIsBuiltin(pl))return"встроенный";if(pluginIsBundledGlobal(pl))return"глобальный (в комплекте)";return pl&&pl.global?"глобальный":"локальный"}
-function pluginIcon(pl){const o=pluginOrigin(pl);if(o==="bundled-global")return "";if(o==="builtin")return "";return ""}
-function pluginOriginBadgeClass(pl){const o=pluginOrigin(pl);if(o==="bundled-global"||o==="builtin")return "builtin-global";return "third-party"}
+function pluginIcon(pl){const o=pluginOrigin(pl);if(o==="bundled-global")return "";if(o==="builtin")return "";return ""}
+function pluginOriginBadgeClass(pl){const o=pluginOrigin(pl);if(o==="bundled-global")return "builtin-global";if(o==="builtin")return "builtin-system";return "third-party"}
 function pluginDiag(level,plugin,msg,file){
 const d={level:level==="error"?"error":"warn",plugin:plugin||"",msg:String(msg||""),file:file||"",ts:Date.now()};
 PLUGIN_DIAG.push(d);if(PLUGIN_DIAG.length>300)PLUGIN_DIAG.shift();
