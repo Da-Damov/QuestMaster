@@ -672,7 +672,7 @@ function installBundledPluginsFromProject(data){
 function importProjectJSONFromText(text,fileName){
   let data; try{data=JSON.parse(String(text||"").replace(/^\uFEFF/,""))}catch(e){toast("Не удалось прочитать JSON проекта"); return;}
   const p=normalizeImportedProject(data);
-  if(!p){toast("Это не проект QuestForge"); return;}
+  if(!p){toast("Это не проект Quest Master"); return;}
   // avoid id collision
   if(S.projects.some(x=>x.id===p.id)) p.id=uid();
   if(S.projects.some(x=>x.name===p.name)) p.name = p.name + " (импорт)";

@@ -146,7 +146,7 @@ function qfSettingsPatchFromImport(src){
 function qfImportSettingsFromText(text){
   let data;
   try{data=JSON.parse(String(text||"").replace(/^\uFEFF/,""))}catch(e){toast("Не удалось прочитать JSON настроек");return false}
-  if(!data||typeof data!=="object"||Array.isArray(data)||data.format!=="questforge-settings"){toast("Это не файл настроек QuestForge");return false}
+  if(!data||typeof data!=="object"||Array.isArray(data)||data.format!=="questforge-settings"){toast("Это не файл настроек Quest Master");return false}
   if(data.version!==1){toast("Неподдерживаемая версия файла настроек");return false}
   if(!data.settings||typeof data.settings!=="object"||Array.isArray(data.settings)){toast("В файле нет секции settings");return false}
   const patch=qfSettingsPatchFromImport(data.settings);
