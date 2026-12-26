@@ -81,6 +81,7 @@ for file, const, fn in [
     ('pets.yaml',        'PETS',    pairs),
     ('colors_text.yaml', 'COLORS',  names),
     ('ui_ids.yaml',      'UIIDS',   names),
+    ('music.yaml',       'MUSIC',   names),
 ]:
     rs = rows(file)
     if rs is not None: consts[const] = J(fn(rs))
