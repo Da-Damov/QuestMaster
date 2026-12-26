@@ -35,7 +35,7 @@ const TINT={
  rewards:"#FFD500",
  fade:"#E452C8",lerp:"#D648C0",from:"#EE6AD2",to:"#C93FB4",scale:"#F05ED0",position:"#DA4AC4",rotation:"#E968CE",color:"#CF44BC",persist:"#F277D6"
 };
-const tagColor=t=>TINT[t]||catInfo(TAGS[t].cat)[1];
+const tagColor=t=>TINT[t]||TAGS[t]?.color||TAGS[t]?.plug?.color||catInfo(TAGS[t].cat)[1];
 function catInfo(cat){
 if(CATS[cat])return CATS[cat];
 let h=0;for(let i=0;i<cat.length;i++)h=(h*31+cat.charCodeAt(i))&0x7fffffff;
