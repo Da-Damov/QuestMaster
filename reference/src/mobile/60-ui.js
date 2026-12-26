@@ -1235,6 +1235,29 @@ scEl.addEventListener("touchcancel",tdCleanup);
 scEl.addEventListener("contextmenu",e=>e.preventDefault());
 window.addEventListener("beforeunload",()=>{syncUiState();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 const p=proj();if(p&&p.dir)syncProjectFolder(p).catch(()=>{});});
+/* Android back button (Tauri WebView) */
+function handleAndroidBack(){
+  if(!$("#modalRoot").hidden){closeModal();renderAll();return true}
+  if(ui.cpick){ui.cpick=false;renderAll();return true}
+  if(ui.sheet){closeSheet();renderAll();return true}
+  if(sel){sel=null;closeSheet();syncCanvasSel();renderSelbar();return true}
+  if(view==="editor"){view="home";sel=null;closeSheet();closeModal();save();renderAll();return true}
+  return false;
+}
+(function initAndroidBack(){
+  const tauri=window.__TAURI__||window.__TAURI_INTERNALS__;
+  if(!tauri||!/android/i.test(navigator.userAgent))return;
+  let exitArmed=false;
+  const pushTrap=()=>{try{history.pushState({qfBack:1},"",location.href)}catch(_){}};
+  pushTrap();
+  window.addEventListener("popstate",()=>{
+    const consumed=handleAndroidBack();
+    if(consumed){exitArmed=false;pushTrap();return}
+    exitArmed=true;
+    toast("Нажмите ещё раз для выхода");
+    setTimeout(()=>{if(exitArmed){exitArmed=false;pushTrap()}},2000);
+  });
+})();
 /* СТАРТ */
 (async function(){
  const loaded=load();const fresh=!loaded;S=loaded||seed();const hadSettingsSeen=typeof S.settingsSeen==="boolean";normalizeSettings();if(!fresh&&!hadSettingsSeen)S.settingsSeen=true;trashPurge();normalizeAllProjectPlugins();loadPluginRegistry();if(PLUGIN_DIR)reloadPluginsFromNative(false).catch(()=>{});
