@@ -278,6 +278,7 @@ function resetAllSettings(){
   S.font="JetBrainsMono NF";
   S.theme="dark";
   S.dragHoldMs=320;
+  S.toastMs=2100;
   S.openQuestOnCreate=true;
   S.autoOpenQuest=true;
   S.showMoveButtons=false;
@@ -317,6 +318,7 @@ function normalizeSettings(){
   if(typeof S.font!=="string") S.font="JetBrainsMono NF";
   if(typeof S.settingsSeen!=="boolean") S.settingsSeen=false;
   if(typeof S.dragHoldMs!=="number"||S.dragHoldMs<150||S.dragHoldMs>2000) S.dragHoldMs=320;
+  if(typeof S.toastMs!=="number"||S.toastMs<800||S.toastMs>10000) S.toastMs=2100;
   if(typeof S.openQuestOnCreate!=="boolean") S.openQuestOnCreate=true;
   if(typeof S.autoOpenQuest!=="boolean") S.autoOpenQuest=true;
   if(typeof S.showMoveButtons!=="boolean") S.showMoveButtons=false;
@@ -442,6 +444,12 @@ function openSettings(){
   ${sec("Интерфейс")}
   <div class="frow" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     <button class="btn" data-act="uied-open"> Визуальный редактор</button>
+  </div>
+  <div class="frow" style="margin-top:10px"><label>Время показа уведомлений (мс)</label>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+      <input id="setToastMs" type="range" min="800" max="10000" step="100" value="${S.toastMs||2100}" data-act="settings-toast-ms" style="flex:1">
+      <span id="setToastMsVal" class="mono" style="min-width:52px;text-align:right;color:var(--dim)">${S.toastMs||2100}</span>
+    </div>
   </div>
 
   ${sec("Проекты и квесты")}

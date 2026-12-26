@@ -1,5 +1,5 @@
 /* ══════════ НАСТРОЙКИ ИНТЕРФЕЙСА ══════════ */
-const QF_PROGRAM_SETTING_KEYS=["font","theme","dragHoldMs","openQuestOnCreate","autoOpenQuest","showMoveButtons","showSideTreeButtons","showBottomTreeButtons","sideTreeRename","sideTreeAdd","sideTreeDelete","showBlockMoveButton","showXmlTab","confirmDelete","confirmDuplicate","projectDeleteMode","trashDays","snippetMatchMode","snippetAutoAmbiguous","showSaveInd","showZoomControls","uiDensity","uiFontScale","uiPreset","uiPanelLeft","uiPanelRight","uiCanvasScale","uiFontPct","uiTileBd","uiTilePad","uiTileGap","uiCanvasW"];
+const QF_PROGRAM_SETTING_KEYS=["font","theme","dragHoldMs","toastMs","openQuestOnCreate","autoOpenQuest","showMoveButtons","showSideTreeButtons","showBottomTreeButtons","sideTreeRename","sideTreeAdd","sideTreeDelete","showBlockMoveButton","showXmlTab","confirmDelete","confirmDuplicate","projectDeleteMode","trashDays","snippetMatchMode","snippetAutoAmbiguous","showSaveInd","showZoomControls","uiDensity","uiFontScale","uiPreset","uiPanelLeft","uiPanelRight","uiCanvasScale","uiFontPct","uiTileBd","uiTilePad","uiTileGap","uiCanvasW"];
 const QF_BOOL_SETTING_KEYS=["openQuestOnCreate","autoOpenQuest","showMoveButtons","showSideTreeButtons","showBottomTreeButtons","sideTreeRename","sideTreeAdd","sideTreeDelete","showBlockMoveButton","showXmlTab","confirmDelete","confirmDuplicate","showSaveInd","showZoomControls"];
 function qfClampNum(v,def,min,max){v=typeof v==="number"?v:parseFloat(v);if(!isFinite(v))v=def;return Math.min(max,Math.max(min,Math.round(v)))}
 function qfFontScaleBucket(v){
@@ -119,6 +119,9 @@ function qfSettingsPatchFromImport(src){
   for(const k of QF_BOOL_SETTING_KEYS){if(has(k)&&typeof src[k]==="boolean")patch[k]=src[k]}
   if(has("dragHoldMs")&&typeof src.dragHoldMs==="number"&&isFinite(src.dragHoldMs)){
     const v=Math.round(src.dragHoldMs);if(v>=150&&v<=2000)patch.dragHoldMs=v;
+  }
+  if(has("toastMs")&&typeof src.toastMs==="number"&&isFinite(src.toastMs)){
+    const v=Math.round(src.toastMs);if(v>=800&&v<=10000)patch.toastMs=v;
   }
   if(has("trashDays")&&typeof src.trashDays==="number"&&isFinite(src.trashDays)){
     const v=Math.round(src.trashDays);if(v>=1&&v<=3650)patch.trashDays=v;

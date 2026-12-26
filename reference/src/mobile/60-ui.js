@@ -11,11 +11,11 @@ function renderCanvas(){const sc=$("#canvasScroll"),st=sc.scrollTop;const q=acti
   +`<div class="canvas-tail"></div>`;
  sc.scrollTop=st;renderSelbar()}
 function renderSelbar(){const bar=$("#selbar");
- if(!sel){bar.hidden=true;bar.innerHTML="";return}
+ if(!sel){bar.hidden=true;bar.innerHTML="";document.body.classList.remove("has-selbar");return}
  bar.hidden=false;
- if(sel.type==="quest"){bar.innerHTML=`<span class="nm">Квест</span><button class="btn" data-act="quest-props"> Свойства</button>`;return}
+ if(sel.type==="quest"){bar.innerHTML=`<span class="nm">Квест</span><button class="btn" data-act="quest-props"> Свойства</button>`;document.body.classList.add("has-selbar");return}
  const f=findBlk(activeQuest()?.steps||[],sel.id);
- if(!f){bar.hidden=true;return}
+ if(!f){bar.hidden=true;document.body.classList.remove("has-selbar");return}
  const n=f.node,sys=n.tag==="step"&&SYS_STEPS.includes(n.attrs.id);
  bar.innerHTML=`<span class="nm">${esc(TAGS[n.tag].ru)}</span>
   <button class="btn" data-act="sheet-open"> Свойства</button>
@@ -23,7 +23,7 @@ function renderSelbar(){const bar=$("#selbar");
   <button class="btn" data-act="b-down" data-id="${n.id}">↓</button>
   ${S.showBlockMoveButton?`<button class="btn" data-act="blk-move" data-id="${n.id}"></button>`:""}
   <button class="btn" data-act="b-dup" data-id="${n.id}" ${sys?"disabled":""}></button>
-  <button class="btn danger" data-act="b-del" data-id="${n.id}"></button>`}
+  <button class="btn danger" data-act="b-del" data-id="${n.id}"></button>`;document.body.classList.add("has-selbar")}
 /* TREE */
 function renderTree(){const body=$("#treeBody"),st=body.scrollTop;const p=proj();const qs=allQuests(p.tree);
  const foot=$("#treeFoot"); if(foot) foot.hidden=!S.showBottomTreeButtons;
@@ -89,7 +89,12 @@ function fieldHTML(f,n){const v=n.attrs[f.k]??"";const req=f.req?`<span class="r
   inp=`<select ${base}><option value="">— выбери шаг —</option>${ids.map(o=>`<option value="${escA(o)}"${v===o?" selected":""}>${esc(o)}</option>`).join("")}</select>`}
  else if(f.t==="number")inp=`<input type="number" step="1" ${base} value="${escA(v)}" placeholder="${escA(f.def||"")}">`;
  else if(f.t==="decimal")inp=`<input inputmode="decimal" ${base} value="${escA(v)}" placeholder="${escA(f.ph||f.def||"0.5")}">`;
- else inp=`<input ${base} value="${escA(v)}" ${f.list?`list="${f.list}"`:""} placeholder="${escA(f.ph||"")}">`;
+ else{
+  if(f.list){
+    const opts=listOptions(f.list).map(o=>`<option value="${escA(String(o))}">${esc(String(o))}</option>`).join("");
+    inp=`<div class="combo"><input ${base} value="${escA(v)}" placeholder="${escA(f.ph||"")}" autocomplete="off"><span class="combo-pick"><button class="btn" type="button" tabindex="-1">▾</button><select data-act="combo-pick" data-target-uid="${escA(n.id)}" data-target-key="${escA(f.k)}" aria-label="Выбрать"><option value=""></option>${opts}</select></span></div>`;
+  } else inp=`<input ${base} value="${escA(v)}" placeholder="${escA(f.ph||"")}">`;
+ }
  return`<div class="field"><label>${esc(f.ru)} ${req}<span class="mono" style="opacity:.6">${f.k}</span></label>${inp}</div>`}
 function cpickerHTML(id){return`<div class="cpicker">
  <div class="cp-sv" id="cp-sv"><div class="cp-knob" id="cp-ksv"></div></div>
@@ -107,9 +112,28 @@ function refreshPicker(){const{h,s,v}=ui.hsv;const sv=$("#cp-sv"),hu=$("#cp-hue"
  const bx=$("#cp-barhex");if(bx&&document.activeElement!==bx)bx.value=ui.pick;
  const px=$("#cp-hex");if(px&&document.activeElement!==px)px.value=ui.pick;
  const sw=$("#cp-swatch");if(sw)sw.style.background=ui.pick}
+function listOptions(listId){
+  if(listId==="dl-mob") return MOBS.slice();
+  if(listId==="dl-item") return ITEMS.slice();
+  if(listId==="dl-recipe") return RECIPES.slice();
+  if(listId==="dl-color") return COLORS.slice();
+  if(listId==="dl-ui") return UIIDS.slice();
+  if(listId==="dl-music") return MUSIC.slice();
+  if(listId==="dl-quest") return (S.projects||[]).flatMap(p=>allQuests(p.tree).map(x=>(x.q.title||"").trim())).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i);
+  if(listId==="dl-npc") return NPC.map(([k])=>k);
+  return [];
+}
+function gateQuestSteps(title){
+  const t=String(title||"").trim(); if(!t) return [];
+  const p=proj(); const hit=allQuests(p.tree).find(x=>(x.q.title||"").trim()===t);
+  if(!hit) return [];
+  return hit.q.steps.map(s=>s.attrs&&s.attrs.id).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i);
+}
 function inspectorHTML(){const q=activeQuest();
  if(!q)return`<div class="emptyBig" style="margin:20px auto"><h3>Нет квеста</h3></div>`;
  if(sel&&sel.type==="quest"){const g=q.gate||{quest:"",step:""};
+  const gateQOpts=listOptions("dl-quest").map(o=>`<option value="${escA(String(o))}">${esc(String(o))}</option>`).join("");
+  const gateStepOpts=gateQuestSteps(g.quest).map(o=>`<option value="${escA(String(o))}">${esc(String(o))}</option>`).join("");
   return`<div class="insp" style="--c:var(--acc)"><div class="insp-head"><span class="dot"></span><b>Квест</b><span class="mono">&lt;quest&gt;</span></div>
   <div class="field"><label>Название (title) <span class="req">*</span></label>
   <div class="tawrap tawrap-title"><div class="taback" data-taback="qtitle">${paintText(q.title)}</div><textarea class="tafront" data-qkey="title" data-tafront="qtitle" data-raw="${escA(q.title)}" spellcheck="false">${esc(ui.syms?(q.title||""):stripMarkers(q.title||""))}</textarea></div>
@@ -119,10 +143,10 @@ function inspectorHTML(){const q=activeQuest();
   </div>
   <div class="field"><label>Имя файла</label><input data-qkey="file" value="${escA(q.file)}" class="mono"></div>
   <div class="field"><label>NPC</label><select data-qkey="npc">${NPC.map(([k,ru])=>`<option value="${k}"${q.npc===k?" selected":""}>${ru} (${k})</option>`).join("")}</select></div>
-  <div class="field"><label>Музыка (music)</label><input data-qkey="music" list="dl-music" value="${escA(q.music||"")}" placeholder="An Old Friend"></div>
+  <div class="field"><label>Музыка (music)</label><select data-qkey="music"><option value="">— не указано —</option>${MUSIC.map(m=>`<option value="${escA(m)}"${(q.music||"")===m?" selected":""}>${esc(m)}</option>`).join("")}</select></div>
   <div class="field"><label class="row" style="cursor:pointer"><input type="checkbox" data-qkey="daily" ${q.daily?"checked":""} style="width:auto"> Ежедневный квест &lt;daily/&gt;</label></div>
-  <div class="field"><label>Гейт: квест (title, регистр важен)</label><input data-qkey="gate.quest" list="dl-quest" value="${escA(g.quest)}" placeholder="пусто — без гейта"></div>
-  <div class="field"><label>Гейт: шаг</label><input data-qkey="gate.step" value="${escA(g.step)}" placeholder="go_to_warrior_step / #end"></div>
+  <div class="field"><label>Гейт: квест (title, регистр важен)</label><div class="combo"><input data-qkey="gate.quest" value="${escA(g.quest)}" placeholder="пусто — без гейта" autocomplete="off"><span class="combo-pick"><button class="btn" type="button" tabindex="-1">▾</button><select data-act="combo-pick-q" data-qkey-target="gate.quest" aria-label="Выбрать квест"><option value=""></option>${gateQOpts}</select></span></div></div>
+  <div class="field"><label>Гейт: шаг</label><div class="combo"><input data-qkey="gate.step" value="${escA(g.step)}" placeholder="go_to_warrior_step / #end" autocomplete="off"><span class="combo-pick"><button class="btn" type="button" tabindex="-1">▾</button><select data-act="combo-pick-q" data-qkey-target="gate.step" aria-label="Выбрать шаг"><option value=""></option>${gateStepOpts}</select></span></div></div>
   <div class="ins-actions"><button class="btn" data-act="export-xml">⇩ XML квеста</button></div></div>`}
  if(!sel||sel.type!=="block"){let steps=q.steps.length,btn=0,cond=0;walkBlk(q.steps,n=>{if(n.tag==="option"&&n.attrs.auto===undefined)btn++;if(COND.includes(n.tag))cond++});
   return`<div class="insp" style="--c:var(--info)"><div class="insp-head"><span class="dot"></span><b>Сводка квеста</b></div>
@@ -257,7 +281,7 @@ function openQuestRename(id){const f=findTree(id);if(!f||f.node.type!=="quest")r
  const t=$("#ri-title");t.focus();t.select()}
 function toast(msg,act,fn){const id="t"+(++toastN);const el=document.createElement("div");el.className="toast";el.id=id;
  el.innerHTML=`<span>${esc(msg)}</span>${act?`<button data-act="toast-act" data-t="${id}">${esc(act)}</button>`:""}`;
- if(fn)el._fn=fn;$("#toasts").appendChild(el);setTimeout(()=>el.remove(),4200);
+ if(fn)el._fn=fn;$("#toasts").appendChild(el);setTimeout(()=>el.remove(),(typeof S!=="undefined"&&S&&S.toastMs)||2100);
  while($("#toasts").children.length>3)$("#toasts").firstChild.remove()}
 const GUIDE=`<h4>Как добавить новый тег</h4><ol>
 <li>Открой константу <b>REGISTRY_YAML</b> в этом файле (или <code>data/registry.yaml</code> в исходниках) — единственный источник правды.</li>
@@ -759,7 +783,7 @@ case"settings-add-font":pickCustomFont();break;
    if(n&&n.tag==="option"&&n.attrs.auto===undefined){const i=ui.expB.indexOf(d.id);i<0?ui.expB.push(d.id):ui.expB.splice(i,1)}
    else{const i=ui.colB.indexOf(d.id);i<0?ui.colB.push(d.id):ui.colB.splice(i,1)}
    renderCanvas();break}
-  case"cp-toggle":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)lastTa=ta;ui.cpick=!ui.cpick;renderAll();break;}
+  case"cp-toggle":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)lastTa=ta;ui.cpick=!ui.cpick;renderAll();if(document.activeElement&&document.activeElement.matches("input,textarea")&&!document.activeElement.closest(".cpanel"))document.activeElement.blur();break;}
  case"toggle-syms":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)lastTa=ta;ui.syms=!!el.checked;renderAll();break;}
   case"cp-pre":setPick(d.hex);break;
   case"blk-move":openMoveBlk(d.id);break;
@@ -949,6 +973,7 @@ document.addEventListener("input",e=>{
  }
  if(_t&&(_t.dataset?.act==="settings-font-scale-range"||_t.dataset?.act==="settings-font-scale-num")){const v=Math.max(80,Math.min(140,parseInt(_t.value,10)||100));S.uiFontScale=v;const r=document.getElementById("setUiFontScaleRange"); if(r&&r!==_t) r.value=String(v); const n=document.getElementById("setUiFontScaleNum"); if(n&&n!==_t) n.value=String(v); qfMarkUiCustom(); qfApplyUiRootAttrs(); persistUiState(); save(); return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+ if(_t&&_t.dataset&&_t.dataset.act==="settings-toast-ms"){const v=Math.max(800,Math.min(10000,parseInt(_t.value,10)||2100));S.toastMs=v;const out=$("#setToastMsVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-trash-days"){const v=Math.max(1,Math.min(3650,parseInt(_t.value,10)||30));S.trashDays=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-auto-open-quest"){S.autoOpenQuest=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
@@ -982,13 +1007,15 @@ if(_t&&_t.dataset&&_t.dataset.act==="export-include-plugins"){ui.exportIncludePl
   if(/^#[0-9a-fA-F]{6}$/.test(v)){setPick(v.toUpperCase())}else{t.value=ui.pick;toast("Нужен HEX вида #FFAA00")}return}
  if(t.dataset.inp==="hsort"){ui.hsort=t.value;renderHome();return}
  if(t.dataset.inp==="tsort"){ui.tsort=t.value;renderTree();return}
+ if(t.dataset.act==="combo-pick-q"){const q=activeQuest();if(!q)return;const k=t.dataset.qkeyTarget;const v=t.value;if(!k)return;commit(()=>{if(k.startsWith("gate.")){q.gate=q.gate||{quest:"",step:""};q.gate[k.split(".")[1]]=v;if(!q.gate.quest&&!q.gate.step)q.gate=null}else q[k]=v});t.value="";renderAll();return}
+ if(t.dataset.act==="combo-pick"){const q=activeQuest();if(!q)return;const uid=t.dataset.targetUid,key=t.dataset.targetKey,v=t.value;if(!uid||!key)return;const f=findBlk(q.steps,uid);if(!f)return;commit(()=>{f.node.attrs[key]=v;if(f.node.tag==="image"&&key==="atlas")f.node.attrs.sprite=(SPRITES[v]||[""])[0]});t.value="";renderAll();return}
  if(t.dataset.qkey){const q=activeQuest();if(!q)return;const k=t.dataset.qkey;const v=t.type==="checkbox"?t.checked:(k==="title"&&t.dataset.raw!==undefined?t.dataset.raw:t.value);
   if(k==="title"){const old=q.title;if(old===v)return;commit(()=>{q.title=v;renameQuestRefs(old,v)});return}
   if(k==="file"){let f=v.trim();if(f&&!f.endsWith(".xml"))f+=".xml";
    if(!f||/[\\/:*?"<>|]/.test(f)){toast("Недопустимое имя файла");renderAll();return}
    if(allQuests(proj().tree).some(x=>x.q!==q&&x.q.file===f)){toast("Файл с таким именем уже есть");renderAll();return}
    commit(()=>{q.file=f});return}
-  commit(()=>{if(k.startsWith("gate.")){q.gate=q.gate||{quest:"",step:""};q.gate[k.split(".")[1]]=v;if(!q.gate.quest&&!q.gate.step)q.gate=null}else q[k]=v});return}
+  commit(()=>{if(k.startsWith("gate.")){q.gate=q.gate||{quest:"",step:""};q.gate[k.split(".")[1]]=v;if(!q.gate.quest&&!q.gate.step)q.gate=null}else q[k]=v});if(k==="gate.quest")renderAll();return}
  if(t.dataset.fkey){const q=activeQuest();if(!q)return;const f=findBlk(q.steps,t.dataset.fuid);if(!f)return;const n=f.node,k=t.dataset.fkey,v=t.value;
   if(k==="__text"){commit(()=>{n.text=t.dataset.raw??v});return}
   if(n.tag==="step"&&k==="id"){const old=n.attrs.id;
