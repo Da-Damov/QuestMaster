@@ -1,15 +1,13 @@
 name: build
 
 on:
-  schedule:
-    - cron: '0 2 * * *'          # 02:00 UTC = 05:00 МСК
   workflow_dispatch:
     inputs:
       platform:
         description: 'Платформа'
         type: choice
         default: all
-        options: [all, linux, windows, android]
+        options: [all, linux, windows, android, web]
       publish:
         description: 'Публиковать релиз'
         type: boolean
@@ -32,44 +30,30 @@ env:
 jobs:
   gate:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
     outputs:
       run: ${{ steps.check.outputs.run }}
       publish: ${{ steps.check.outputs.publish }}
       linux: ${{ steps.check.outputs.linux }}
       windows: ${{ steps.check.outputs.windows }}
       android: ${{ steps.check.outputs.android }}
+      web: ${{ steps.check.outputs.web }}
     steps:
       - id: check
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           INPUT_PLATFORM: ${{ github.event.inputs.platform }}
           INPUT_PUBLISH: ${{ github.event.inputs.publish }}
         run: |
           set -euo pipefail
-          run=true
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
-            prev=$(gh run list --repo "$GH_REPO" --workflow "$GITHUB_WORKFLOW" \
-                   --event schedule --status success --limit 1 \
-                   --json headSha --jq '.[0].headSha // ""')
-            if [ -n "$prev" ] && [ "$prev" = "$GITHUB_SHA" ]; then
-              run=false
-              echo "Нет новых коммитов с прошлой успешной ночной сборки — пропуск."
-            fi
-          fi
-          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "run=true" >> "$GITHUB_OUTPUT"
 
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "$INPUT_PUBLISH" = "true" ]; then
+          if [ "$INPUT_PUBLISH" = "true" ]; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
           else
             echo "publish=false" >> "$GITHUB_OUTPUT"
           fi
 
           p="${INPUT_PLATFORM:-all}"
-          for x in linux windows android; do
+          for x in linux windows android web; do
             if [ "$p" = "all" ] || [ "$p" = "$x" ]; then
               echo "$x=true" >> "$GITHUB_OUTPUT"
             else
@@ -349,11 +333,39 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+
+  web:
+    needs: gate
+    if: needs.gate.outputs.run == 'true' && needs.gate.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Зависимости сборки веба (PyYAML)
+        run: python3 -m pip install --quiet --disable-pip-version-check pyyaml
+
+      - name: Сборка веб-версий (desktop + mobile)
+        run: |
+          set -euo pipefail
+          bash scripts/prepare-web.sh --target desktop
+          bash scripts/prepare-web.sh --target mobile
+          mkdir -p out
+          cp dist/web-version.html out/web-version.html
+          cp dist/web-mobile.html out/web-mobile.html
+          ls -lh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: out/*
+          retention-days: 7
+          if-no-files-found: error
   release:
-    needs: [gate, linux, windows, android]
+    needs: [gate, linux, windows, android, web]
     if: >-
       ${{ !cancelled() && needs.gate.outputs.run == 'true' && needs.gate.outputs.publish == 'true'
-          && (needs.linux.result == 'success' || needs.windows.result == 'success' || needs.android.result == 'success') }}
+          && (needs.linux.result == 'success' || needs.windows.result == 'success' || needs.android.result == 'success' || needs.web.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -405,4 +417,4 @@ jobs:
           Linux: .deb / .rpm / .AppImage / бинарник
           Windows: lite (без WebView2), complex (WebView2 внутри), portable
           Android: x86 (32+64), arm (32+64) — подписаны
-          Web: web-version.html (открывать в браузере)"
+          Web: web-version.html (desktop), web-mobile.html (mobile) — открывать в браузере"

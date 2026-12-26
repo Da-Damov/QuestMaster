@@ -521,10 +521,14 @@ function openSettings(){
   ${sec("Холст")}
   ${chk("settings-show-block-move",!!S.showBlockMoveButton,"Показывать кнопку «Переместить» у блоков")}
 
-  <div class="dfoot" style="margin-top:22px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-    <button class="btn danger" data-act="settings-reset-all">Сбросить настройки</button>
+  ${sec("Настройки")}
+  <div class="frow" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     <button class="btn" data-act="settings-export">⇩ Экспорт настроек</button>
     <button class="btn" data-act="settings-import">⤓ Импорт настроек</button>
+  </div>
+
+  <div class="dfoot" style="margin-top:22px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <button class="btn danger" data-act="settings-reset-all">Сбросить настройки</button>
     <span style="flex:1"></span>
     <button class="btn primary" data-act="modal-close">Готово</button>
   </div>`, 560);

@@ -11,9 +11,10 @@ function renderCanvas(){const sc=$("#canvasScroll"),st=sc.scrollTop;const q=acti
   +`<div class="canvas-tail"></div>`;
  sc.scrollTop=st;renderSelbar()}
 function renderSelbar(){const bar=$("#selbar");
+ const show=()=>{document.body.classList.add("has-selbar");const h=bar.offsetHeight||52;document.documentElement.style.setProperty("--toast-bottom",`calc(${72+h}px + env(safe-area-inset-bottom))`)};
  if(!sel){bar.hidden=true;bar.innerHTML="";document.body.classList.remove("has-selbar");return}
  bar.hidden=false;
- if(sel.type==="quest"){bar.innerHTML=`<span class="nm">Квест</span><button class="btn" data-act="quest-props"> Свойства</button>`;document.body.classList.add("has-selbar");return}
+ if(sel.type==="quest"){bar.innerHTML=`<span class="nm">Квест</span><button class="btn" data-act="quest-props"> Свойства</button>`;show();return}
  const f=findBlk(activeQuest()?.steps||[],sel.id);
  if(!f){bar.hidden=true;document.body.classList.remove("has-selbar");return}
  const n=f.node,sys=n.tag==="step"&&SYS_STEPS.includes(n.attrs.id);
@@ -23,7 +24,7 @@ function renderSelbar(){const bar=$("#selbar");
   <button class="btn" data-act="b-down" data-id="${n.id}">↓</button>
   ${S.showBlockMoveButton?`<button class="btn" data-act="blk-move" data-id="${n.id}"></button>`:""}
   <button class="btn" data-act="b-dup" data-id="${n.id}" ${sys?"disabled":""}></button>
-  <button class="btn danger" data-act="b-del" data-id="${n.id}"></button>`;document.body.classList.add("has-selbar")}
+  <button class="btn danger" data-act="b-del" data-id="${n.id}"></button>`;show()}
 /* TREE */
 function renderTree(){const body=$("#treeBody"),st=body.scrollTop;const p=proj();const qs=allQuests(p.tree);
  const foot=$("#treeFoot"); if(foot) foot.hidden=!S.showBottomTreeButtons;
@@ -753,7 +754,8 @@ case"settings-reset-all":{if(!confirm("Сбросить все настройк�
 case"settings-export":qfExportSettingsJSON();break;
 case"settings-import":qfOpenImportSettingsInput();break;
 case"settings-add-font":pickCustomFont();break;
-  case"go-home":view="home";sel=null;closeSheet();closeModal();save();renderAll();break;
+  case"go-home":openGoHomeConfirm();break;
+  case"go-home-confirmed":view="home";sel=null;closeSheet();closeModal();save();renderAll();break;
   case"undo":undo();break;case"redo":redo();break;
   case"mtab":goTab(d.tab);break;
   case"pcat":ui.pcat=d.cat;{const b=$("#palBody"),st=b.scrollTop;b.innerHTML=renderPalette();b.scrollTop=st}break;
@@ -1268,12 +1270,15 @@ function handleAndroidBack(){
   if(ui.cpick){ui.cpick=false;renderAll();return true}
   if(ui.sheet){closeSheet();renderAll();return true}
   if(sel){sel=null;closeSheet();syncCanvasSel();renderSelbar();return true}
-  if(view==="editor"){view="home";sel=null;closeSheet();closeModal();save();renderAll();return true}
+  if(view==="editor"){openGoHomeConfirm();return true}
   return false;
 }
+function openGoHomeConfirm(){
+  openModal(`<h3>Выйти в главное меню?</h3><p style="color:var(--dim);font-size:13px;line-height:1.55">Откроется список проектов. Несохранённые в файл изменения проекта останутся в локальном хранилище.</p><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="go-home-confirmed">Выйти</button></div>`);
+}
 (function initAndroidBack(){
-  const tauri=window.__TAURI__||window.__TAURI_INTERNALS__;
-  if(!tauri||!/android/i.test(navigator.userAgent))return;
+  const isAndroid=/android/i.test(navigator.userAgent);
+  if(!isAndroid)return;
   let exitArmed=false;
   const pushTrap=()=>{try{history.pushState({qfBack:1},"",location.href)}catch(_){}};
   pushTrap();

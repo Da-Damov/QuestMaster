@@ -93,6 +93,7 @@ if(hu){const k=$("#cp-khue");if(k){k.style.left=(h/360*100)+"%";k.style.backgrou
 const bx=$("#cp-barhex");if(bx&&document.activeElement!==bx)bx.value=ui.pick;
 const px=$("#cp-hex");if(px&&document.activeElement!==px)px.value=ui.pick;
 const sw=$("#cp-swatch");if(sw)sw.style.background=ui.pick}
+function openGoHomeConfirm(){openModal(`<h3>Выйти в главное меню?</h3><p style="color:var(--dim);font-size:13px;line-height:1.55">Откроется список проектов. Несохранённые в файл изменения проекта останутся в локальном хранилище.</p><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="go-home-confirmed">Выйти</button></div>`)}
 function gateQuestSteps(title){
   const t=String(title||"").trim(); if(!t) return [];
   const p=proj(); const hit=allQuests(p.tree).find(x=>(x.q.title||"").trim()===t);
@@ -849,7 +850,8 @@ case"settings-reset-all":{if(!confirm("Сбросить все настройк�
 case"settings-export":qfExportSettingsJSON();break;
 case"settings-import":qfOpenImportSettingsInput();break;
 case"settings-add-font":pickCustomFont();break;
-case"go-home":view="home";clearSel();save();renderAll();break;
+case"go-home":openGoHomeConfirm();break;
+case"go-home-confirmed":view="home";clearSel();save();renderAll();break;
 case"undo":undo();break;case"redo":redo();break;
 case"rtab":ui.rtab=d.tab;persistUiState();renderRight();break;
 case"pcat":ui.pcat=d.cat;renderRight();break;
