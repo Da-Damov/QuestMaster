@@ -60,8 +60,9 @@ const cards=PALETTE.map((e,i)=>{const d=TAGS[e.tag];if(cat!=="all"&&d.cat!==cat)
 const ru=e.ru||d.ru;const pl=d.plug;if(srch&&!`${ru} ${e.tag}${pl?` ${pl.plugin} ${pl.block}`:""}`.toLowerCase().includes(srch))return"";
 const ok=!!resolveTarget(e.tag,aq,sf)&&!(e.sys&&qs.some(s=>s.attrs.id===e.preset.attrs.id));
 const col=e.preset?.attrs?.auto!==undefined?"#6E5BFF":tagColor(e.tag);
-const sub=pl?`<span class="plgsrc"> <b>${esc(pl.plugin)}</b></span>`:`<span>&lt;${e.tag}&gt;</span>`;
-return`<div class="pcard${pl?" plug":""}${ok?"":" dim"}" draggable="true" data-pal="${i}" data-act="pal-ins" data-i="${i}">${shapeFor({...d,tag:e.tag},col)}<span class="pt"><b>${esc(ru)}</b>${sub}</span><span class="plus">+</span></div>`}).join("");
+const ico=pl?pluginIcon(pl):"";
+const sub=pl?`<span class="plgsrc">${ico?ico+" ":""}<b>${esc(pl.plugin)}</b></span>`:`<span>&lt;${e.tag}&gt;</span>`;
+return`<div class="pcard${pl?" plug":""}${ok?"":" dim"}" draggable="true" data-pal="${i}" data-act="pal-ins" data-i="${i}">${pl&&ico?`<span class="plgmark ${pluginOriginBadgeClass(pl)}" title="${esc(pluginOriginLabel(pl))}">${ico}</span>`:""}${shapeFor({...d,tag:e.tag},col)}<span class="pt"><b>${esc(ru)}</b>${sub}</span><span class="plus">+</span></div>`}).join("");
 return`<div class="insp"><input placeholder="Поиск блоков…" data-inp="pq" value="${escA(ui.pq)}"><div class="catchips">${chips}</div>${cards||`<div class="rootdrop pal-empty">Нет блоков по запросу</div>`}</div>`}
 function filterPalette(box=$("#rightBody .insp")){if(!box)return;const srch=ui.pq.trim().toLowerCase();let shown=0;
 box.querySelectorAll(".pcard").forEach(el=>{const e=PALETTE[+el.dataset.i];const d=TAGS[e.tag];const pl=d.plug;const ok=!srch||`${e.ru||d.ru} ${e.tag}${pl?` ${pl.plugin} ${pl.block}`:""}`.toLowerCase().includes(srch);el.style.display=ok?"":"none";if(ok)shown++});
@@ -133,7 +134,7 @@ if(d.text)textEd=`<div class="field"><label>Текст</label>
 ${ui.cpick?cpickerHTML(n.id):""}
 </div>`;
 const sys=n.tag==="step"&&SYS_STEPS.includes(n.attrs.id);const pd=d.plug;
-return`<div class="insp" style="--c:${tagColor(n.tag)}"><div class="insp-head"><span class="dot"></span><b>${esc(d.ru)}</b>${pd?`<span class="plgflag"> ${esc(pd.plugin)}${pd.orphan?" · не установлен":""}</span>`:`<span class="mono">&lt;${n.tag}&gt;</span>`}</div>
+return`<div class="insp" style="--c:${tagColor(n.tag)}"><div class="insp-head"><span class="dot"></span><b>${esc(d.ru)}</b>${pd?`<span class="plgflag ${pluginOriginBadgeClass(pd)}">${(()=>{const _ico=pluginIcon(pd);return _ico?_ico+" ":""})()}${esc(pd.plugin)}${pd.orphan?" · не установлен":""}</span>`:`<span class="mono">&lt;${n.tag}&gt;</span>`}</div>
 ${fields}${textEd}
 ${pd?.expand?`<details class="plgcode"><summary>Фрагмент разворачивания</summary><pre class="xml">${esc(pd.expand)}</pre></details>`:""}
 <div class="ins-actions"><button class="btn" data-act="b-up" data-id="${n.id}">↑ Выше</button><button class="btn" data-act="b-down" data-id="${n.id}">↓ Ниже</button><button class="btn" data-act="b-dup" data-id="${n.id}" ${sys?"disabled":""}> Дубликат</button><button class="btn danger" data-act="b-del" data-id="${n.id}"> Удалить</button></div></div>`}
@@ -181,7 +182,7 @@ if(uiedPage) uiedPage.hidden=view!=="uied";
 document.body.classList.toggle("ui-editor-mode",view==="uied");
 if(typeof placeAppForView==="function") placeAppForView();
 $("#home").hidden=view!=="home";$("#app").hidden=!(view==="editor"||view==="uied");
-const tpBtn=$("#toggleParamsBtn"); if(tpBtn){ tpBtn.hidden=view!=="uied"; tpBtn.setAttribute("aria-expanded", ui.uiedParamsOpen===false?"false":"true"); tpBtn.textContent=ui.uiedParamsOpen===false?"Показать параметры":"Параметры"; }
+const tpBtn=$("#toggleParamsBtn"); if(tpBtn){ tpBtn.hidden=view!=="uied"; tpBtn.setAttribute("aria-expanded", ui.uiedParamsOpen===false?"false":"true"); tpBtn.textContent=ui.uiedParamsOpen===false?"Показать параметры":"Свернуть параметры"; }
 const topPanel=$("#uiEdTop"); if(topPanel) topPanel.hidden = !(view==="uied" && ui.uiedParamsOpen!==false);
 if(view==="home"){renderHome();return}
 $("#projLabel").textContent=proj()?.name||"—";
@@ -303,7 +304,7 @@ if(e.sys&&q.steps.some(s=>s.attrs.id===e.preset.attrs.id)){toast(`Шаг ${e.pre
 const t=resolveTarget(e.tag);
 if(!t){const base=pluginBaseTag(e.tag);toast(STEP_TAGS.includes(base)?"Открой квест":TAGS[e.tag]?.plug?`Сначала выбери контейнер, куда вставляется блок (как <${base}>)`:"Сначала выбери контейнер (шаг, опцию, info…) на холсте");return}
 const node=makePresetNode(e,q);
-commit(()=>{if(node.plugin)setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");t.arr.splice(t.idx,0,node);setSel(node.id);ui.rtab="ins"});
+commit(()=>{if(node.plugin){const _pl=PLUGINS.find(x=>x.name===node.plugin); if(_pl&&!_pl.global&&!pluginIsBuiltin(_pl)) setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");}t.arr.splice(t.idx,0,node);setSel(node.id);ui.rtab="ins"});
 requestAnimationFrame(()=>document.querySelector(`#canvas [data-uid="${node.id}"]`)?.scrollIntoView({block:"center",behavior:"smooth"}));
 toast("Добавлено: "+(e.ru||TAGS[e.tag].ru))}
 function delBlk(id){const q=activeQuest();const f=findBlk(q.steps,id);if(!f)return;
@@ -709,12 +710,33 @@ ${collHTML}
 ${pluginExportDiagHTML(_pluginExportDiag)}
 <div class="dfoot"><button class="btn" data-act="export-project-json">⇩ Проект (JSON)</button><button class="btn" data-act="export-xml" ${activeQuest()?"":"disabled"}>⇩ XML текущего квеста</button><button class="btn primary" data-act="export-zip">⇩ Скачать ZIP проекта</button></div>`,true)}
 /* UI EDITOR */
+let _uiedSnap=null;
 function uiEditorVisible(){return view==="uied"}
 function placeAppForView(){
   const app=$("#app"), host=$("#uiEdPreviewHost"), page=$("#uiEdPage");
   if(!app||!host||!page) return;
   if(view==="uied"){ if(app.parentElement!==host) host.appendChild(app); }
   else { if(app.parentElement!==document.body || app.nextElementSibling!==page){ document.body.insertBefore(app,page); } }
+}
+function enterUiEditorPreviewState(){
+  if(ui._uiedPreview) return;
+  _uiedSnap={projects:JSON.parse(JSON.stringify(S.projects||[])),pid:S.pid,qid:S.qid,undoStack:undoStack.slice(),redoStack:redoStack.slice(),sel:sel?JSON.parse(JSON.stringify(sel)):null,selIds:[...selIds],view:view==="uied"?"editor":view};
+  ui._uiedPreview=true;
+  const demo=typeof seed==="function"?seed():null;
+  if(demo&&demo.projects){ S.projects=demo.projects; S.pid=demo.pid; S.qid=demo.qid; const p=proj(); if(p) p.name="Тестовый проект (визуальный редактор)"; }
+  clearSel(); undoStack=[]; redoStack=[];
+}
+function exitUiEditorPreviewState(){
+  if(!ui._uiedPreview) return;
+  ui._uiedPreview=false;
+  if(_uiedSnap){
+    S.projects=_uiedSnap.projects; S.pid=_uiedSnap.pid; S.qid=_uiedSnap.qid;
+    undoStack=_uiedSnap.undoStack||[]; redoStack=_uiedSnap.redoStack||[];
+    sel=_uiedSnap.sel||null; selIds=new Set(_uiedSnap.selIds||[]);
+  }
+  const prev=_uiedSnap&&_uiedSnap.view? _uiedSnap.view : "editor";
+  _uiedSnap=null;
+  return prev;
 }
 function syncUiEditorControls(){
   const set=(id,val)=>{const el=$("#"+id); if(el) el.value=String(val);};
@@ -738,7 +760,7 @@ function syncUiEditorControls(){
   chk("uiedChkSideRename",S.sideTreeRename!==false); chk("uiedChkSideAdd",S.sideTreeAdd!==false); chk("uiedChkSideMove",!!S.showMoveButtons); chk("uiedChkSideDelete",S.sideTreeDelete!==false);
   const sub=$("#uiedSideOpts"); if(sub) sub.style.display=S.showSideTreeButtons===false?"none":"flex";
   const top=$("#uiEdTop"); if(top) top.hidden = ui.uiedParamsOpen===false;
-  const btn=$("#toggleParamsBtn"); if(btn){ btn.hidden=!uiEditorVisible(); btn.setAttribute("aria-expanded", ui.uiedParamsOpen===false?"false":"true"); btn.textContent=ui.uiedParamsOpen===false?"Показать параметры":"Параметры"; }
+  const btn=$("#toggleParamsBtn"); if(btn){ btn.hidden=!uiEditorVisible(); btn.setAttribute("aria-expanded", ui.uiedParamsOpen===false?"false":"true"); btn.textContent=ui.uiedParamsOpen===false?"Показать параметры":"Свернуть параметры"; }
 }
 function applyUiEditorState(persist){
   normalizeUiEditorSettings();
@@ -750,6 +772,7 @@ function applyUiEditorState(persist){
   syncUiEditorControls();
 }
 function openUiEditor(){
+  enterUiEditorPreviewState();
   view="uied";
   ui.uiedParamsOpen = ui.uiedParamsOpen!==false;
   placeAppForView();
@@ -758,10 +781,10 @@ function openUiEditor(){
 }
 function closeUiEditor(){
   if(view!=="uied") return;
-  view="editor";
+  const prev=exitUiEditorPreviewState();
+  view=prev||"editor";
   placeAppForView();
   renderAll();
-  syncUiEditorControls();
 }
 function uiedBindPair(rangeId,numId,cb){
   const r=$("#"+rangeId), n=$("#"+numId); if(!r||!n) return;
@@ -1033,19 +1056,19 @@ document.addEventListener("input",e=>{
    return;
   }
  }
- if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-trash-days"){const v=Math.max(1,Math.min(3650,parseInt(_t.value,10)||30));S.trashDays=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-auto-open-quest"){S.autoOpenQuest=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-move"){S.showMoveButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-side-tree"){S.showSideTreeButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); openSettings(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-bottom-tree"){S.showBottomTreeButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); openSettings(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-side-rename"){S.sideTreeRename=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-side-add"){S.sideTreeAdd=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-side-delete"){S.sideTreeDelete=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-delete"){S.confirmDelete=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-duplicate"){S.confirmDuplicate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-block-move"){S.showBlockMoveButton=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
+ if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;persistSNow() return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-trash-days"){const v=Math.max(1,Math.min(3650,parseInt(_t.value,10)||30));S.trashDays=v;persistSNow() return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;persistSNow() return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-auto-open-quest"){S.autoOpenQuest=!!_t.checked;persistSNow() return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-move"){S.showMoveButtons=!!_t.checked;persistSNow() renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-side-tree"){S.showSideTreeButtons=!!_t.checked;persistSNow() renderAll(); openSettings(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-bottom-tree"){S.showBottomTreeButtons=!!_t.checked;persistSNow() renderAll(); openSettings(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-side-rename"){S.sideTreeRename=!!_t.checked;persistSNow() renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-side-add"){S.sideTreeAdd=!!_t.checked;persistSNow() renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-side-delete"){S.sideTreeDelete=!!_t.checked;persistSNow() renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-delete"){S.confirmDelete=!!_t.checked;persistSNow() return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-duplicate"){S.confirmDuplicate=!!_t.checked;persistSNow() return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-block-move"){S.showBlockMoveButton=!!_t.checked;persistSNow() renderAll(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-saveind"){S.showSaveInd=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-zoomctl"){S.showZoomControls=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-show-xml"){S.showXmlTab=!!_t.checked;qfMarkUiCustom();if(!S.showXmlTab&&ui.rtab==="xml")ui.rtab="pal";persistUiState();renderAll(); return;}
@@ -1058,9 +1081,9 @@ if(_t&&_t.dataset&&_t.dataset.act==="settings-density"){S.uiDensity=_t.value==="
 if(_t&&_t.dataset&&_t.dataset.act==="settings-font-scale"){const v=_t.value;S.uiFontScale=["small","normal","large"].includes(v)?v:"normal";qfMarkUiCustom();persistUiState();renderAll();openSettings();return;}
 	if(_t&&_t.dataset&&_t.dataset.act==="uied-preset"){const v=_t.value;if(qfSetUiPreset(v)){if(typeof persistUiState==="function")persistUiState(); else save();qfApplyUiRootAttrs();renderAll();}return;}
 	if(_t&&_t.dataset&&_t.dataset.act==="uied-density"){S.uiDensity=_t.value==="compact"?"compact":"standard";qfMarkUiCustom();if(typeof persistUiState==="function")persistUiState(); else save();qfApplyUiRootAttrs();renderAll();return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-project-delete-mode"){const v=_t.value; S.projectDeleteMode=v==="delete"?"delete":"trash"; try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-match"){const v=_t.value; S.snippetMatchMode=["off","manual","auto"].includes(v)?v:"manual"; if(S.snippetMatchMode==="auto" && !["ask","skip"].includes(S.snippetAutoAmbiguous)) S.snippetAutoAmbiguous="ask"; try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} toast("Настройка распознавания сниппетов сохранена"); openSettings(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-auto-ambiguous"){const v=_t.value; S.snippetAutoAmbiguous=["ask","skip"].includes(v)?v:"ask"; try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} toast("Настройка распознавания сниппетов сохранена"); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-project-delete-mode"){const v=_t.value; S.projectDeleteMode=v==="delete"?"delete":"trash"; persistSNow() return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-match"){const v=_t.value; S.snippetMatchMode=["off","manual","auto"].includes(v)?v:"manual"; if(S.snippetMatchMode==="auto" && !["ask","skip"].includes(S.snippetAutoAmbiguous)) S.snippetAutoAmbiguous="ask"; persistSNow() toast("Настройка распознавания сниппетов сохранена"); openSettings(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-auto-ambiguous"){const v=_t.value; S.snippetAutoAmbiguous=["ask","skip"].includes(v)?v:"ask"; persistSNow() toast("Настройка распознавания сниппетов сохранена"); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="export-include-plugins"){ui.exportIncludePlugins=!!_t.checked; return;}
 const t=e.target;
 if(t.dataset.cphex){let v=t.value.trim();if(v&&!v.startsWith("#"))v="#"+v;
@@ -1305,7 +1328,7 @@ if(ctx.type==="pal"){const entry=PALETTE[ctx.i];
 if(entry.sys&&q.steps.some(s=>s.attrs.id===entry.preset.attrs.id)){toast(`Шаг ${entry.preset.attrs.id} уже есть в квесте`);return}
 if(!check(entry.tag)){toast(parentUid===null&&STEP_TAGS.includes(pluginBaseTag(entry.tag))?"Шаги живут на верхнем уровне квеста":`Нельзя вложить <${entry.tag}> сюда`);return}
 const node=makePresetNode(entry,q);
-commit(()=>{if(node.plugin)setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");arr.splice(Math.min(idx,arr.length),0,node);setSel(node.id);ui.rtab="ins"});toast("Добавлено: "+(entry.ru||TAGS[entry.tag].ru));return}
+commit(()=>{if(node.plugin){const _pl=PLUGINS.find(x=>x.name===node.plugin); if(_pl&&!_pl.global&&!pluginIsBuiltin(_pl)) setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");}arr.splice(Math.min(idx,arr.length),0,node);setSel(node.id);ui.rtab="ins"});toast("Добавлено: "+(entry.ru||TAGS[entry.tag].ru));return}
 const uids=ctx.type==="multi"?ctx.uids:[ctx.uid];
 for(const id of uids){const f=findBlk(q.steps,id);if(!f)return;
 if(parentUid&&(parentUid===id||isDesc(id,parentUid))){toast("Нельзя вложить блок в самого себя");return}
@@ -1317,7 +1340,7 @@ let ins=Math.min(Math.max(0,idx-before),arr.length);for(const n of nodes){arr.sp
 selIds=new Set(nodes.map(n=>n.id));sel={type:"block",id:nodes[nodes.length-1].id}});
 if(nodes.length>1)toast(`Перемещено блоков: ${nodes.length}`);
 });
-window.addEventListener("beforeunload",()=>{syncUiState();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+window.addEventListener("beforeunload",()=>{if(ui&&ui._uiedPreview){ if(typeof closeUiEditor==="function") closeUiEditor(); } syncUiState(); if(ui&&ui._uiedPreview){return;} persistSNow()
 const p=proj();if(p&&p.dir)syncProjectFolder(p).catch(()=>{});});
 /* СТАРТ */
 (async function(){

@@ -74,8 +74,9 @@ function renderPalette(){const aq=activeQuest(),qs=aq?aq.steps:[],sf=sel&&sel.ty
   const ru=e.ru||d.ru;const pl=d.plug;if(srch&&!`${ru} ${e.tag}${pl?` ${pl.plugin} ${pl.block}`:""}`.toLowerCase().includes(srch))return"";
   const ok=!!resolveTarget(e.tag,aq,sf)&&!(e.sys&&qs.some(s=>s.attrs.id===e.preset.attrs.id));
   const col=e.preset?.attrs?.auto!==undefined?"#6E5BFF":tagColor(e.tag);
-  const sub=pl?`<span class="plgsrc"> <b>${esc(pl.plugin)}</b></span>`:`<span>&lt;${e.tag}&gt;</span>`;
-  return`<div class="pcard${pl?" plug":""}${ok?"":" dim"}" data-act="pal-ins" data-i="${i}">${shapeFor({...d,tag:e.tag},col)}<span class="pt"><b>${esc(ru)}</b>${sub}</span><span class="plus">+</span></div>`}).join("");
+  const ico=pl?pluginIcon(pl):"";
+  const sub=pl?`<span class="plgsrc">${ico?ico+" ":""}<b>${esc(pl.plugin)}</b></span>`:`<span>&lt;${e.tag}&gt;</span>`;
+  return`<div class="pcard${pl?" plug":""}${ok?"":" dim"}" data-act="pal-ins" data-i="${i}">${pl&&ico?`<span class="plgmark ${pluginOriginBadgeClass(pl)}" title="${esc(pluginOriginLabel(pl))}">${ico}</span>`:""}${shapeFor({...d,tag:e.tag},col)}<span class="pt"><b>${esc(ru)}</b>${sub}</span><span class="plus">+</span></div>`}).join("");
  return`<div class="insp"><input placeholder="Поиск блоков…" data-inp="pq" value="${escA(ui.pq)}"><div class="catchips">${chips}</div>${cards||`<div class="rootdrop pal-empty">Нет блоков по запросу</div>`}</div>`}
 function filterPalette(box=$("#palBody .insp")){if(!box)return;const srch=ui.pq.trim().toLowerCase();let shown=0;
  box.querySelectorAll(".pcard").forEach(el=>{const e=PALETTE[+el.dataset.i];const d=TAGS[e.tag];const pl=d.plug;const ok=!srch||`${e.ru||d.ru} ${e.tag}${pl?` ${pl.plugin} ${pl.block}`:""}`.toLowerCase().includes(srch);el.style.display=ok?"":"none";if(ok)shown++});
@@ -144,7 +145,7 @@ function inspectorHTML(){const q=activeQuest();
   ${ui.cpick?cpickerHTML(n.id):""}
   </div>`;
  const sys=n.tag==="step"&&SYS_STEPS.includes(n.attrs.id);const pd=d.plug;
- return`<div class="insp" style="--c:${tagColor(n.tag)}"><div class="insp-head"><span class="dot"></span><b>${esc(d.ru)}</b>${pd?`<span class="plgflag"> ${esc(pd.plugin)}${pd.orphan?" · не установлен":""}</span>`:`<span class="mono">&lt;${n.tag}&gt;</span>`}</div>
+ return`<div class="insp" style="--c:${tagColor(n.tag)}"><div class="insp-head"><span class="dot"></span><b>${esc(d.ru)}</b>${pd?`<span class="plgflag ${pluginOriginBadgeClass(pd)}">${(()=>{const _ico=pluginIcon(pd);return _ico?_ico+" ":""})()}${esc(pd.plugin)}${pd.orphan?" · не установлен":""}</span>`:`<span class="mono">&lt;${n.tag}&gt;</span>`}</div>
   ${fields}${textEd}
   ${pd?.expand?`<details class="plgcode"><summary>Фрагмент разворачивания</summary><pre class="xml">${esc(pd.expand)}</pre></details>`:""}
   <div class="ins-actions"><button class="btn" data-act="b-up" data-id="${n.id}">↑ Выше</button><button class="btn" data-act="b-down" data-id="${n.id}">↓ Ниже</button>${S.showBlockMoveButton?`<button class="btn" data-act="blk-move" data-id="${n.id}"> Переместить</button>`:""}<button class="btn" data-act="b-dup" data-id="${n.id}" ${sys?"disabled":""}> Дубликат</button><button class="btn danger" data-act="b-del" data-id="${n.id}"> Удалить</button></div></div>`}
@@ -315,7 +316,7 @@ function insertPal(i){const e=PALETTE[i];const q=activeQuest();
  const t=resolveTarget(e.tag);
  if(!t){const base=pluginBaseTag(e.tag);toast(STEP_TAGS.includes(base)?"Открой квест":TAGS[e.tag]?.plug?`Сначала выбери контейнер, куда вставляется блок (как <${base}>)`:"Сначала выбери контейнер на холсте (тап по блоку)");return}
  const node=makePresetNode(e,q);
- commit(()=>{if(node.plugin)setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");t.arr.splice(t.idx,0,node);sel={type:"block",id:node.id};ui.mtab="canvas";closeSheet()});
+ commit(()=>{if(node.plugin){const _pl=PLUGINS.find(x=>x.name===node.plugin); if(_pl&&!_pl.global&&!pluginIsBuiltin(_pl)) setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");}t.arr.splice(t.idx,0,node);sel={type:"block",id:node.id};ui.mtab="canvas";closeSheet()});
  requestAnimationFrame(()=>document.querySelector(`#canvas [data-uid="${node.id}"]`)?.scrollIntoView({block:"center",behavior:"smooth"}));
  toast("Добавлено: "+(e.ru||TAGS[e.tag].ru))}
 function delBlk(id){const q=activeQuest();const f=findBlk(q.steps,id);if(!f)return;

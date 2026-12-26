@@ -4,6 +4,8 @@ function pluginIsBuiltin(pl){return pluginOrigin(pl)==="builtin"}
 function pluginIsBundledGlobal(pl){return pluginOrigin(pl)==="bundled-global"}
 function pluginIsBundled(pl){return pluginIsBuiltin(pl)||pluginIsBundledGlobal(pl)}
 function pluginOriginLabel(pl){if(pluginIsBuiltin(pl))return"встроенный";if(pluginIsBundledGlobal(pl))return"глобальный (в комплекте)";return pl&&pl.global?"глобальный":"локальный"}
+function pluginIcon(pl){const o=pluginOrigin(pl);if(o==="bundled-global")return "";if(o==="builtin")return "";return ""}
+function pluginOriginBadgeClass(pl){const o=pluginOrigin(pl);if(o==="bundled-global")return "builtin-global";if(o==="builtin")return "builtin-system";return "third-party"}
 function pluginDiag(level,plugin,msg,file){
 const d={level:level==="error"?"error":"warn",plugin:plugin||"",msg:String(msg||""),file:file||"",ts:Date.now()};
 PLUGIN_DIAG.push(d);if(PLUGIN_DIAG.length>300)PLUGIN_DIAG.shift();
@@ -73,7 +75,13 @@ else if(typeof rb[expandKey]!=="string")errors.push(`Блок «${bname}»: по
 else if(!rb[expandKey].trim())errors.push(`Блок «${bname}»: поле разворачивания пустое`);
 else{expand=rb[expandKey];const keys=new Set(attrs.map(a=>a.key)),seen=new Set(),re=/\{([^{}\s]+)\}/g;let m;
 while((m=re.exec(expand))){const k=m[1];if(keys.has(k)||seen.has(k))continue;seen.add(k);warnings.push(`Блок «${bname}»: плейсхолдер {${k}} не совпадает ни с одним атрибутом блока`)}}
-blocks.push({name:bname,ru,category,kind,description:bdesc,attrs,expand});
+let color="";
+const rawColor=rb.color!==undefined?rb.color:(rb.tint!==undefined?rb.tint:"");
+if(rawColor!==""&&rawColor!==null&&rawColor!==undefined){
+if(typeof rawColor!=="string"&&typeof rawColor!=="number")errors.push(`Блок «${bname}»: поле color должно быть строкой в формате #RRGGBB`);
+else{const nc=pluginNormColor(rawColor);if(!nc)errors.push(`Блок «${bname}»: недопустимый color «${rawColor}» (ожидается #RRGGBB)`);else color=nc}
+}
+blocks.push({name:bname,ru,category,kind,description:bdesc,attrs,expand,color});
 });
 }
 const rawQuests=raw.quests===undefined?[]:raw.quests;
@@ -86,8 +94,17 @@ if(p.startsWith("/")||/(^|\/)\.\.(\/|$)/.test(p)){errors.push(`quests[${i}] «${
 if(quests.includes(p)){warnings.push(`quests[${i}]: путь «${p}» указан повторно`);return}
 quests.push(p);
 });
-if(!blocks.length&&!quests.length&&!errors.length)warnings.push("Плагин не содержит блоков и квестов");
-return{valid:errors.length===0,errors,warnings,manifest:{name,version,author,description,blocks,quests}};
+let registry="";
+if(raw.registry!==undefined&&raw.registry!==null&&String(raw.registry).trim()!==""){
+if(typeof raw.registry!=="string")errors.push("Поле registry должно быть строкой");
+else{
+const p=String(raw.registry).replace(/\\/g,"/").replace(/^\.\/+/,"").trim();
+if(p.startsWith("/")||/(^|\/)\.\.(\/|$)/.test(p))errors.push(`registry «${raw.registry}»: путь должен быть относительным внутри папки плагина`);
+else registry=p;
+}
+}
+if(!blocks.length&&!quests.length&&!registry&&!errors.length)warnings.push("Плагин не содержит блоков и квестов");
+return{valid:errors.length===0,errors,warnings,manifest:{name,version,author,description,blocks,quests,registry}};
 }
 function parsePluginManifest(text,sourceName){
 let raw;try{raw=qfYamlParse(String(text??"").replace(/^\uFEFF/,""))}catch(e){return{valid:false,errors:[`Некорректный YAML: ${e.message}`],warnings:[],manifest:null}}
@@ -220,6 +237,7 @@ function pluginTagInfo(tag){const d=TAGS[tag];return d&&d.plug?d.plug:null}
 function pluginBaseTag(tag){const d=TAGS[tag];return d&&d.plug&&d.base?d.base:tag}
 function pluginFieldFor(a){const t=PLUGIN_FIELD_T[a.type]||"text";return{k:a.key,ru:a.ru||a.key,t,pt:a.type,req:!!a.required,def:String(a.default??""),ph:"",list:PLUGIN_FIELD_LIST[a.type]||"",opts:t==="select"?(a.options||[]).slice():null}}
 function pluginDefaultAttrs(tag){const d=TAGS[tag],out={};if(!d)return out;for(const f of d.attrs){let v=f.def??"";if(f.t==="select"&&v===""&&f.opts&&f.opts.length)v=f.opts[0];out[f.k]=v}return out}
+function pluginNormColor(v){const s=String(v??"").trim();if(!s)return"";const m=s.match(/^#?([0-9a-fA-F]{6})$/);return m?"#"+m[1].toUpperCase():""}
 function syncPluginTags(){
 const live=new Map();
 for(const p of PLUGINS)for(const b of p.blocks)live.set(pluginTagName(p.name,b.name),{plugin:p,block:b});
@@ -227,7 +245,8 @@ for(const[tag,d]of Object.entries(TAGS))if(d.plug)d.orphan=!live.has(tag);
 for(const[tag,{plugin,block}]of live){
 const cat=block.category||plugin.name;
 if(!CATS[cat])CATS[cat]=[cat,catInfo(cat)[1]];
-TAGS[tag]={ru:block.ru||block.name,cat,fam:cat==="cond"?"cond":cat==="fx"?"param":"node",kind:"s",hasinside:false,text:false,condAttr:"",desc:block.description||plugin.description||"",attrs:(block.attrs||[]).map(pluginFieldFor),allow:[],base:PLUGIN_CAT_BASE[cat]||"spawn",orphan:false,plug:{plugin:plugin.name,block:block.name,version:plugin.version,expand:block.expand||""}};
+const color=pluginNormColor(block.color||block.tint||"");
+TAGS[tag]={ru:block.ru||block.name,cat,fam:cat==="cond"?"cond":cat==="fx"?"param":"node",kind:"s",hasinside:false,text:false,condAttr:"",desc:block.description||plugin.description||"",attrs:(block.attrs||[]).map(pluginFieldFor),allow:[],base:PLUGIN_CAT_BASE[cat]||"spawn",orphan:false,color:color||"",plug:{plugin:plugin.name,block:block.name,version:plugin.version,expand:block.expand||"",color:color||"",origin:pluginOrigin(plugin)}};
 }
 rebuildPalette();
 }

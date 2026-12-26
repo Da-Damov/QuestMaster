@@ -312,8 +312,11 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 .pcard.plug{box-shadow:inset 3px 0 0 var(--info)}
 .pcard .pt .plgsrc{font-size:10px;color:var(--info);font-family:inherit}
 .pcard .pt .plgsrc b{display:inline;font-size:inherit;font-weight:700;margin-left:3px}
+.plgmark{font-size:12px;line-height:1;flex:none;color:var(--warn);opacity:.95}
+.plgmark.builtin-global{color:var(--acc)}
 .plgico{display:inline-block;margin-right:5px;font-size:11px}
 .plgflag{font-size:10px;font-weight:700;padding:1px 5px;border-radius:5px;background:var(--sf3);border:1px solid var(--line);color:var(--info);white-space:nowrap}
+.plgflag.builtin-global{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 35%,var(--line))}
 .plgcode{margin-top:6px}
 .plgcode summary{font-size:11px;color:var(--dim)}
 .plgcode pre{margin-top:5px;max-height:180px}

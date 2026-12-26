@@ -172,7 +172,7 @@ function qfImportSettingsFromText(text){
   }
   normalizeSettings();
   if(typeof syncUiState==="function")syncUiState();
-  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  if(typeof persistSNow==="function") persistSNow(); else try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
   const done=()=>{renderAll();try{openSettings()}catch(e){}toast("Настройки импортированы")};
   if(fontChanged)Promise.resolve(applyFont(S.font,false)).then(done).catch(done);
   else done();

@@ -42,7 +42,7 @@ info:"#A855F7",journal:"#9333EA",replace:"#B06AF5",append:"#9D4EDD",
 rewards:"#FFD500",
 fade:"#E452C8",lerp:"#D648C0",from:"#EE6AD2",to:"#C93FB4",scale:"#F05ED0",position:"#DA4AC4",rotation:"#E968CE",color:"#CF44BC",persist:"#F277D6"
 };
-const tagColor=t=>TINT[t]||catInfo(TAGS[t].cat)[1];
+const tagColor=t=>TINT[t]||TAGS[t]?.color||TAGS[t]?.plug?.color||catInfo(TAGS[t].cat)[1];
 function buildPalette(){
 const P=[];
 for(const cat of Object.keys(CATS)){
