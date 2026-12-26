@@ -400,11 +400,10 @@ html[data-ui-font-scale="large"] .dialog h4{font-size:14px}
 .uiEdPreview{flex:1;min-height:0;overflow:hidden;display:flex}
 .uiEdPreview #app{height:auto;flex:1;min-height:0;width:100%;display:grid;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr)}
 .uiEdPreview #main{min-height:0}
-.uiEdSplit{background:var(--sf2);border-left:1px solid var(--line);border-right:1px solid var(--line);position:relative;min-width:0}
+.uiEdSplit{background:transparent;border:0;position:relative;min-width:0}
 body.ui-editor-mode .uiEdSplit{cursor:col-resize}
-body.ui-editor-mode .uiEdSplit:hover,body.ui-editor-mode .uiEdSplit.on{background:color-mix(in srgb,var(--acc),var(--sf2) 70%)}
-.uiEdSplit::after{content:"";position:absolute;top:50%;left:50%;width:2px;height:26px;transform:translate(-50%,-50%);background:var(--acc);opacity:.35;border-radius:2px}
-body.ui-editor-mode .uiEdSplit::after{opacity:.65}
+body.ui-editor-mode .uiEdSplit:hover,body.ui-editor-mode .uiEdSplit.on{background:transparent}
+.uiEdSplit::after{display:none}
 body.uied-dragging,body.uied-dragging *{cursor:col-resize!important;user-select:none!important}
 #uiEdPage[hidden]{display:none!important}
 html[data-ui-xml="0"] #rtabs [data-tab="xml"]{display:none!important}
