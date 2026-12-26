@@ -182,7 +182,7 @@ if(uiedPage) uiedPage.hidden=view!=="uied";
 document.body.classList.toggle("ui-editor-mode",view==="uied");
 if(typeof placeAppForView==="function") placeAppForView();
 $("#home").hidden=view!=="home";$("#app").hidden=!(view==="editor"||view==="uied");
-const tpBtn=$("#toggleParamsBtn"); if(tpBtn){ tpBtn.hidden=view!=="uied"; tpBtn.setAttribute("aria-expanded", ui.uiedParamsOpen===false?"false":"true"); tpBtn.textContent=ui.uiedParamsOpen===false?"Показать параметры":"Параметры"; }
+const tpBtn=$("#toggleParamsBtn"); if(tpBtn){ tpBtn.hidden=view!=="uied"; tpBtn.setAttribute("aria-expanded", ui.uiedParamsOpen===false?"false":"true"); tpBtn.textContent=ui.uiedParamsOpen===false?"Показать параметры":"Свернуть параметры"; }
 const topPanel=$("#uiEdTop"); if(topPanel) topPanel.hidden = !(view==="uied" && ui.uiedParamsOpen!==false);
 if(view==="home"){renderHome();return}
 $("#projLabel").textContent=proj()?.name||"—";
@@ -710,12 +710,33 @@ ${collHTML}
 ${pluginExportDiagHTML(_pluginExportDiag)}
 <div class="dfoot"><button class="btn" data-act="export-project-json">⇩ Проект (JSON)</button><button class="btn" data-act="export-xml" ${activeQuest()?"":"disabled"}>⇩ XML текущего квеста</button><button class="btn primary" data-act="export-zip">⇩ Скачать ZIP проекта</button></div>`,true)}
 /* UI EDITOR */
+let _uiedSnap=null;
 function uiEditorVisible(){return view==="uied"}
 function placeAppForView(){
   const app=$("#app"), host=$("#uiEdPreviewHost"), page=$("#uiEdPage");
   if(!app||!host||!page) return;
   if(view==="uied"){ if(app.parentElement!==host) host.appendChild(app); }
   else { if(app.parentElement!==document.body || app.nextElementSibling!==page){ document.body.insertBefore(app,page); } }
+}
+function enterUiEditorPreviewState(){
+  if(ui._uiedPreview) return;
+  _uiedSnap={projects:JSON.parse(JSON.stringify(S.projects||[])),pid:S.pid,qid:S.qid,undoStack:undoStack.slice(),redoStack:redoStack.slice(),sel:sel?JSON.parse(JSON.stringify(sel)):null,selIds:[...selIds],view:view==="uied"?"editor":view};
+  ui._uiedPreview=true;
+  const demo=typeof seed==="function"?seed():null;
+  if(demo&&demo.projects){ S.projects=demo.projects; S.pid=demo.pid; S.qid=demo.qid; const p=proj(); if(p) p.name="Тестовый проект (визуальный редактор)"; }
+  clearSel(); undoStack=[]; redoStack=[];
+}
+function exitUiEditorPreviewState(){
+  if(!ui._uiedPreview) return;
+  ui._uiedPreview=false;
+  if(_uiedSnap){
+    S.projects=_uiedSnap.projects; S.pid=_uiedSnap.pid; S.qid=_uiedSnap.qid;
+    undoStack=_uiedSnap.undoStack||[]; redoStack=_uiedSnap.redoStack||[];
+    sel=_uiedSnap.sel||null; selIds=new Set(_uiedSnap.selIds||[]);
+  }
+  const prev=_uiedSnap&&_uiedSnap.view? _uiedSnap.view : "editor";
+  _uiedSnap=null;
+  return prev;
 }
 function syncUiEditorControls(){
   const set=(id,val)=>{const el=$("#"+id); if(el) el.value=String(val);};
@@ -739,7 +760,7 @@ function syncUiEditorControls(){
   chk("uiedChkSideRename",S.sideTreeRename!==false); chk("uiedChkSideAdd",S.sideTreeAdd!==false); chk("uiedChkSideMove",!!S.showMoveButtons); chk("uiedChkSideDelete",S.sideTreeDelete!==false);
   const sub=$("#uiedSideOpts"); if(sub) sub.style.display=S.showSideTreeButtons===false?"none":"flex";
   const top=$("#uiEdTop"); if(top) top.hidden = ui.uiedParamsOpen===false;
-  const btn=$("#toggleParamsBtn"); if(btn){ btn.hidden=!uiEditorVisible(); btn.setAttribute("aria-expanded", ui.uiedParamsOpen===false?"false":"true"); btn.textContent=ui.uiedParamsOpen===false?"Показать параметры":"Параметры"; }
+  const btn=$("#toggleParamsBtn"); if(btn){ btn.hidden=!uiEditorVisible(); btn.setAttribute("aria-expanded", ui.uiedParamsOpen===false?"false":"true"); btn.textContent=ui.uiedParamsOpen===false?"Показать параметры":"Свернуть параметры"; }
 }
 function applyUiEditorState(persist){
   normalizeUiEditorSettings();
@@ -751,6 +772,7 @@ function applyUiEditorState(persist){
   syncUiEditorControls();
 }
 function openUiEditor(){
+  enterUiEditorPreviewState();
   view="uied";
   ui.uiedParamsOpen = ui.uiedParamsOpen!==false;
   placeAppForView();
@@ -759,10 +781,10 @@ function openUiEditor(){
 }
 function closeUiEditor(){
   if(view!=="uied") return;
-  view="editor";
+  const prev=exitUiEditorPreviewState();
+  view=prev||"editor";
   placeAppForView();
   renderAll();
-  syncUiEditorControls();
 }
 function uiedBindPair(rangeId,numId,cb){
   const r=$("#"+rangeId), n=$("#"+numId); if(!r||!n) return;
@@ -1034,19 +1056,19 @@ document.addEventListener("input",e=>{
    return;
   }
  }
- if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-trash-days"){const v=Math.max(1,Math.min(3650,parseInt(_t.value,10)||30));S.trashDays=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-auto-open-quest"){S.autoOpenQuest=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-move"){S.showMoveButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-side-tree"){S.showSideTreeButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); openSettings(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-bottom-tree"){S.showBottomTreeButtons=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); openSettings(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-side-rename"){S.sideTreeRename=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-side-add"){S.sideTreeAdd=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-side-delete"){S.sideTreeDelete=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-delete"){S.confirmDelete=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-duplicate"){S.confirmDuplicate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-block-move"){S.showBlockMoveButton=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
+ if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;persistSNow() return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-trash-days"){const v=Math.max(1,Math.min(3650,parseInt(_t.value,10)||30));S.trashDays=v;persistSNow() return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;persistSNow() return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-auto-open-quest"){S.autoOpenQuest=!!_t.checked;persistSNow() return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-move"){S.showMoveButtons=!!_t.checked;persistSNow() renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-side-tree"){S.showSideTreeButtons=!!_t.checked;persistSNow() renderAll(); openSettings(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-bottom-tree"){S.showBottomTreeButtons=!!_t.checked;persistSNow() renderAll(); openSettings(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-side-rename"){S.sideTreeRename=!!_t.checked;persistSNow() renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-side-add"){S.sideTreeAdd=!!_t.checked;persistSNow() renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-side-delete"){S.sideTreeDelete=!!_t.checked;persistSNow() renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-delete"){S.confirmDelete=!!_t.checked;persistSNow() return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-duplicate"){S.confirmDuplicate=!!_t.checked;persistSNow() return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-show-block-move"){S.showBlockMoveButton=!!_t.checked;persistSNow() renderAll(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-saveind"){S.showSaveInd=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-zoomctl"){S.showZoomControls=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-show-xml"){S.showXmlTab=!!_t.checked;qfMarkUiCustom();if(!S.showXmlTab&&ui.rtab==="xml")ui.rtab="pal";persistUiState();renderAll(); return;}
@@ -1059,9 +1081,9 @@ if(_t&&_t.dataset&&_t.dataset.act==="settings-density"){S.uiDensity=_t.value==="
 if(_t&&_t.dataset&&_t.dataset.act==="settings-font-scale"){const v=_t.value;S.uiFontScale=["small","normal","large"].includes(v)?v:"normal";qfMarkUiCustom();persistUiState();renderAll();openSettings();return;}
 	if(_t&&_t.dataset&&_t.dataset.act==="uied-preset"){const v=_t.value;if(qfSetUiPreset(v)){if(typeof persistUiState==="function")persistUiState(); else save();qfApplyUiRootAttrs();renderAll();}return;}
 	if(_t&&_t.dataset&&_t.dataset.act==="uied-density"){S.uiDensity=_t.value==="compact"?"compact":"standard";qfMarkUiCustom();if(typeof persistUiState==="function")persistUiState(); else save();qfApplyUiRootAttrs();renderAll();return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-project-delete-mode"){const v=_t.value; S.projectDeleteMode=v==="delete"?"delete":"trash"; try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-match"){const v=_t.value; S.snippetMatchMode=["off","manual","auto"].includes(v)?v:"manual"; if(S.snippetMatchMode==="auto" && !["ask","skip"].includes(S.snippetAutoAmbiguous)) S.snippetAutoAmbiguous="ask"; try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} toast("Настройка распознавания сниппетов сохранена"); openSettings(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-auto-ambiguous"){const v=_t.value; S.snippetAutoAmbiguous=["ask","skip"].includes(v)?v:"ask"; try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} toast("Настройка распознавания сниппетов сохранена"); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-project-delete-mode"){const v=_t.value; S.projectDeleteMode=v==="delete"?"delete":"trash"; persistSNow() return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-match"){const v=_t.value; S.snippetMatchMode=["off","manual","auto"].includes(v)?v:"manual"; if(S.snippetMatchMode==="auto" && !["ask","skip"].includes(S.snippetAutoAmbiguous)) S.snippetAutoAmbiguous="ask"; persistSNow() toast("Настройка распознавания сниппетов сохранена"); openSettings(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-auto-ambiguous"){const v=_t.value; S.snippetAutoAmbiguous=["ask","skip"].includes(v)?v:"ask"; persistSNow() toast("Настройка распознавания сниппетов сохранена"); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="export-include-plugins"){ui.exportIncludePlugins=!!_t.checked; return;}
 const t=e.target;
 if(t.dataset.cphex){let v=t.value.trim();if(v&&!v.startsWith("#"))v="#"+v;
@@ -1318,7 +1340,7 @@ let ins=Math.min(Math.max(0,idx-before),arr.length);for(const n of nodes){arr.sp
 selIds=new Set(nodes.map(n=>n.id));sel={type:"block",id:nodes[nodes.length-1].id}});
 if(nodes.length>1)toast(`Перемещено блоков: ${nodes.length}`);
 });
-window.addEventListener("beforeunload",()=>{syncUiState();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+window.addEventListener("beforeunload",()=>{if(ui&&ui._uiedPreview){ if(typeof closeUiEditor==="function") closeUiEditor(); } syncUiState(); if(ui&&ui._uiedPreview){return;} persistSNow()
 const p=proj();if(p&&p.dir)syncProjectFolder(p).catch(()=>{});});
 /* СТАРТ */
 (async function(){

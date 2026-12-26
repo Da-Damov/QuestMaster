@@ -195,7 +195,7 @@ async function applyFont(id,persist){
   if(f && f.custom) await ensureCustomFontLoaded(id);
   document.documentElement.style.setProperty('--app-font', fontFamilyFor(id));
   S.font=id;
-  if(persist){ try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){} }
+  if(persist){ if(typeof persistSNow==="function") persistSNow(); else try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){} }
 }
 function defaultUiState(){return {rtab:"pal",zoom:1,folded:[]};}
 function normalizeUiState(){
@@ -220,8 +220,22 @@ function syncUiState(){
   S.uiState.zoom=ui.zoom;
   S.uiState.folded=Array.isArray(ui.folded)?ui.folded.slice():[];
 }
+function persistSNow(){
+  if(ui&&ui._uiedPreview){ persistUiState(); return; }
+  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+}
 function persistUiState(){
   syncUiState();
+  if(ui&&ui._uiedPreview){
+    try{
+      const raw=localStorage.getItem(LS); const d=raw?JSON.parse(raw):{};
+      d.uiState=S.uiState;
+      for(const k of (typeof QF_PROGRAM_SETTING_KEYS!=="undefined"?QF_PROGRAM_SETTING_KEYS:[])){ if(S[k]!==undefined) d[k]=S[k]; }
+      d.settingsSeen=S.settingsSeen; d.theme=S.theme; d.font=S.font;
+      localStorage.setItem(LS,JSON.stringify(d));
+    }catch(e){}
+    return;
+  }
   try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 }
 function normalizeUiEditorSettings(){
@@ -511,6 +525,17 @@ function save(skipFolder){
 const ind=$("#saveInd");if(ind){ind.textContent="Сохранение…";ind.classList.add("busy");ind.title=""}
 clearTimeout(saveT);saveT=setTimeout(()=>{
 syncUiState();
+if(ui&&ui._uiedPreview){
+  try{
+    const raw=localStorage.getItem(LS); const d=raw?JSON.parse(raw):{};
+    d.uiState=S.uiState;
+    for(const k of (typeof QF_PROGRAM_SETTING_KEYS!=="undefined"?QF_PROGRAM_SETTING_KEYS:[])){ if(S[k]!==undefined) d[k]=S[k]; }
+    d.settingsSeen=S.settingsSeen; d.theme=S.theme; d.font=S.font;
+    localStorage.setItem(LS,JSON.stringify(d));
+  }catch(e){}
+  if(ind){ind.textContent="Сохранено";ind.classList.remove("busy")}
+  return;
+}
 try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 const p=proj();
 if(p&&p.dir&&!skipFolder){queueFolderSave(p.id,ind);return}
