@@ -37,6 +37,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 .btn.primary:hover{background:color-mix(in srgb,var(--acc),#fff 12%)}
 .btn.danger{background:var(--err);color:#fff;border-color:var(--err)}
 .btn.ghost{background:transparent}
+.go-home-ico{font-size:3em;line-height:0;vertical-align:-0.08em;display:inline-block;margin-right:4px}
 .btn:disabled,.ibtn:disabled{opacity:.4;cursor:default}
 .ibtn{width:32px;height:32px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--sf2);border:1px solid var(--line);font-size:14px;flex:none;transition:background .12s,border-color .12s}
 .ibtn:hover:not(:disabled){border-color:var(--dim);background:var(--sf3)}
@@ -105,8 +106,8 @@ svg.logo{width:26px;height:26px;flex:none}
 .qbadge{font-size:9.5px;padding:1px 6px;border-radius:6px;background:var(--sf3);color:var(--dim);flex:none}
 .tree-foot{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center;align-items:center}
 .tree-foot .btn{flex:none;justify-content:center}
-.tree-foot .tree-add-btn{font-size:22px;line-height:1;min-width:56px;padding:10px 20px}
-.tree-foot .tree-del-btn{font-size:18px;line-height:1;min-width:56px;padding:10px 20px}
+.tree-foot .tree-add-btn{font-size:22px;line-height:1;min-width:56px;min-height:44px;padding:10px 20px}
+.tree-foot .tree-del-btn{font-size:18px;line-height:1;min-width:56px;min-height:44px;padding:10px 20px}
 .tree-foot[hidden]{display:none!important}
 .fic{width:14px;height:14px;flex:none;color:var(--dim)}
 .rootdrop{margin-top:6px;color:var(--dim);font-size:11.5px;border:1px dashed var(--line);border-radius:8px;padding:7px 9px;text-align:center}
@@ -351,8 +352,8 @@ html[data-ui-density="compact"] .tnode{padding:4px 6px;min-height:28px;margin:1p
 html[data-ui-density="compact"] .tnode.has-acts{padding-right:calc(var(--acts-n,3) * 25px + 9px)}
 html[data-ui-density="compact"] .tnode .nm{font-size:12px}
 html[data-ui-density="compact"] .tree-foot{padding:7px 9px;gap:6px}
-html[data-ui-density="compact"] .tree-foot .tree-add-btn{font-size:19px;min-width:46px;padding:7px 16px}
-html[data-ui-density="compact"] .tree-foot .tree-del-btn{font-size:16px;min-width:46px;padding:7px 16px}
+html[data-ui-density="compact"] .tree-foot .tree-add-btn{font-size:19px;min-width:46px;min-height:36px;padding:7px 16px}
+html[data-ui-density="compact"] .tree-foot .tree-del-btn{font-size:16px;min-width:46px;min-height:36px;padding:7px 16px}
 html[data-ui-density="compact"] #ctools{padding:5px 10px;gap:6px}
 html[data-ui-density="compact"] #canvasScroll{padding:14px 18px 22px}
 html[data-ui-density="compact"] .dialog{padding:14px}

@@ -754,7 +754,8 @@ case"settings-reset-all":{if(!confirm("Сбросить все настройк�
 case"settings-export":qfExportSettingsJSON();break;
 case"settings-import":qfOpenImportSettingsInput();break;
 case"settings-add-font":pickCustomFont();break;
-  case"go-home":view="home";sel=null;closeSheet();closeModal();save();renderAll();break;
+  case"go-home":openGoHomeConfirm();break;
+  case"go-home-confirmed":view="home";sel=null;closeSheet();closeModal();save();renderAll();break;
   case"undo":undo();break;case"redo":redo();break;
   case"mtab":goTab(d.tab);break;
   case"pcat":ui.pcat=d.cat;{const b=$("#palBody"),st=b.scrollTop;b.innerHTML=renderPalette();b.scrollTop=st}break;
@@ -1269,12 +1270,15 @@ function handleAndroidBack(){
   if(ui.cpick){ui.cpick=false;renderAll();return true}
   if(ui.sheet){closeSheet();renderAll();return true}
   if(sel){sel=null;closeSheet();syncCanvasSel();renderSelbar();return true}
-  if(view==="editor"){view="home";sel=null;closeSheet();closeModal();save();renderAll();return true}
+  if(view==="editor"){openGoHomeConfirm();return true}
   return false;
 }
+function openGoHomeConfirm(){
+  openModal(`<h3>Выйти в главное меню?</h3><p style="color:var(--dim);font-size:13px;line-height:1.55">Откроется список проектов. Несохранённые в файл изменения проекта останутся в локальном хранилище.</p><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="go-home-confirmed">Выйти</button></div>`);
+}
 (function initAndroidBack(){
-  const tauri=window.__TAURI__||window.__TAURI_INTERNALS__;
-  if(!tauri||!/android/i.test(navigator.userAgent))return;
+  const isAndroid=/android/i.test(navigator.userAgent);
+  if(!isAndroid)return;
   let exitArmed=false;
   const pushTrap=()=>{try{history.pushState({qfBack:1},"",location.href)}catch(_){}};
   pushTrap();
