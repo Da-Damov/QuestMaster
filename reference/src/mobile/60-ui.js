@@ -11,9 +11,10 @@ function renderCanvas(){const sc=$("#canvasScroll"),st=sc.scrollTop;const q=acti
   +`<div class="canvas-tail"></div>`;
  sc.scrollTop=st;renderSelbar()}
 function renderSelbar(){const bar=$("#selbar");
+ const show=()=>{document.body.classList.add("has-selbar");const h=bar.offsetHeight||52;document.documentElement.style.setProperty("--toast-bottom",`calc(${72+h}px + env(safe-area-inset-bottom))`)};
  if(!sel){bar.hidden=true;bar.innerHTML="";document.body.classList.remove("has-selbar");return}
  bar.hidden=false;
- if(sel.type==="quest"){bar.innerHTML=`<span class="nm">Квест</span><button class="btn" data-act="quest-props"> Свойства</button>`;document.body.classList.add("has-selbar");return}
+ if(sel.type==="quest"){bar.innerHTML=`<span class="nm">Квест</span><button class="btn" data-act="quest-props"> Свойства</button>`;show();return}
  const f=findBlk(activeQuest()?.steps||[],sel.id);
  if(!f){bar.hidden=true;document.body.classList.remove("has-selbar");return}
  const n=f.node,sys=n.tag==="step"&&SYS_STEPS.includes(n.attrs.id);
@@ -23,7 +24,7 @@ function renderSelbar(){const bar=$("#selbar");
   <button class="btn" data-act="b-down" data-id="${n.id}">↓</button>
   ${S.showBlockMoveButton?`<button class="btn" data-act="blk-move" data-id="${n.id}"></button>`:""}
   <button class="btn" data-act="b-dup" data-id="${n.id}" ${sys?"disabled":""}></button>
-  <button class="btn danger" data-act="b-del" data-id="${n.id}"></button>`;document.body.classList.add("has-selbar")}
+  <button class="btn danger" data-act="b-del" data-id="${n.id}"></button>`;show()}
 /* TREE */
 function renderTree(){const body=$("#treeBody"),st=body.scrollTop;const p=proj();const qs=allQuests(p.tree);
  const foot=$("#treeFoot"); if(foot) foot.hidden=!S.showBottomTreeButtons;
