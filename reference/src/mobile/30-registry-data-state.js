@@ -28,8 +28,8 @@ const TINT={
  step:"#FFAA00",
  killstep:"#FF7A1A",collectstep:"#FF8C2B",removestep:"#F0640F",craftstep:"#FF9838",consumestep:"#E86F1F",
  notify:"#2E7CE6",
- kill:"#FF4D6D",death:"#E63E5C",collect:"#FF6B71",remove:"#F0435F",place:"#FF5C86",breakblock:"#E85570",craft:"#FF7059",mount:"#F65E86",consume:"#FF8A70",pet:"#F2557D",speak:"#E94F8A",complete:"#FF6595",existmobs:"#D94A66",inverse:"#C94058",click:"#FF7A9A",window:"#E85C7A",useteleporter:"#F0688C",look:"#FF5F74",walk:"#EF5470",jump:"#FF6E82",condition:"#D9556F",
- spawn:"#26B36A",clearmobs:"#37C97E",spawnmobs:"#1FA85F",start:"#45D08C",attention:"#29BB74",teleport:"#1E9E58",delay:"#3AD189",reward:"#2FBF71",
+ kill:"#FF4D6D",death:"#E63E5C",collect:"#FF6B71",remove:"#F0435F",place:"#FF5C86",breakblock:"#E85570",craft:"#FF7059",mount:"#F65E86",consume:"#FF8A70",pet:"#F2557D",speak:"#E94F8A",complete:"#FF6595",existmobs:"#D94A66",inverse:"#C94058",click:"#FF7A9A",window:"#E85C7A",useteleporter:"#F0688C",look:"#FF5F74",walk:"#EF5470",jump:"#FF6E82",lightningrepair:"#FF7A45",condition:"#D9556F",
+ spawn:"#26B36A",clearmobs:"#37C97E",spawnmobs:"#1FA85F",start:"#45D08C",startstep:"#2ED3A7",attention:"#29BB74",teleport:"#1E9E58",delay:"#3AD189",reward:"#2FBF71",
  intro:"#00D9A6",desc:"#00B8D4",finish:"#009FC2",label:"#1FC4DE",row:"#0AA9C6",image:"#12B7D2",
  info:"#A855F7",journal:"#9333EA",replace:"#B06AF5",append:"#9D4EDD",
  rewards:"#FFD500",
@@ -79,6 +79,7 @@ const RECIPES=[];
 const COLORS=[];
 const SPRITES={};
 const UIIDS=[];
+const MUSIC=[];
 /*QF-DATA-END*/
 const SYS_STEPS=["#close","#undef","#start","#end","#end_dark_side"];
 const PRESET_HEX=["#FFFFFF","#000000","#FF0000","#00FF00","#0000FF","#FFFF00","#FFAA00","#00FFFF","#FF00FF","#AA00FF","#FF66CC","#AAAAAA"];
