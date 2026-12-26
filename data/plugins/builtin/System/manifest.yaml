@@ -2,5 +2,6 @@ name: System
 version: 1.0.0
 author: QuestForge
 description: Системные встроенные блоки редактора (core-теги реестра).
+registry: registry.yaml
 blocks: []
 quests: []

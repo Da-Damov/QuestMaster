@@ -94,8 +94,17 @@ if(p.startsWith("/")||/(^|\/)\.\.(\/|$)/.test(p)){errors.push(`quests[${i}] «${
 if(quests.includes(p)){warnings.push(`quests[${i}]: путь «${p}» указан повторно`);return}
 quests.push(p);
 });
-if(!blocks.length&&!quests.length&&!errors.length)warnings.push("Плагин не содержит блоков и квестов");
-return{valid:errors.length===0,errors,warnings,manifest:{name,version,author,description,blocks,quests}};
+let registry="";
+if(raw.registry!==undefined&&raw.registry!==null&&String(raw.registry).trim()!==""){
+if(typeof raw.registry!=="string")errors.push("Поле registry должно быть строкой");
+else{
+const p=String(raw.registry).replace(/\\/g,"/").replace(/^\.\/+/,"").trim();
+if(p.startsWith("/")||/(^|\/)\.\.(\/|$)/.test(p))errors.push(`registry «${raw.registry}»: путь должен быть относительным внутри папки плагина`);
+else registry=p;
+}
+}
+if(!blocks.length&&!quests.length&&!registry&&!errors.length)warnings.push("Плагин не содержит блоков и квестов");
+return{valid:errors.length===0,errors,warnings,manifest:{name,version,author,description,blocks,quests,registry}};
 }
 function parsePluginManifest(text,sourceName){
 let raw;try{raw=qfYamlParse(String(text??"").replace(/^\uFEFF/,""))}catch(e){return{valid:false,errors:[`Некорректный YAML: ${e.message}`],warnings:[],manifest:null}}
