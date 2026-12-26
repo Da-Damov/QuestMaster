@@ -98,7 +98,7 @@ svg.logo{width:24px;height:24px;flex:none}
 .tnode .acts button:active{color:var(--tx)}
 .tkids{margin-left:14px;border-left:1px solid var(--line);padding-left:5px}
 .qbadge{font-size:9.5px;padding:1px 6px;border-radius:6px;background:var(--sf3);color:var(--dim);flex:none}
-.tree-foot{padding:6px 12px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:10px;background:var(--sf);justify-content:center;align-items:center}
+.tree-foot{padding:6px 12px;border-top:1px solid var(--line);display:flex;gap:10px;background:var(--sf);justify-content:center;align-items:center}
 .tree-foot .btn{flex:none}
 .tree-foot .tree-add-btn{font-size:20px;line-height:1;min-width:64px;min-height:36px;padding:6px 22px}
 .tree-foot .tree-del-btn{font-size:18px;line-height:1;min-width:64px;min-height:36px;padding:6px 22px}
@@ -347,7 +347,7 @@ html[data-ui-density="compact"] .pbody{padding:8px 10px calc(12px + env(safe-are
 html[data-ui-density="compact"] .tnode{padding:6px 7px;min-height:40px;margin:1px 0}
 html[data-ui-density="compact"] .tnode.has-acts{padding-right:calc(var(--acts-n,3) * 35px + 13px)}
 html[data-ui-density="compact"] .tnode .nm{font-size:13px}
-html[data-ui-density="compact"] .tree-foot{padding:4px 10px calc(4px + env(safe-area-inset-bottom));gap:8px}
+html[data-ui-density="compact"] .tree-foot{padding:4px 10px;gap:8px}
 html[data-ui-density="compact"] .tree-foot .tree-add-btn{font-size:18px;min-width:54px;min-height:30px;padding:4px 18px}
 html[data-ui-density="compact"] .tree-foot .tree-del-btn{font-size:16px;min-width:54px;min-height:30px;padding:4px 18px}
 html[data-ui-density="compact"] #ctools{padding:6px 10px;gap:6px}

@@ -754,7 +754,7 @@ case"settings-reset-all":{if(!confirm("Сбросить все настройк�
 case"settings-export":qfExportSettingsJSON();break;
 case"settings-import":qfOpenImportSettingsInput();break;
 case"settings-add-font":pickCustomFont();break;
-  case"go-home":openGoHomeConfirm();break;
+  case"go-home":{if(S.confirmGoHome===false){view="home";sel=null;closeSheet();closeModal();save();renderAll()}else openGoHomeConfirm();break;}
   case"go-home-confirmed":view="home";sel=null;closeSheet();closeModal();save();renderAll();break;
   case"undo":undo();break;case"redo":redo();break;
   case"mtab":goTab(d.tab);break;
@@ -775,7 +775,7 @@ case"settings-add-font":pickCustomFont();break;
    break;
   }
   case"fold":{const now=Date.now(); if(ui._lastFolderTapId===d.id&&(now-(ui._folderTapGuard||0))<450){ui._folderTapGuard=now;break;} ui._folderTapGuard=now; ui._lastFolderTapId=d.id; const i=ui.folded.indexOf(d.id);i<0?ui.folded.push(d.id):ui.folded.splice(i,1);persistUiState();renderTree();break}
-  case"node-sel":{const now=Date.now(); if(ui._lastFolderTapId===d.id&&(now-(ui._folderTapGuard||0))<450){ui._folderTapGuard=now;break;} ui._folderTapGuard=now; ui._lastFolderTapId=d.id; sel=(sel&&sel.type==="folder"&&sel.id===d.id)?null:{type:"folder",id:d.id};renderTree();break}
+  case"node-sel":{const now=Date.now(); if(ui._lastFolderTapId===d.id&&(now-(ui._folderTapGuard||0))<450){ui._folderTapGuard=now;break;} ui._folderTapGuard=now; ui._lastFolderTapId=d.id; sel={type:"folder",id:d.id};renderTree();break}
   case"quest-props":sel={type:"quest"};ui.sheet=true;renderAll();break;
   case"sheet-open":ui.sheet=true;renderAll();break;
   case"sheet-close":closeSheet();renderAll();break;
@@ -988,6 +988,7 @@ if(_t&&_t.dataset&&_t.dataset.act==="settings-side-add"){S.sideTreeAdd=!!_t.chec
 if(_t&&_t.dataset&&_t.dataset.act==="settings-side-delete"){S.sideTreeDelete=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-delete"){S.confirmDelete=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-duplicate"){S.confirmDuplicate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+ if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-gohome"){S.confirmGoHome=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-block-move"){S.showBlockMoveButton=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-saveind"){S.showSaveInd=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-zoomctl"){S.showZoomControls=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
@@ -1271,18 +1272,19 @@ function handleAndroidBack(){
   if(ui.cpick){ui.cpick=false;renderAll();return true}
   if(ui.sheet){closeSheet();renderAll();return true}
   if(sel){sel=null;closeSheet();syncCanvasSel();renderSelbar();return true}
-  if(view==="editor"){openGoHomeConfirm();return true}
+  if(view==="editor"){if(S.confirmGoHome===false){view="home";sel=null;closeSheet();closeModal();save();renderAll()}else openGoHomeConfirm();return true}
   return false;
 }
 function openGoHomeConfirm(){
   openModal(`<h3>Выйти в главное меню?</h3><p style="color:var(--dim);font-size:13px;line-height:1.55">Откроется список проектов. Несохранённые в файл изменения проекта останутся в локальном хранилище.</p><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="go-home-confirmed">Выйти</button></div>`);
 }
 (function initAndroidBack(){
-  const isAndroid=/android/i.test(navigator.userAgent);
-  if(!isAndroid)return;
   let exitArmed=false;
-  const pushTrap=()=>{try{history.pushState({qfBack:1},"",location.href)}catch(_){}};
-  pushTrap();
+  const pushTrap=()=>{
+    try{history.pushState({qfBack:1},"",location.href);return true}
+    catch(_){try{history.pushState({qfBack:1},"");return true}catch(__){return false}}
+  };
+  if(!pushTrap())return;
   window.addEventListener("popstate",()=>{
     const consumed=handleAndroidBack();
     if(consumed){exitArmed=false;pushTrap();return}

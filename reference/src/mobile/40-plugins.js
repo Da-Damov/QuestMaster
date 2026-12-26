@@ -284,6 +284,7 @@ function resetAllSettings(){
   S.uiCanvasW=740;
   S.confirmDelete=true;
   S.confirmDuplicate=true;
+  S.confirmGoHome=true;
   S.projectDeleteMode="trash";
   S.trashDays=30;
   S.snippetMatchMode="manual";
@@ -322,6 +323,7 @@ function normalizeSettings(){
   normalizeUiState();
   if(typeof S.confirmDelete!=="boolean") S.confirmDelete=true;
   if(typeof S.confirmDuplicate!=="boolean") S.confirmDuplicate=true;
+  if(typeof S.confirmGoHome!=="boolean") S.confirmGoHome=true;
   if(!["trash","delete"].includes(S.projectDeleteMode)) S.projectDeleteMode="trash";
   if(typeof S.trashDays!=="number"||S.trashDays<1||S.trashDays>3650) S.trashDays=30;
   if(!Array.isArray(S.projectTrash)) S.projectTrash=[];
@@ -500,9 +502,10 @@ function openSettings(){
     </div>
   </div>
 
-  ${sec("Подтверждения")}
+  ${sec("Предупреждения")}
   ${chk("settings-confirm-delete",!!S.confirmDelete,"Спрашивать подтверждение перед удалением")}
   ${chk("settings-confirm-duplicate",!!S.confirmDuplicate,"Спрашивать подтверждение перед дублированием")}
+  ${chk("settings-confirm-gohome",S.confirmGoHome!==false,"Спрашивать подтверждение перед выходом в главное меню")}
 
   ${sec("Импорт")}
   <div class="frow" style="margin-top:10px"><label>Распознавание сниппетов плагинов при импорте XML</label>
