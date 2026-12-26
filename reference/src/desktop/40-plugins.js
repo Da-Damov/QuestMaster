@@ -338,13 +338,12 @@ function openNewProjectModal(){
     const originNote=builtin?` <span class="plgtag" style="color:var(--acc,#8ab4ff)">встроенный</span>`:pluginIsBundledGlobal(pl)?` <span class="plgtag">в комплекте</span>`:"";
     return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;${builtin?"opacity:.85":"cursor:pointer"}"><input type="checkbox" data-act="newproj-gplug-toggle" data-name="${escA(pl.name)}" ${active?"checked":""} ${builtin?"disabled":""} style="width:auto;min-width:16px;flex:0 0 auto;margin-top:3px"><div><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span>${originNote}</div></label>`;
   }).join(""):`<div class="fhint">[Глобальных плагинов нет]</div>`;
-  const localNames=draft.localNames.filter(name=>{const pl=PLUGINS.find(x=>x.name===name); return !(pl&&pl.global);});
-  const localRows=localNames.length?localNames.map(name=>{
+  const localRows=draft.localNames.length?draft.localNames.map(name=>{
     const pl=PLUGINS.find(x=>x.name===name);
     const title=pl?`<b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span>`:`<b>${esc(name)}</b> <span class="plgtag">не установлен</span>`;
     return `<div class="plgcard" style="margin:8px 0"><div class="plghead">${title}<span class="spacer"></span><button class="btn danger" data-act="newproj-lplug-remove" data-name="${escA(name)}">Убрать</button></div></div>`;
   }).join(""):`<div class="fhint">[Локальных плагинов нет]</div>`;
-  const canConnect=PLUGINS.filter(pl=>!pl.global && !localNames.includes(pl.name));
+  const canConnect=PLUGINS.filter(pl=>!pl.global && !draft.localNames.includes(pl.name));
   openModal(`<h3>Новый проект</h3>
   <div class="field" style="margin-top:4px"><label>Имя проекта</label><input id="modalInput" value="${escA(draft.name)}"></div>
   <div style="margin-top:16px"><b>Глобальные плагины</b>${globalRows}</div>
@@ -367,7 +366,7 @@ function openProjectSettings(pid){
     return `<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;${builtin?"opacity:.85":"cursor:pointer"}"><input type="checkbox" data-act="proj-gplug-toggle" data-pid="${escA(p.id)}" data-name="${escA(pl.name)}" ${active?"checked":""} ${builtin?"disabled":""} style="width:auto;min-width:16px;flex:0 0 auto;margin-top:3px"><div><div><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span>${originNote}${used?` <span class="plgtag">блоков: ${used}</span>`:""}</div></div></label>`;
   }).join(""):`<div class="fhint">[Глобальных плагинов нет]</div>`;
 
-  const localRefs=ensureProjectPlugins(p).filter(r=>{const pl=PLUGINS.find(x=>x&&x.name===r.name); return !(pl&&pl.global);});
+  const localRefs=ensureProjectPlugins(p);
   const localRows=localRefs.length?localRefs.map(r=>{
     const pl=PLUGINS.find(x=>x.name===r.name);
     const used=countPluginUsage(p,r.name);
