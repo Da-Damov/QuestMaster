@@ -12,21 +12,22 @@ const i=PLUGINS.findIndex(p=>p.name===name);if(i<0)return false;
 if(pluginIsBundled(PLUGINS[i]))return false;
 PLUGINS.splice(i,1);rebuildPluginIndex();savePluginStorage();renderAll();return true;
 }
-function openPlugins(){openModal(`<h3> Глобальные плагины <span class="devtag">${PLUGINS.length} устан.</span></h3>
+function openPlugins(){const gc=PLUGINS.filter(p=>p.global||pluginIsBundled(p)).length;openModal(`<h3> Глобальные плагины <span class="devtag">${gc} устан.</span></h3>
 ${pluginsHTML()}`,true)}
 function pluginsHTML(){
-const list=PLUGINS.map(plg=>{
+const list=PLUGINS.filter(plg=>plg.global||pluginIsBundled(plg)).map(plg=>{
 const isGlobal=!!plg.global;
 const builtin=pluginIsBuiltin(plg);
 const bundled=pluginIsBundled(plg);
-const gBtn=(!bundled)?`<button class="btn" data-act="plugin-toggle-global" data-name="${escA(plg.name)}">${isGlobal?"Отключить глобально":"Сделать глобальным"}</button>`:"";
 const delBtn=(!bundled)?`<button class="btn danger" data-act="plugin-del" data-name="${escA(plg.name)}">Удалить</button>`:"";
-const blocks=plg.blocks.map(b=>`<span class="plgchip"><b>${esc(b.ru||b.name)}</b><span class="mono">${esc(b.name)}</span></span>`).join("");
+const chips=plg.blocks.map((b,i)=>`<span class="plgchip${i>=5?" plgchip-extra":""}"${i>=5?' style="display:none"':""}><b>${esc(b.ru||b.name)}</b><span class="mono">${esc(b.name)}</span></span>`);
+const more=plg.blocks.length>5?`<button class="btn small" data-act="plugin-blocks-more" data-name="${escA(plg.name)}">Ещё ${plg.blocks.length-5}</button>`:"";
+const blocks=chips.join("")+more;
 const qs=plg.quests.length?`<div class="fhint">Квесты в комплекте: ${plg.quests.map(esc).join(", ")}</div>`:"";
 const originLabel=pluginOriginLabel(plg);
 const gNote=`<span class="plgtag" style="color:${builtin?"var(--acc,#8ab4ff)":(isGlobal||pluginIsBundledGlobal(plg))?"var(--ok,#7fdca2)":"var(--dim)"}">${esc(originLabel)}</span>`;
 return`<div class="plgcard">
-<div class="plghead"><b>${esc(plg.name)}</b><span class="plgtag">v${esc(plg.version)}</span>${plg.author?`<span class="plgtag">${esc(plg.author)}</span>`:""}${gNote}<span class="spacer"></span>${gBtn}${delBtn}</div>
+<div class="plghead"><b>${esc(plg.name)}</b><span class="plgtag">v${esc(plg.version)}</span>${plg.author?`<span class="plgtag">${esc(plg.author)}</span>`:""}${gNote}<span class="spacer"></span>${delBtn}</div>
 <div class="plgmeta">Блоков: ${plg.blocks.length} · Квестов: ${plg.quests.length}${plg.dir?` · Папка: <span class="mono">${esc(plg.dir)}</span>`:""}${bundled?` · <span class="mono">поставляется с программой</span>`:""}</div>
 ${blocks?`<div class="plgblocks">${blocks}</div>`:""}${qs}</div>`}).join("");
 const diag=PLUGIN_DIAG.length?`<div class="plgdiags"><h4>Диагностика</h4>${PLUGIN_DIAG.map(d=>`<div class="plgdiag ${d.level}"><span>${d.level==="error"?"":""}</span><div><b>${esc(d.plugin||"Плагины")}</b>${d.file?` <span class="mono">${esc(d.file)}</span>`:""}<div>${esc(d.msg)}</div></div></div>`).join("")}</div>`:"";
@@ -54,8 +55,17 @@ function finishPluginImport(name,entries,dir,source){
 const isGlobal=pluginImportTarget.mode==="global";
 const res=loadPluginsFromEntries(entries,{dir:dir||null,source:source||"browser",fallbackName:name,markGlobal:isGlobal});
 if(dir){PLUGIN_DIR=dir;savePluginStorage()}
+if(isGlobal){
+  for(const nm of res.loaded){
+    const pl=PLUGINS.find(x=>x.name===nm);
+    if(pl&&pl.global){ for(const p of (S.projects||[])){ ensureProjectGlobalPluginState(p); if(!isGlobalPluginActiveForProject(p,nm)&&!p.disabledGlobalPlugins.includes(nm)) setGlobalPluginActiveForProject(p,nm,true); } }
+  }
+}
 if(pluginImportTarget.mode==="newproj" && newProjDraft){
-  for(const nm of res.loaded){ if(!newProjDraft.localNames.includes(nm)) newProjDraft.localNames.push(nm); }
+  for(const nm of res.loaded){
+    if(isGlobal){ if(!newProjDraft.enabledGlobalNames.includes(nm)) newProjDraft.enabledGlobalNames.push(nm); }
+    else { if(!newProjDraft.localNames.includes(nm)) newProjDraft.localNames.push(nm); }
+  }
 }
 if(!isGlobal && pluginImportTarget.pid){
   const p=S.projects.find(x=>x.id===pluginImportTarget.pid);
@@ -107,8 +117,8 @@ const entries=await readPluginEntriesT(root);
 if(entries){const nm=root.replace(/[\\/]+$/,"").split(/[\\/]/).filter(Boolean).pop()||"Плагины";finishPluginImport(nm,entries,root,"native");return}
 }catch(e){}
 }
-openPlugins();
-openPluginImportInput();
+if((mode||"global")==="global") openPlugins();
+openPluginImportInput(mode,pid);
 }
 async function reloadPluginsFromNative(showModal){
 if(!PLUGIN_DIR){if(showModal){toast("Папка плагинов ещё не выбрана");openPlugins()}return false}
@@ -505,6 +515,8 @@ function openSettings(){
 
   <div class="dfoot" style="margin-top:22px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     <button class="btn danger" data-act="settings-reset-all">Сбросить настройки</button>
+    <button class="btn" data-act="settings-export">⇩ Экспорт настроек</button>
+    <button class="btn" data-act="settings-import">⤓ Импорт настроек</button>
     <span style="flex:1"></span>
     <button class="btn primary" data-act="modal-close">Готово</button>
   </div>`, 560);
