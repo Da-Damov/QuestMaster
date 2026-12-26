@@ -1,8 +1,6 @@
 name: build
 
 on:
-  schedule:
-    - cron: '0 2 * * *'          # 02:00 UTC = 05:00 МСК
   workflow_dispatch:
     inputs:
       platform:
@@ -32,9 +30,6 @@ env:
 jobs:
   gate:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
     outputs:
       run: ${{ steps.check.outputs.run }}
       publish: ${{ steps.check.outputs.publish }}
@@ -44,25 +39,13 @@ jobs:
     steps:
       - id: check
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           INPUT_PLATFORM: ${{ github.event.inputs.platform }}
           INPUT_PUBLISH: ${{ github.event.inputs.publish }}
         run: |
           set -euo pipefail
-          run=true
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
-            prev=$(gh run list --repo "$GH_REPO" --workflow "$GITHUB_WORKFLOW" \
-                   --event schedule --status success --limit 1 \
-                   --json headSha --jq '.[0].headSha // ""')
-            if [ -n "$prev" ] && [ "$prev" = "$GITHUB_SHA" ]; then
-              run=false
-              echo "Нет новых коммитов с прошлой успешной ночной сборки — пропуск."
-            fi
-          fi
-          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "run=true" >> "$GITHUB_OUTPUT"
 
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "$INPUT_PUBLISH" = "true" ]; then
+          if [ "$INPUT_PUBLISH" = "true" ]; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
           else
             echo "publish=false" >> "$GITHUB_OUTPUT"
