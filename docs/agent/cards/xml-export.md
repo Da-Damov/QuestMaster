@@ -46,6 +46,7 @@ grep -n 'function exportFiles\|function openExport\|function xmlTabHTML' referen
   2+ — без пустых строк. Текстовые теги (`text="true"`) пишут текст,
   не-текстовые без детей — самозакрывающиеся.
 - ZIP (`zipStore`) повторяет структуру папок 1:1; имя архива — `safeName(name)+".zip"`.
+- Окно экспорта даёт три режима: только JSON (`export-project-json`), только XML в ZIP (`export-xml-zip`, без `.questforge/project.json`) и JSON+XML в ZIP (`export-zip`).
 - `exportDstPath`: ПК — `Документы/Cube Story/Quests`, Android —
   `Android/data/com.mindblocks.blocks/files/Quests`.
 
@@ -65,7 +66,8 @@ grep -n 'function exportFiles\|function openExport\|function xmlTabHTML' referen
 | Спец-правило атрибута (option/complete/reward/color) | `attrStr` в `shared/50-xml-core.js` |
 | Пустые строки/отступы XML | `nodeXML`/`questXML` в `shared/50-xml-core.js` |
 | Формат имени/пути экспорта | `safeName` в `shared/50-xml-core.js`; `exportFiles`/`exportDstPath` в `60-ui.js` |
-| Текст/кнопки окна экспорта | `openExport` в `reference/src/*/60-ui.js` |
+| Текст/кнопки окна экспорта | `openExport` в `reference/src/*/60-ui.js` (`export-project-json`, `export-xml-zip`, `export-zip`) |
+| Состав ZIP (JSON + XML / только XML) | `exportFiles({includeJSON:false})`, `exportProjectZip` в `reference/src/*/60-ui.js` |
 
 ## Отличия desktop / mobile
 

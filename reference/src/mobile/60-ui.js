@@ -722,8 +722,14 @@ function openImportProjectInput(){
 }
 function exportFiles(opts={}){const p=proj();const files=[];const diag=_pluginExportDiag;diag.length=0;_pluginExportCollisions.length=0;(function walk(arr,path){for(const n of arr){if(n.type==="folder"){const fp=path+n.name+"/";files.push({path:fp,data:""});walk(n.children,fp)}else files.push({path:path+n.file,data:questXML(n,diag)})}})(p.tree,"");
 const pfiles=pluginQuestFilesForProject(p,{...opts,collisions:_pluginExportCollisions});for(const f of pfiles){if(!files.some(x=>x.path===f.path))files.push({path:f.path,data:f.data})}
-files.push({path:".questforge/project.json",data:JSON.stringify({format:"questforge-project",version:2,exportedAt:new Date().toISOString(),project:sanitizeProjectForExport(p),bundledPlugins:bundledPluginsForProject(p)},null,2)});
+if(opts.includeJSON!==false)files.push({path:".questforge/project.json",data:JSON.stringify({format:"questforge-project",version:2,exportedAt:new Date().toISOString(),project:sanitizeProjectForExport(p),bundledPlugins:bundledPluginsForProject(p)},null,2)});
 return files}
+function exportProjectZip(opts={}){const p=proj();if(!p){toast("Нет открытого проекта");return}
+ const files=exportFiles(opts);if(!files.length){toast("Проект пуст — нечего экспортировать");return}
+ const errTxt=pluginExportErrorText(_pluginExportDiag);const collTxt=pluginExportCollisionText(_pluginExportCollisions);
+ const go=()=>{download(safeName(p.name||"project")+".zip",zipStore(files));if(collTxt)console.info(collTxt)};
+ if(errTxt){openConfirm("Ошибка экспорта плагинов",errTxt+"\n\nЭкспорт будет содержать пометки об ошибках в местах блоков.","Скачать с пометками",go);return}
+ go()}
 function exportDstPath(){return ui.exportDst==="android"?"Android/data/com.mindblocks.blocks/files/Quests":"Документы/Cube Story/Quests"}
 function openExport(){const p=proj();const files=exportFiles();const xmls=files.filter(f=>f.path.toLowerCase().endsWith(".xml")); const metas=files.filter(f=>!f.path.endsWith("/")&&!f.path.toLowerCase().endsWith(".xml"));
 const choices=exportPluginChoices(p);
@@ -736,7 +742,7 @@ const plugHTML=choices.length?`<div class="regnote" style="margin-top:10px"><b>�
  <p style="font-size:12px;color:var(--dim)">${xmls.length} XML · ${files.length-xmls.length-metas.length} папок · ${metas.length} служебн.</p>
  ${collHTML}
  ${pluginExportDiagHTML(_pluginExportDiag)}
- <div class="dfoot"><button class="btn" data-act="export-project-json">⇩ Проект (JSON)</button><button class="btn primary" data-act="export-zip">⇩ ZIP проекта</button></div>`)}
+ <div class="dfoot"><button class="btn" data-act="export-project-json">⇩ Только JSON</button><button class="btn" data-act="export-xml-zip">⇩ Только XML (ZIP)</button><button class="btn primary" data-act="export-zip">⇩ JSON + XML (ZIP)</button></div>`)}
 /* СОБЫТИЯ */
 document.addEventListener("click",e=>{
  if(suppressClick) return;
@@ -845,11 +851,8 @@ case"settings-add-font":pickCustomFont();break;
   case"copy-xml":{const q=activeQuest();if(!q)break;const x=questXML(q);
    (navigator.clipboard?navigator.clipboard.writeText(x):Promise.reject()).then(()=>toast("XML скопирован")).catch(()=>{const t=document.createElement("textarea");t.value=x;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();toast("XML скопирован")});break}
   case"export":openExport();break;
-  case"export-zip":{const files=exportFiles();if(!files.length){toast("Проект пуст — нечего экспортировать");break}
-   const errTxt=pluginExportErrorText(_pluginExportDiag);const collTxt=pluginExportCollisionText(_pluginExportCollisions);
-   const go=()=>{download(safeName(proj().name)+".zip",zipStore(files));if(collTxt)console.info(collTxt)};
-   if(errTxt){openConfirm("Ошибка экспорта плагинов",errTxt+"\n\nЭкспорт будет содержать пометки об ошибках в местах блоков.","Скачать с пометками",go);break}
-   go();break}
+  case"export-zip":exportProjectZip();break;
+  case"export-xml-zip":exportProjectZip({includeJSON:false});break;
   case"export-xml":{const q=activeQuest();if(!q)break;const diag=[];const x=questXML(q,diag);
    const errTxt=pluginExportErrorText(diag);
    const go=()=>{download(q.file,new Blob([x],{type:"application/xml"}))};
