@@ -709,15 +709,15 @@ function exportDstPath(){return ui.exportDst==="android"?"Android/data/com.mindb
 function openExport(){const p=proj();const files=exportFiles();const xmls=files.filter(f=>f.path.toLowerCase().endsWith(".xml")); const metas=files.filter(f=>!f.path.endsWith("/")&&!f.path.toLowerCase().endsWith(".xml"));
 const choices=exportPluginChoices(p);
 const collHTML=_pluginExportCollisions.length?`<div class="regnote" style="margin-top:10px"><b>Переименованы квесты плагинов</b>${_pluginExportCollisions.map(c=>`<div class="fhint">• ${esc(c.plugin)}: <span class="mono">${esc(c.from)}</span> → <span class="mono">${esc(c.to)}</span></div>`).join("")}</div>`:"";
-const plugHTML=choices.length?`<div class="regnote" style="margin-top:10px"><b>Квесты плагинов</b>${choices.map(c=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="export-plugin-toggle" data-name="${escA(c.name)}" ${c.enabled?"checked":""} ${(!c.installed||!c.questCount||c.locked)?"disabled":""} style="margin-top:3px"><div><div><b>${esc(c.name)}</b> <span class="mono">v${esc(c.version)}</span>${c.scope==="builtin"?` <span class="plgtag" style="color:var(--acc,#8ab4ff)">встроенный</span>`:c.scope==="global"?` <span class="plgtag">глобальный</span>`:""}${c.bundled&&c.scope!=="builtin"?` <span class="plgtag">в комплекте</span>`:""}${!c.installed?` <span class="plgtag">не установлен</span>`:""}${!c.questCount?` <span class="plgtag">нет квестов</span>`:` <span class="plgtag">${c.questCount} квест.</span>`}</div>${c.quests.length?`<div class="fhint">${c.quests.map(esc).join(", ")}</div>`:""}</div></label>`).join("")}</div>`:"";
+const plugHTML=choices.length?`<div class="regnote" style="margin-top:10px"><b>Квесты плагинов</b>${choices.map(c=>`<label style="display:flex;gap:10px;align-items:center;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="export-plugin-toggle" data-name="${escA(c.name)}" ${c.enabled?"checked":""} ${(!c.installed||!c.questCount||c.locked)?"disabled":""} style="width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:0;accent-color:var(--acc)"><div style="min-width:0;flex:1"><div style="display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center"><b>${esc(c.name)}</b> <span class="mono" style="white-space:nowrap">v${esc(c.version)}</span>${c.scope==="builtin"?` <span class="plgtag" style="color:var(--acc,#8ab4ff)">встроенный</span>`:c.scope==="global"?` <span class="plgtag">глобальный</span>`:""}${c.bundled&&c.scope!=="builtin"?` <span class="plgtag">в комплекте</span>`:""}${!c.installed?` <span class="plgtag">не установлен</span>`:""}${!c.questCount?` <span class="plgtag">нет квестов</span>`:` <span class="plgtag">${c.questCount} квест.</span>`}</div>${c.quests.length?`<div class="fhint">${c.quests.map(esc).join(", ")}</div>`:""}</div></label>`).join("")}</div>`:"";
 openModal(`<h3>⇩ Экспорт проекта «${esc(p.name)}»</h3>
 ${plugHTML}
-<label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer"><input type="checkbox" data-act="export-include-plugins" ${ui.exportIncludePlugins!==false?"checked":""} style="width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:2px 0 0;accent-color:var(--acc)"><div style="min-width:0;flex:1"><b>Включать плагины в JSON проекта</b></div></label>
+<label style="display:flex;gap:10px;align-items:center;margin:10px 0;cursor:pointer"><input type="checkbox" data-act="export-include-plugins" ${ui.exportIncludePlugins!==false?"checked":""} style="width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:0;accent-color:var(--acc)"><div style="min-width:0;flex:1"><b>Включать плагины в JSON проекта</b></div></label>
 <pre class="xml exptree">${esc(qfProjectTreeText(p.name, files.map(f=>f.path)))}</pre>
 <p style="font-size:12px;color:var(--dim)">${xmls.length} XML · ${files.length-xmls.length-metas.length} папок · ${metas.length} служебн.</p>
 ${collHTML}
 ${pluginExportDiagHTML(_pluginExportDiag)}
-<div class="dfoot"><button class="btn" data-act="export-project-json">⇩ Проект (JSON)</button><button class="btn" data-act="export-xml" ${activeQuest()?"":"disabled"}>⇩ XML текущего квеста</button><button class="btn primary" data-act="export-zip">⇩ Скачать ZIP проекта</button></div>`,true)}
+<div class="dfoot"><button class="btn" data-act="export-project-json">⇩ Проект (JSON)</button><button class="btn primary" data-act="export-zip">⇩ Скачать ZIP проекта</button></div>`,true)}
 /* UI EDITOR */
 let _uiedSnap=null;
 function uiEditorVisible(){return view==="uied"}
@@ -850,13 +850,14 @@ case"settings-reset-all":{if(!confirm("Сбросить все настройк�
 case"settings-export":qfExportSettingsJSON();break;
 case"settings-import":qfOpenImportSettingsInput();break;
 case"settings-add-font":pickCustomFont();break;
-case"go-home":openGoHomeConfirm();break;
+case"go-home":{if(S.confirmGoHome===false){view="home";clearSel();save();renderAll()}else openGoHomeConfirm();break;}
 case"go-home-confirmed":view="home";clearSel();save();renderAll();break;
 case"undo":undo();break;case"redo":redo();break;
 case"rtab":ui.rtab=d.tab;persistUiState();renderRight();break;
 case"pcat":ui.pcat=d.cat;renderRight();break;
 case"pal-ins":insertPal(+d.i);break;
 case"open-quest":{
+  if(ui._folderTapGuard && (Date.now()-ui._folderTapGuard)<450) break;
   const now=Date.now();
   if(!S.autoOpenQuest){
     const last=ui._lastQuestTap||{};
@@ -869,8 +870,8 @@ case"open-quest":{
   }
   break;
 }
-case"fold":{const i=ui.folded.indexOf(d.id);i<0?ui.folded.push(d.id):ui.folded.splice(i,1);persistUiState();renderTree();break}
-case"node-sel":{sel=(sel&&sel.type==="folder"&&sel.id===d.id)?null:{type:"folder",id:d.id};selIds.clear();renderTree();break}
+case"fold":{const now=Date.now(); if(ui._lastFolderTapId===d.id&&(now-(ui._folderTapGuard||0))<450){ui._folderTapGuard=now;break;} ui._folderTapGuard=now; ui._lastFolderTapId=d.id; const i=ui.folded.indexOf(d.id);i<0?ui.folded.push(d.id):ui.folded.splice(i,1);persistUiState();renderTree();break}
+case"node-sel":{const now=Date.now(); if(ui._lastFolderTapId===d.id&&(now-(ui._folderTapGuard||0))<450){ui._folderTapGuard=now;break;} ui._folderTapGuard=now; ui._lastFolderTapId=d.id; sel={type:"folder",id:d.id};selIds.clear();renderTree();break}
 case"quest-props":sel={type:"quest"};selIds.clear();ui.rtab="ins";persistUiState();syncCanvasSel();renderRight();break;
 case"b-up":shiftBlk(d.id,-1);break;case"b-down":shiftBlk(d.id,1);break;
 case"b-dup":{const id=d.id; askDup("Дублировать блок","Создать копию выбранного блока?","Дублировать",()=>dupBlk(id));break;}
@@ -1079,6 +1080,7 @@ if(_t&&_t.dataset&&_t.dataset.act==="settings-side-add"){S.sideTreeAdd=!!_t.chec
 if(_t&&_t.dataset&&_t.dataset.act==="settings-side-delete"){S.sideTreeDelete=!!_t.checked;persistSNow(); renderAll(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-delete"){S.confirmDelete=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-duplicate"){S.confirmDuplicate=!!_t.checked;persistSNow(); return;}
+ if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-gohome"){S.confirmGoHome=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-block-move"){S.showBlockMoveButton=!!_t.checked;persistSNow(); renderAll(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-saveind"){S.showSaveInd=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-zoomctl"){S.showZoomControls=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}

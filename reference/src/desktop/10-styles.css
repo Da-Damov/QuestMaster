@@ -37,7 +37,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 .btn.primary:hover{background:color-mix(in srgb,var(--acc),#fff 12%)}
 .btn.danger{background:var(--err);color:#fff;border-color:var(--err)}
 .btn.ghost{background:transparent}
-.go-home-ico{font-size:3em;line-height:0;vertical-align:-0.08em;display:inline-block;margin-right:4px}
+.go-home-ico{font-size:2em;line-height:0;vertical-align:-0.08em;display:inline-block;margin-right:4px}
 .btn:disabled,.ibtn:disabled{opacity:.4;cursor:default}
 .ibtn{width:32px;height:32px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--sf2);border:1px solid var(--line);font-size:14px;flex:none;transition:background .12s,border-color .12s}
 .ibtn:hover:not(:disabled){border-color:var(--dim);background:var(--sf3)}
@@ -263,8 +263,8 @@ calc(var(--b) + .7px) calc(100% - var(--th)),calc(var(--b) - 5.7px) 100%,calc(va
 .cp-presets{display:flex;gap:5px;flex-wrap:wrap}
 .cp-pre{width:20px;height:20px;border-radius:6px;border:1px solid var(--line);cursor:pointer;transition:transform .1s}
 .cp-pre:hover{transform:scale(1.15)}
-.ins-actions{display:flex;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line)}
-.ins-actions .btn{font-size:12px;padding:6px 10px}
+.ins-actions{display:flex;gap:6px;flex-wrap:nowrap;padding-top:8px;border-top:1px solid var(--line);overflow-x:auto}
+.ins-actions .btn{font-size:12px;padding:6px 10px;white-space:nowrap;flex:0 0 auto}
 .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .stat{background:var(--sf2);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
 .stat b{font-size:19px;display:block}
@@ -319,7 +319,7 @@ pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;pad
 .plgcard{background:var(--sf2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .plghead{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .plghead b{font-size:13.5px}
-.plgtag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--sf3);border:1px solid var(--line);color:var(--dim)}
+.plgtag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--sf3);border:1px solid var(--line);color:var(--dim);white-space:nowrap;display:inline-block}
 .plghead .btn{font-size:11px;padding:4px 9px}
 .plgmeta{font-size:11px;color:var(--dim)}
 .plgblocks{display:flex;flex-wrap:wrap;gap:5px}

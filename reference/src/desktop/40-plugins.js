@@ -304,6 +304,7 @@ function resetAllSettings(){
   S.uiCanvasW=740;
   S.confirmDelete=true;
   S.confirmDuplicate=true;
+  S.confirmGoHome=true;
   S.projectDeleteMode="trash";
   S.trashDays=30;
   S.snippetMatchMode="manual";
@@ -342,6 +343,7 @@ function normalizeSettings(){
   normalizeUiState();
   if(typeof S.confirmDelete!=="boolean") S.confirmDelete=true;
   if(typeof S.confirmDuplicate!=="boolean") S.confirmDuplicate=true;
+  if(typeof S.confirmGoHome!=="boolean") S.confirmGoHome=true;
   if(!["trash","delete"].includes(S.projectDeleteMode)) S.projectDeleteMode="trash";
   if(typeof S.trashDays!=="number"||S.trashDays<1||S.trashDays>3650) S.trashDays=30;
   if(!Array.isArray(S.projectTrash)) S.projectTrash=[];
@@ -416,8 +418,8 @@ function openProjectSettings(pid){
   <div class="dfoot"><button class="btn" data-act="modal-close">Закрыть</button></div>`,true);
 }
 function openEditorSettingsChoice(){
-  openModal(`<h3>Настройки</h3>
-  <div class="dfoot" style="justify-content:flex-start"><button class="btn primary" data-act="settings-program">Программы</button><button class="btn" data-act="settings-project">Проекта</button></div>`);
+  openModal(`<h3 style="text-align:center">Настройки</h3>
+  <div class="dfoot" style="justify-content:center"><button class="btn primary" data-act="settings-program">Программы</button><button class="btn" data-act="settings-project">Проекта</button></div>`);
 }
 function openSettings(){
   const fonts=allFonts();
@@ -475,9 +477,10 @@ function openSettings(){
     </div>
   </div>
 
-  ${sec("Подтверждения")}
+  ${sec("Предупреждения")}
   ${chk("settings-confirm-delete",!!S.confirmDelete,"Спрашивать подтверждение перед удалением")}
   ${chk("settings-confirm-duplicate",!!S.confirmDuplicate,"Спрашивать подтверждение перед дублированием")}
+  ${chk("settings-confirm-gohome",S.confirmGoHome!==false,"Спрашивать подтверждение перед выходом в главное меню")}
 
   ${sec("Импорт")}
   <div class="frow" style="margin-top:10px"><label>Распознавание сниппетов плагинов при импорте XML</label>
@@ -497,9 +500,9 @@ function openSettings(){
   ${chk("settings-show-block-move",!!S.showBlockMoveButton,"Показывать кнопку «Переместить» у блоков")}
 
   ${sec("Настройки")}
-  <div class="frow" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-    <button class="btn" data-act="settings-export">⇩ Экспорт настроек</button>
-    <button class="btn" data-act="settings-import">⤓ Импорт настроек</button>
+  <div class="frow" style="margin-top:10px;display:flex;gap:8px;flex-wrap:nowrap;align-items:center">
+    <button class="btn" data-act="settings-export">⇩ Экспорт</button>
+    <button class="btn" data-act="settings-import">⤓ Импорт</button>
   </div>
 
   <div class="dfoot" style="margin-top:22px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">

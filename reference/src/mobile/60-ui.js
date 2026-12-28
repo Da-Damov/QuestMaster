@@ -93,7 +93,7 @@ function fieldHTML(f,n){const v=n.attrs[f.k]??"";const req=f.req?`<span class="r
  else{
   if(f.list){
     const opts=listOptions(f.list).map(o=>`<option value="${escA(String(o))}">${esc(String(o))}</option>`).join("");
-    inp=`<div class="combo"><input ${base} value="${escA(v)}" placeholder="${escA(f.ph||"")}" autocomplete="off"><span class="combo-pick"><button class="btn" type="button" tabindex="-1">▾</button><select data-act="combo-pick" data-target-uid="${escA(n.id)}" data-target-key="${escA(f.k)}" aria-label="Выбрать"><option value=""></option>${opts}</select></span></div>`;
+    inp=`<div class="combo"><input ${base} value="${escA(v)}" placeholder="${escA(f.ph||"")}" autocomplete="off"><span class="combo-pick"><button class="btn" type="button" tabindex="-1">▾</button><select data-act="combo-pick" data-target-uid="${escA(n.id)}" data-target-key="${escA(f.k)}" aria-label="Выбрать"><option value="__qf_pick__" selected disabled hidden></option><option value="">— очистить —</option>${opts}</select></span></div>`;
   } else inp=`<input ${base} value="${escA(v)}" placeholder="${escA(f.ph||"")}">`;
  }
  return`<div class="field"><label>${esc(f.ru)} ${req}<span class="mono" style="opacity:.6">${f.k}</span></label>${inp}</div>`}
@@ -146,8 +146,8 @@ function inspectorHTML(){const q=activeQuest();
   <div class="field"><label>NPC</label><select data-qkey="npc">${NPC.map(([k,ru])=>`<option value="${k}"${q.npc===k?" selected":""}>${ru} (${k})</option>`).join("")}</select></div>
   <div class="field"><label>Музыка (music)</label><select data-qkey="music"><option value="">— не указано —</option>${MUSIC.map(m=>`<option value="${escA(m)}"${(q.music||"")===m?" selected":""}>${esc(m)}</option>`).join("")}</select></div>
   <div class="field"><label class="row" style="cursor:pointer"><input type="checkbox" data-qkey="daily" ${q.daily?"checked":""} style="width:auto"> Ежедневный квест &lt;daily/&gt;</label></div>
-  <div class="field"><label>Гейт: квест (title, регистр важен)</label><div class="combo"><input data-qkey="gate.quest" value="${escA(g.quest)}" placeholder="пусто — без гейта" autocomplete="off"><span class="combo-pick"><button class="btn" type="button" tabindex="-1">▾</button><select data-act="combo-pick-q" data-qkey-target="gate.quest" aria-label="Выбрать квест"><option value=""></option>${gateQOpts}</select></span></div></div>
-  <div class="field"><label>Гейт: шаг</label><div class="combo"><input data-qkey="gate.step" value="${escA(g.step)}" placeholder="go_to_warrior_step / #end" autocomplete="off"><span class="combo-pick"><button class="btn" type="button" tabindex="-1">▾</button><select data-act="combo-pick-q" data-qkey-target="gate.step" aria-label="Выбрать шаг"><option value=""></option>${gateStepOpts}</select></span></div></div>
+  <div class="field"><label>Гейт: квест (title, регистр важен)</label><div class="combo"><input data-qkey="gate.quest" value="${escA(g.quest)}" placeholder="пусто — без гейта" autocomplete="off"><span class="combo-pick"><button class="btn" type="button" tabindex="-1">▾</button><select data-act="combo-pick-q" data-qkey-target="gate.quest" aria-label="Выбрать квест"><option value="__qf_pick__" selected disabled hidden></option><option value="">— очистить —</option>${gateQOpts}</select></span></div></div>
+  <div class="field"><label>Гейт: шаг</label><div class="combo"><input data-qkey="gate.step" value="${escA(g.step)}" placeholder="go_to_warrior_step / #end" autocomplete="off"><span class="combo-pick"><button class="btn" type="button" tabindex="-1">▾</button><select data-act="combo-pick-q" data-qkey-target="gate.step" aria-label="Выбрать шаг"><option value="__qf_pick__" selected disabled hidden></option><option value="">— очистить —</option>${gateStepOpts}</select></span></div></div>
   <div class="ins-actions"><button class="btn" data-act="export-xml">⇩ XML квеста</button></div></div>`}
  if(!sel||sel.type!=="block"){let steps=q.steps.length,btn=0,cond=0;walkBlk(q.steps,n=>{if(n.tag==="option"&&n.attrs.auto===undefined)btn++;if(COND.includes(n.tag))cond++});
   return`<div class="insp" style="--c:var(--info)"><div class="insp-head"><span class="dot"></span><b>Сводка квеста</b></div>
@@ -728,15 +728,15 @@ function exportDstPath(){return ui.exportDst==="android"?"Android/data/com.mindb
 function openExport(){const p=proj();const files=exportFiles();const xmls=files.filter(f=>f.path.toLowerCase().endsWith(".xml")); const metas=files.filter(f=>!f.path.endsWith("/")&&!f.path.toLowerCase().endsWith(".xml"));
 const choices=exportPluginChoices(p);
 const collHTML=_pluginExportCollisions.length?`<div class="regnote" style="margin-top:10px"><b>Переименованы квесты плагинов</b>${_pluginExportCollisions.map(c=>`<div class="fhint">• ${esc(c.plugin)}: <span class="mono">${esc(c.from)}</span> → <span class="mono">${esc(c.to)}</span></div>`).join("")}</div>`:"";
-const plugHTML=choices.length?`<div class="regnote" style="margin-top:10px"><b>Квесты плагинов</b>${choices.map(c=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="export-plugin-toggle" data-name="${escA(c.name)}" ${c.enabled?"checked":""} ${(!c.installed||!c.questCount||c.locked)?"disabled":""} style="margin-top:3px"><div><div><b>${esc(c.name)}</b> <span class="mono">v${esc(c.version)}</span>${c.scope==="builtin"?` <span class="plgtag" style="color:var(--acc,#8ab4ff)">встроенный</span>`:c.scope==="global"?` <span class="plgtag">глобальный</span>`:""}${c.bundled&&c.scope!=="builtin"?` <span class="plgtag">в комплекте</span>`:""}${!c.installed?` <span class="plgtag">не установлен</span>`:""}${!c.questCount?` <span class="plgtag">нет квестов</span>`:` <span class="plgtag">${c.questCount} квест.</span>`}</div>${c.quests.length?`<div class="fhint">${c.quests.map(esc).join(", ")}</div>`:""}</div></label>`).join("")}</div>`:"";
+const plugHTML=choices.length?`<div class="regnote" style="margin-top:10px"><b>Квесты плагинов</b>${choices.map(c=>`<label style="display:flex;gap:10px;align-items:center;margin:8px 0;cursor:pointer"><input type="checkbox" data-act="export-plugin-toggle" data-name="${escA(c.name)}" ${c.enabled?"checked":""} ${(!c.installed||!c.questCount||c.locked)?"disabled":""} style="width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:0;accent-color:var(--acc)"><div style="min-width:0;flex:1"><div style="display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center"><b>${esc(c.name)}</b> <span class="mono" style="white-space:nowrap">v${esc(c.version)}</span>${c.scope==="builtin"?` <span class="plgtag" style="color:var(--acc,#8ab4ff)">встроенный</span>`:c.scope==="global"?` <span class="plgtag">глобальный</span>`:""}${c.bundled&&c.scope!=="builtin"?` <span class="plgtag">в комплекте</span>`:""}${!c.installed?` <span class="plgtag">не установлен</span>`:""}${!c.questCount?` <span class="plgtag">нет квестов</span>`:` <span class="plgtag">${c.questCount} квест.</span>`}</div>${c.quests.length?`<div class="fhint">${c.quests.map(esc).join(", ")}</div>`:""}</div></label>`).join("")}</div>`:"";
  openModal(`<h3>⇩ Экспорт «${esc(p.name)}»</h3>
  ${plugHTML}
- <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0;cursor:pointer"><input type="checkbox" data-act="export-include-plugins" ${ui.exportIncludePlugins!==false?"checked":""} style="width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:2px 0 0;accent-color:var(--acc)"><div style="min-width:0;flex:1"><b>Включать плагины в JSON проекта</b></div></label>
+ <label style="display:flex;gap:10px;align-items:center;margin:10px 0;cursor:pointer"><input type="checkbox" data-act="export-include-plugins" ${ui.exportIncludePlugins!==false?"checked":""} style="width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:0;accent-color:var(--acc)"><div style="min-width:0;flex:1"><b>Включать плагины в JSON проекта</b></div></label>
  <pre class="xml exptree">${esc(qfProjectTreeText(p.name, files.map(f=>f.path)))}</pre>
  <p style="font-size:12px;color:var(--dim)">${xmls.length} XML · ${files.length-xmls.length-metas.length} папок · ${metas.length} служебн.</p>
  ${collHTML}
  ${pluginExportDiagHTML(_pluginExportDiag)}
- <div class="dfoot"><button class="btn" data-act="export-project-json">⇩ Проект (JSON)</button><button class="btn" data-act="export-xml" ${activeQuest()?"":"disabled"}>⇩ XML квеста</button><button class="btn primary" data-act="export-zip">⇩ ZIP проекта</button></div>`)}
+ <div class="dfoot"><button class="btn" data-act="export-project-json">⇩ Проект (JSON)</button><button class="btn primary" data-act="export-zip">⇩ ZIP проекта</button></div>`)}
 /* СОБЫТИЯ */
 document.addEventListener("click",e=>{
  if(suppressClick) return;
@@ -754,13 +754,14 @@ case"settings-reset-all":{if(!confirm("Сбросить все настройк�
 case"settings-export":qfExportSettingsJSON();break;
 case"settings-import":qfOpenImportSettingsInput();break;
 case"settings-add-font":pickCustomFont();break;
-  case"go-home":openGoHomeConfirm();break;
+  case"go-home":{if(S.confirmGoHome===false){view="home";sel=null;closeSheet();closeModal();save();renderAll()}else openGoHomeConfirm();break;}
   case"go-home-confirmed":view="home";sel=null;closeSheet();closeModal();save();renderAll();break;
   case"undo":undo();break;case"redo":redo();break;
   case"mtab":goTab(d.tab);break;
   case"pcat":ui.pcat=d.cat;{const b=$("#palBody"),st=b.scrollTop;b.innerHTML=renderPalette();b.scrollTop=st}break;
   case"pal-ins":insertPal(+d.i);break;
   case"open-quest":{
+   if(ui._folderTapGuard && (Date.now()-ui._folderTapGuard)<450) break;
    const now=Date.now();
    if(!S.autoOpenQuest){
     const last=ui._lastQuestTap||{};
@@ -773,8 +774,8 @@ case"settings-add-font":pickCustomFont();break;
    }
    break;
   }
-  case"fold":{const i=ui.folded.indexOf(d.id);i<0?ui.folded.push(d.id):ui.folded.splice(i,1);persistUiState();renderTree();break}
-  case"node-sel":{sel=(sel&&sel.type==="folder"&&sel.id===d.id)?null:{type:"folder",id:d.id};renderTree();break}
+  case"fold":{const now=Date.now(); if(ui._lastFolderTapId===d.id&&(now-(ui._folderTapGuard||0))<450){ui._folderTapGuard=now;break;} ui._folderTapGuard=now; ui._lastFolderTapId=d.id; const i=ui.folded.indexOf(d.id);i<0?ui.folded.push(d.id):ui.folded.splice(i,1);persistUiState();renderTree();break}
+  case"node-sel":{const now=Date.now(); if(ui._lastFolderTapId===d.id&&(now-(ui._folderTapGuard||0))<450){ui._folderTapGuard=now;break;} ui._folderTapGuard=now; ui._lastFolderTapId=d.id; sel={type:"folder",id:d.id};renderTree();break}
   case"quest-props":sel={type:"quest"};ui.sheet=true;renderAll();break;
   case"sheet-open":ui.sheet=true;renderAll();break;
   case"sheet-close":closeSheet();renderAll();break;
@@ -987,6 +988,7 @@ if(_t&&_t.dataset&&_t.dataset.act==="settings-side-add"){S.sideTreeAdd=!!_t.chec
 if(_t&&_t.dataset&&_t.dataset.act==="settings-side-delete"){S.sideTreeDelete=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-delete"){S.confirmDelete=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-duplicate"){S.confirmDuplicate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+ if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-gohome"){S.confirmGoHome=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-block-move"){S.showBlockMoveButton=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-saveind"){S.showSaveInd=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-zoomctl"){S.showZoomControls=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
@@ -1270,26 +1272,17 @@ function handleAndroidBack(){
   if(ui.cpick){ui.cpick=false;renderAll();return true}
   if(ui.sheet){closeSheet();renderAll();return true}
   if(sel){sel=null;closeSheet();syncCanvasSel();renderSelbar();return true}
-  if(view==="editor"){openGoHomeConfirm();return true}
+  if(view==="editor"){if(S.confirmGoHome===false){view="home";sel=null;closeSheet();closeModal();save();renderAll()}else openGoHomeConfirm();return true}
   return false;
 }
 function openGoHomeConfirm(){
   openModal(`<h3>Выйти в главное меню?</h3><p style="color:var(--dim);font-size:13px;line-height:1.55">Откроется список проектов. Несохранённые в файл изменения проекта останутся в локальном хранилище.</p><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="go-home-confirmed">Выйти</button></div>`);
 }
-(function initAndroidBack(){
-  const isAndroid=/android/i.test(navigator.userAgent);
-  if(!isAndroid)return;
-  let exitArmed=false;
-  const pushTrap=()=>{try{history.pushState({qfBack:1},"",location.href)}catch(_){}};
-  pushTrap();
-  window.addEventListener("popstate",()=>{
-    const consumed=handleAndroidBack();
-    if(consumed){exitArmed=false;pushTrap();return}
-    exitArmed=true;
-    toast("Нажмите ещё раз для выхода");
-    setTimeout(()=>{if(exitArmed){exitArmed=false;pushTrap()}},2000);
-  });
-})();
+window.__QF_ANDROID_BACK__=function(){
+  if(handleAndroidBack()) return true;
+  try{ if(window.__TAURI__?.core?.invoke){ window.__TAURI__.core.invoke('exit_app'); return true; } }catch(_){ }
+  return false;
+};
 /* СТАРТ */
 (async function(){
  const loaded=load();const fresh=!loaded;S=loaded||seed();const hadSettingsSeen=typeof S.settingsSeen==="boolean";normalizeSettings();if(!fresh&&!hadSettingsSeen)S.settingsSeen=true;trashPurge();normalizeAllProjectPlugins();loadPluginRegistry();if(PLUGIN_DIR)reloadPluginsFromNative(false).catch(()=>{});
