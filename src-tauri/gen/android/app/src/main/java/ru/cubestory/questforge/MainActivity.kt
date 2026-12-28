@@ -13,15 +13,14 @@ class MainActivity : TauriActivity() {
     super.onCreate(savedInstanceState)
   }
 
-  override fun setWebView(webView: RustWebView) {
-    super.setWebView(webView)
+  override fun onWebViewCreate(webView: WebView) {
+    super.onWebViewCreate(webView)
     onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
       override fun handleOnBackPressed() {
-        val wv = webView as? WebView ?: return
-        if (wv.canGoBack()) {
-          wv.goBack()
+        if (webView.canGoBack()) {
+          webView.goBack()
         } else {
-          wv.evaluateJavascript("window.__QF_ANDROID_BACK__&&window.__QF_ANDROID_BACK__()", null)
+          webView.evaluateJavascript("window.__QF_ANDROID_BACK__&&window.__QF_ANDROID_BACK__()", null)
         }
       }
     })
