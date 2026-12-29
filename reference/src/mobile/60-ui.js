@@ -330,6 +330,19 @@ function loadTrashItems(){
   trashSel=new Set([...trashSel].filter(k=>keys.has(k)));
   return items;
 }
+function syncTrashSelection(){
+  const items=S.projectTrash||[];
+  document.querySelectorAll('#modalRoot [data-act="trash-sel"]').forEach(cb=>{cb.checked=trashSel.has(cb.dataset.key||"")});
+  const all=document.querySelector('#modalRoot [data-act="trash-select-all"]');
+  if(all) all.checked=items.length>0&&trashSel.size===items.length;
+  const tools=document.querySelector('#modalRoot .trash-tools');
+  if(!tools) return;
+  let btn=tools.querySelector('[data-act="trash-del-selected"]');
+  if(trashSel.size){
+    if(!btn){btn=document.createElement("button");btn.className="btn danger";btn.dataset.act="trash-del-selected";tools.appendChild(btn)}
+    btn.textContent=`Удалить выбранные (${trashSel.size})`;
+  }else if(btn) btn.remove();
+}
 function openTrash(){
   trashPurge();
   const items=loadTrashItems();
@@ -1077,7 +1090,7 @@ document.addEventListener("input",e=>{
  if(_t&&_t.dataset&&(_t.dataset.act==="trash-sel"||_t.dataset.act==="trash-select-all")){
   if(_t.dataset.act==="trash-sel"){const k=_t.dataset.key||"";if(_t.checked)trashSel.add(k);else trashSel.delete(k)}
   else {if(_t.checked)trashSel=new Set((S.projectTrash||[]).map(trashKey));else trashSel.clear()}
-  openTrash();return;
+  syncTrashSelection();return;
  }
  if(_t&&(_t.dataset?.act==="settings-font-scale-range"||_t.dataset?.act==="settings-font-scale-num")){const v=Math.max(80,Math.min(140,parseInt(_t.value,10)||100));S.uiFontScale=v;const r=document.getElementById("setUiFontScaleRange"); if(r&&r!==_t) r.value=String(v); const n=document.getElementById("setUiFontScaleNum"); if(n&&n!==_t) n.value=String(v); qfMarkUiCustom(); qfApplyUiRootAttrs(); persistUiState(); save(); return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
