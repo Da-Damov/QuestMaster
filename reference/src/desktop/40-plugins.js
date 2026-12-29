@@ -305,6 +305,10 @@ function resetAllSettings(){
   S.confirmDelete=true;
   S.confirmDuplicate=true;
   S.confirmGoHome=true;
+  S.confirmRenameProject=true;
+  S.confirmRenameFolder=true;
+  S.confirmRenameQuest=true;
+  S.confirmResetView=true;
   S.projectDeleteMode="trash";
   S.trashDays=30;
   S.snippetMatchMode="manual";
@@ -344,6 +348,10 @@ function normalizeSettings(){
   if(typeof S.confirmDelete!=="boolean") S.confirmDelete=true;
   if(typeof S.confirmDuplicate!=="boolean") S.confirmDuplicate=true;
   if(typeof S.confirmGoHome!=="boolean") S.confirmGoHome=true;
+  if(typeof S.confirmRenameProject!=="boolean") S.confirmRenameProject=true;
+  if(typeof S.confirmRenameFolder!=="boolean") S.confirmRenameFolder=true;
+  if(typeof S.confirmRenameQuest!=="boolean") S.confirmRenameQuest=true;
+  if(typeof S.confirmResetView!=="boolean") S.confirmResetView=true;
   if(!["trash","delete"].includes(S.projectDeleteMode)) S.projectDeleteMode="trash";
   if(typeof S.trashDays!=="number"||S.trashDays<1||S.trashDays>3650) S.trashDays=30;
   if(!Array.isArray(S.projectTrash)) S.projectTrash=[];
@@ -407,7 +415,7 @@ function openProjectSettings(pid){
   const missingHTML=missing.length?`<div class="plgdiags"><h4>Не установлены</h4>${missing.map(r=>`<div class="plgdiag warn"><span></span><div><b>${esc(r.name)}</b> <span class="mono">v${esc(r.version||"?")}</span><div>Не установлен локально.</div></div></div>`).join("")}</div>`:"";
 
   openModal(`<h3>Настройки проекта</h3>
-  <div class="field" style="margin-top:4px"><label>Имя проекта</label><input id="psName" value="${escA(p.name)}"></div>
+  <div class="field" style="margin-top:4px"><label>Имя проекта</label><input id="psName" data-pid="${escA(p.id)}" value="${escA(p.name)}"></div>
   <div style="margin-top:8px"><button class="btn" data-act="proj-settings-rename" data-pid="${escA(p.id)}">Сохранить</button></div>
   <div style="margin-top:16px"><b>Глобальные плагины</b>${globalRows}</div>
   <div style="margin-top:16px"><b>Локальные плагины</b>${localRows}${missingHTML}
@@ -416,9 +424,10 @@ function openProjectSettings(pid){
   </div>
   <div style="margin-top:16px"><b>Инструменты</b><div style="margin-top:8px"><button class="btn" data-act="project-recognize-snippets" data-pid="${escA(p.id)}"> Распознать сниппеты</button></div></div>
   <div class="dfoot"><button class="btn" data-act="modal-close">Закрыть</button></div>`,true);
+  modalGuard={focusSel:"#psName",text:"Изменения в имени проекта не сохранены. Выйти без сохранения?",dirty:()=>{const i=$("#psName");return !!i&&i.value!==p.name&&S.confirmRenameProject!==false}};
 }
 function openEditorSettingsChoice(){
-  openModal(`<h3 style="text-align:center">Настройки</h3>
+  openModal(`<h3 style="justify-content:center">Настройки</h3>
   <div class="dfoot" style="justify-content:center"><button class="btn primary" data-act="settings-program">Программы</button><button class="btn" data-act="settings-project">Проекта</button></div>`);
 }
 function openSettings(){
@@ -481,6 +490,10 @@ function openSettings(){
   ${chk("settings-confirm-delete",!!S.confirmDelete,"Спрашивать подтверждение перед удалением")}
   ${chk("settings-confirm-duplicate",!!S.confirmDuplicate,"Спрашивать подтверждение перед дублированием")}
   ${chk("settings-confirm-gohome",S.confirmGoHome!==false,"Спрашивать подтверждение перед выходом в главное меню")}
+  ${chk("settings-confirm-rename-project",S.confirmRenameProject!==false,"Спрашивать подтверждение перед выходом без сохранения при переименовании проекта")}
+  ${chk("settings-confirm-rename-folder",S.confirmRenameFolder!==false,"Спрашивать подтверждение перед выходом без сохранения при переименовании папки")}
+  ${chk("settings-confirm-rename-quest",S.confirmRenameQuest!==false,"Спрашивать подтверждение перед выходом без сохранения при переименовании квеста")}
+  ${chk("settings-confirm-reset-view",S.confirmResetView!==false,"Спрашивать подтверждение перед сбросом вида")}
 
   ${sec("Импорт")}
   <div class="frow" style="margin-top:10px"><label>Распознавание сниппетов плагинов при импорте XML</label>
@@ -538,7 +551,7 @@ function pickCustomFont(){
   };
   inp.click();
 }
-function load(){try{const d=JSON.parse(localStorage.getItem(LS));if(d&&d.projects&&d.projects.length)return d}catch(e){}return null}
+function load(){try{const d=JSON.parse(localStorage.getItem(LS));if(d&&Array.isArray(d.projects))return d}catch(e){}return null}
 function snap(){return JSON.stringify({projects:S.projects,pid:S.pid,qid:S.qid})}
 function restore(s){_aqHas=false;const d=JSON.parse(s);S.projects=d.projects;S.pid=d.pid;S.qid=d.qid;pruneSel()}
 function commit(fn){_aqHas=false;undoStack.push(snap());if(undoStack.length>60)undoStack.shift();redoStack=[];fn();pruneSel();const p=proj();if(p)p.modified=Date.now();save();renderAll()}

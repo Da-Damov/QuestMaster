@@ -208,6 +208,7 @@ function renderHome(){const g=$("#projList");const hq=ui.hq.trim().toLowerCase()
  if(!list.length&&hq)g.innerHTML=`<button class="newCard" data-act="proj-new-choice">+ Новый проект</button><div class="rootdrop">Ничего не найдено по «${esc(ui.hq)}»</div>`}
 /* ЕДИНЫЙ RENDER */
 function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();
+ if(view!=="home"&&!proj()) view="home";
  $("#home").hidden=view!=="home";
  $("#app").hidden=view!=="editor";
  $("#sheet").hidden=!(view==="editor"&&ui.sheet);
@@ -236,6 +237,7 @@ function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();
 function closeSheet(){ui.sheet=false}
 function goTab(t){ui.mtab=t;closeSheet();persistUiState();renderAll()}
 /* МОДАЛКИ / ТОСТЫ */
+function trashKey(it){return String(it&&it.deletedAt!=null?it.deletedAt:"")+"|"+String(it&&it.project&&it.project.id||"")}
 function trashPurge(){
   const days=Math.max(1,+(S.trashDays||30)); const maxAge=days*24*60*60*1000; const now=Date.now();
   const before=(S.projectTrash||[]).length;
@@ -243,42 +245,123 @@ function trashPurge(){
   if(before!==S.projectTrash.length) save();
   return before-S.projectTrash.length;
 }
+function afterProjectRemoved(p){
+  if(S.pid===p.id||!S.projects.some(x=>x.id===S.pid)){
+    const p0=S.projects[0];
+    S.pid=p0?p0.id:null;
+    S.qid=p0?allQuests(p0.tree)[0]?.q.id||null:null;
+  }
+}
 function moveProjectToTrash(p,idx){
   if(!S.projectTrash) S.projectTrash=[];
   S.projectTrash.unshift({project:clone(p),deletedAt:Date.now()});
   S.projects.splice(idx,1);
-  if(!S.projects.length)S.projects.push({id:uid(),name:"Мой проект",plugins:[],tree:[],modified:Date.now()});
-  if(S.pid===p.id){S.pid=S.projects[0].id;S.qid=allQuests(proj().tree)[0]?.q.id||null}
+  afterProjectRemoved(p);
 }
 function deleteProjectHard(p,idx){
   S.projects.splice(idx,1);
-  if(!S.projects.length)S.projects.push({id:uid(),name:"Мой проект",plugins:[],tree:[],modified:Date.now()});
-  if(S.pid===p.id){S.pid=S.projects[0].id;S.qid=allQuests(proj().tree)[0]?.q.id||null}
+  afterProjectRemoved(p);
+}
+function modalLayerHTML(html,wide,closeAct){
+  return `<div class="scrim" data-act="${closeAct}"></div><div class="dialog${wide?" wide":""}"><button class="dlg-x" data-act="${closeAct}"></button>${html}</div>`;
+}
+function openModal(html,wide){
+  closeSheet(); $("#sheet").hidden=true;
+  modalStack=[]; modalGuard=null;
+  $("#modalRoot").innerHTML=`<div class="modal-layer">${modalLayerHTML(html,wide,"modal-close")}</div>`;
+  $("#modalRoot").hidden=false;
+  const i=$("#modalInput");if(i){i.focus();i.select()}
+}
+function pushModal(html,wide,opts){
+  opts=opts||{};
+  closeSheet(); $("#sheet").hidden=true;
+  const closeAct=opts.closeAct||"layer-cancel";
+  const el=document.createElement("div"); el.className="modal-layer"; el.innerHTML=modalLayerHTML(html,wide,closeAct);
+  $("#modalRoot").appendChild(el); $("#modalRoot").hidden=false;
+  const entry={el,onCancel:opts.onCancel,onConfirm:opts.onConfirm};
+  modalStack.push(entry);
+  const i=el.querySelector("#modalInput");if(i){i.focus();i.select()}
+  return entry;
+}
+function popModalLayer(entry){
+  entry=entry||modalStack[modalStack.length-1]; if(!entry) return null;
+  entry.el.remove();
+  const i=modalStack.indexOf(entry); if(i>=0) modalStack.splice(i,1);
+  if(!$("#modalRoot").children.length) $("#modalRoot").hidden=true;
+  return entry;
+}
+function cancelModalLayer(){
+  const entry=modalStack[modalStack.length-1]; if(!entry) return false;
+  popModalLayer(entry);
+  if(entry.onCancel) entry.onCancel();
+  return true;
+}
+function confirmModalLayer(){
+  const entry=modalStack[modalStack.length-1]; if(!entry) return false;
+  popModalLayer(entry);
+  if(entry.onConfirm) entry.onConfirm();
+  return true;
+}
+function openLayerConfirm(title,text,ok,onConfirm,onCancel,okClass){
+  const html=`<h3>${esc(title)}</h3><p style="color:var(--dim);font-size:13px">${esc(text).replace(/\n/g,"<br>")}</p><div class="dfoot"><button class="btn ghost" data-act="layer-cancel">Отмена</button><button class="btn ${okClass||"danger"}" data-act="layer-ok">${esc(ok)}</button></div>`;
+  return pushModal(html,false,{onConfirm,onCancel});
+}
+function closeModal(){
+  $("#modalRoot").hidden=true;$("#modalRoot").innerHTML="";
+  confirmFn=promptFn=null;renameQ=null;_snipPending=null;modalStack=[];modalGuard=null;
+}
+function requestModalClose(){
+  if(modalGuard&&modalGuard.dirty()){
+    const g=modalGuard;
+    openLayerConfirm("Выйти без сохранения?",g.text||"Изменения не сохранены. Выйти без сохранения?","Выйти",()=>{
+      modalGuard=null;closeModal();renderAll();
+    },()=>{
+      const el=g.focusSel?document.querySelector(g.focusSel):null;
+      if(el){el.focus();if(el.select)el.select()}
+    },"danger");
+    return false;
+  }
+  closeModal();renderAll();
+  return true;
+}
+function loadTrashItems(){
+  const items=S.projectTrash||[];
+  const keys=new Set(items.map(trashKey));
+  trashSel=new Set([...trashSel].filter(k=>keys.has(k)));
+  return items;
 }
 function openTrash(){
   trashPurge();
-  const items=(S.projectTrash||[]);
+  const items=loadTrashItems();
   const days=Math.max(1,+(S.trashDays||30));
+  const selCount=trashSel.size;
+  const tools=items.length?`<div class="trash-tools"><label><input type="checkbox" class="trash-check" data-act="trash-select-all" ${selCount===items.length?"checked":""}> Выбрать все</label><span style="flex:1"></span>${selCount?`<button class="btn danger" data-act="trash-del-selected">Удалить выбранные (${selCount})</button>`:""}</div>`:"";
   const rows=items.length?items.map((it,i)=>{
     const p=it.project||{}; const qn=allQuests(p.tree||[]).length;
     const left=Math.max(0,Math.ceil((days*86400000-(Date.now()-(+it.deletedAt||0)))/86400000));
-    return `<div class="plgcard" style="margin:8px 0"><div class="plghead"><b>${esc(p.name||"Проект")}</b><span class="plgtag">${qn} квест.</span><span class="plgtag">осталось ${left} дн.</span><span class="spacer"></span><button class="btn" data-act="trash-restore" data-i="${i}">Восстановить</button><button class="btn danger" data-act="trash-del" data-i="${i}">Удалить</button></div><div class="fhint">Удалён: ${fmtDate(it.deletedAt)}</div></div>`;
+    const key=trashKey(it);
+    return `<div class="plgcard trash-card"><div class="trash-row"><input type="checkbox" class="trash-check" data-act="trash-sel" data-key="${escA(key)}" ${trashSel.has(key)?"checked":""}><b>${esc(p.name||"Проект")}</b><span class="plgtag">${qn} ${plural(qn,"квест","квеста","квестов")}</span></div><div class="trash-actions"><button class="btn" data-act="trash-restore" data-i="${i}">Восстановить</button><button class="btn danger" data-act="trash-del" data-i="${i}">Удалить</button></div><div class="trash-meta"><span class="fhint">Удалён: ${fmtDate(it.deletedAt)}</span><span class="fhint">Осталось: ${left} дн.</span></div></div>`;
   }).join(""):`<div class="fhint" style="margin:12px 0">Корзина пуста.</div>`;
   openModal(`<h3>Корзина</h3>
+  ${tools}
   ${rows}
-  <div class="dfoot"><button class="btn danger" data-act="trash-empty" ${items.length?"":"disabled"}>Очистить корзину</button><button class="btn" data-act="modal-close">Закрыть</button></div>`);
+  <div class="dfoot"><button class="btn danger" data-act="trash-empty" ${items.length?"":"disabled"}>Очистить корзину</button><button class="btn" data-act="modal-close">Закрыть</button></div>`,true);
 }
-function openModal(html){closeSheet();$("#sheet").hidden=true;$("#modalRoot").innerHTML=`<div class="scrim" data-act="modal-close"></div><div class="dialog"><button class="dlg-x" data-act="modal-close"></button>${html}</div>`;$("#modalRoot").hidden=false;const i=$("#modalInput");if(i){i.focus();i.select()}}
-function closeModal(){$("#modalRoot").hidden=true;$("#modalRoot").innerHTML="";confirmFn=promptFn=null;renameQ=null;_snipPending=null}
-function openPrompt(title,val,ok,fn){promptFn=fn;openModal(`<h3>${esc(title)}</h3><input id="modalInput" value="${escA(val)}"><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="prompt-ok">${esc(ok)}</button></div>`)}
+function openPrompt(title,val,ok,fn,guard){
+  promptFn=fn;
+  openModal(`<h3>${esc(title)}</h3><input id="modalInput" value="${escA(val)}"><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="prompt-ok">${esc(ok)}</button></div>`);
+  if(guard) modalGuard={focusSel:"#modalInput",text:guard.text,dirty:()=>{const i=$("#modalInput");return !!i&&i.value!==val&&S[guard.setting]!==false}};
+}
 function openConfirm(title,text,ok,fn){confirmFn=fn;openModal(`<h3>${esc(title)}</h3><p style="color:var(--dim);font-size:13px">${esc(text).replace(/\n/g,"<br>")}</p><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn danger" data-act="confirm-ok">${esc(ok)}</button></div>`)}
 function askDelete(title,text,ok,fn){ if(S.confirmDelete===false){ fn(); return; } openConfirm(title,text,ok,fn); }
 function askDup(title,text,ok,fn){ if(S.confirmDuplicate===false){ fn(); return; } confirmFn=fn; openModal(`<h3>${esc(title)}</h3><p style="color:var(--dim);font-size:13px">${esc(text).replace(/\n/g,"<br>")}</p><div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="confirm-ok">${esc(ok)}</button></div>`); }
 function openQuestRename(id){const f=findTree(id);if(!f||f.node.type!=="quest")return;renameQ=f.node;
+ const t0=renameQ.title||"",f0=renameQ.file||"";
  openModal(`<h3> Переименовать квест</h3>
  <div class="field"><label>Название (title) <span class="req">*</span></label><input id="ri-title" value="${escA(renameQ.title)}"></div>
  <div class="field"><label>Имя файла</label><input id="ri-file" class="mono" value="${escA(renameQ.file)}"></div>
  <div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="qrename-ok">Сохранить</button></div>`);
+ modalGuard={focusSel:"#ri-title",text:"Изменения в названии квеста не сохранены. Выйти без сохранения?",dirty:()=>{const t=$("#ri-title"),f=$("#ri-file");return !!t&&!!f&&(t.value!==t0||f.value!==f0)&&S.confirmRenameQuest!==false}};
  const t=$("#ri-title");t.focus();t.select()}
 function toast(msg,act,fn){const id="t"+(++toastN);const el=document.createElement("div");el.className="toast";el.id=id;
  el.innerHTML=`<span>${esc(msg)}</span>${act?`<button data-act="toast-act" data-t="${id}">${esc(act)}</button>`:""}`;
@@ -743,6 +826,10 @@ const plugHTML=choices.length?`<div class="regnote" style="margin-top:10px"><b>�
  ${collHTML}
  ${pluginExportDiagHTML(_pluginExportDiag)}
  <div class="dfoot"><button class="btn" data-act="export-project-json">⇩ Только JSON</button><button class="btn" data-act="export-xml-zip">⇩ Только XML (ZIP)</button><button class="btn primary" data-act="export-zip">⇩ JSON + XML (ZIP)</button></div>`)}
+function confirmResetView(fn){
+  if(S.confirmResetView===false){fn();return;}
+  openLayerConfirm("Сбросить вид?","Настройки вида будут сброшены к значениям по умолчанию.","Сбросить",fn,null,"danger");
+}
 /* СОБЫТИЯ */
 document.addEventListener("click",e=>{
  if(suppressClick) return;
@@ -753,9 +840,9 @@ document.addEventListener("click",e=>{
   case"settings-program":closeModal();openSettings();break;
   case"settings-project":{ const p=proj(); closeModal(); if(p) openProjectSettings(p.id); else toast("Нет открытого проекта"); break; }
 case"settings-theme":{S.theme=S.theme==="dark"?"light":"dark";save();renderAll();openSettings();break}
-case"settings-reset-view":{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;ui.mtab="canvas";ui.zoom=1;ui.folded=[];persistUiState();renderAll();openSettings();toast("Настройки вида сброшены");break}
+case"settings-reset-view":{confirmResetView(()=>{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;ui.mtab="canvas";ui.zoom=1;ui.folded=[];persistUiState();renderAll();openSettings();toast("Настройки вида сброшены")});break}
   case"uied-open":closeModal();openUiEditorMobile();break;
-  case"uied-reset":{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;ui.zoom=1;ui.folded=[];if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();openUiEditorMobile();toast("Настройки вида сброшены");break}
+  case"uied-reset":{confirmResetView(()=>{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;ui.zoom=1;ui.folded=[];if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();openUiEditorMobile();toast("Настройки вида сброшены")});break}
 case"settings-reset-all":{if(!confirm("Сбросить все настройки программы к значениям по умолчанию?"))break;resetAllSettings();openSettings();toast("Настройки сброшены");break}
 case"settings-export":qfExportSettingsJSON();break;
 case"settings-import":qfOpenImportSettingsInput();break;
@@ -813,7 +900,7 @@ case"settings-add-font":pickCustomFont();break;
   case"new-quest":newQuestNode(d.id);break;
   case"node-rename":{const f=findTree(d.id);if(!f)break;const n=f.node;
    if(n.type==="quest"){openQuestRename(d.id);break}
-   openPrompt("Имя папки",n.name,"Сохранить",v=>{if(!v.trim())return;commit(()=>{n.name=v.trim()});toast("Переименовано")});break}
+   openPrompt("Имя папки",n.name,"Сохранить",v=>{if(!v.trim())return;commit(()=>{n.name=v.trim()});toast("Переименовано")},{setting:"confirmRenameFolder",text:"Изменения в имени папки не сохранены. Выйти без сохранения?"});break}
   case"qrename-ok":{if(!renameQ)break;const t=$("#ri-title").value.trim();let f=$("#ri-file").value.trim();
    if(!t){toast("Название не может быть пустым");break}
    if(f&&!f.endsWith(".xml"))f+=".xml";
@@ -898,7 +985,7 @@ case"snip-apply":{if(!_snipPending)break; const pending=_snipPending; _snipPendi
   case"newproj-lplug-remove":{if(!newProjDraft||!d.name)break;syncNewProjDraftName();newProjDraft.localNames=newProjDraft.localNames.filter(x=>x!==d.name);openNewProjectModal();break}
   case"newproj-lplug-import":{syncNewProjDraftName();importPluginsFromFolder("newproj",null);break}
   case"proj-create":{if(!newProjDraft)break;syncNewProjDraftName();const draft=newProjDraft;const name=draft.name.trim();if(!name){toast("Имя не может быть пустым");break}const p={id:uid(),name,plugins:[],disabledGlobalPlugins:draft.disabledGlobal.filter(n=>PLUGINS.some(x=>x.name===n&&x.global)),enabledGlobalPlugins:[],globalSeen:PLUGINS.filter(x=>x.global).map(x=>x.name),tree:[],modified:Date.now()};for(const nm of draft.localNames){addPluginToProject(p,nm)}newProjDraft=null;S.projects.push(p);S.pid=p.id;S.qid=null;sel=null;undoStack=[];redoStack=[];view="editor";ui.mtab="tree";save();closeModal();renderAll();toast("Проект создан — добавь первый квест");break}
-  case"proj-rename":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;openPrompt("Имя проекта",p.name,"Сохранить",v=>{if(v.trim()){p.name=v.trim();p.modified=Date.now();save();renderAll()}});break}
+  case"proj-rename":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;openPrompt("Имя проекта",p.name,"Сохранить",v=>{if(v.trim()){p.name=v.trim();p.modified=Date.now();save();renderAll()}},{setting:"confirmRenameProject",text:"Изменения в имени проекта не сохранены. Выйти без сохранения?"});break}
   case"proj-dup":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;
    askDup("Дублировать проект",`Вы точно хотите продублировать проект «${p.name}»?`,"Дублировать",()=>{
    const c=clone(p);c.id=uid();c.name=p.name+" (копия)";c.modified=Date.now();delete c.dir;delete c.diskFiles;
@@ -908,23 +995,31 @@ case"snip-apply":{if(!_snipPending)break; const pending=_snipPending; _snipPendi
   case"trash-restore":{
    const i=+d.i; const it=(S.projectTrash||[])[i]; if(!it||!it.project) break;
    const p=it.project; if(S.projects.some(x=>x.id===p.id)) p.id=uid();
+   trashSel.delete(trashKey(it));
    S.projects.push(p); S.projectTrash.splice(i,1); save(); renderAll(); openTrash(); toast("Проект восстановлен");
    break;
   }
   case"trash-del":{
    const i=+d.i; const it=(S.projectTrash||[])[i]; if(!it) break;
-   const doDel=()=>{ const it2=(S.projectTrash||[])[i]; if(!it2) return; S.projectTrash.splice(i,1); save(); openTrash(); toast("Удалено из корзины"); };
+   const key=trashKey(it);
+   const doDel=()=>{ const arr=S.projectTrash||[]; const idx=arr.findIndex(x=>trashKey(x)===key); if(idx<0) return; arr.splice(idx,1); trashSel.delete(key); save(); openTrash(); toast("Удалено из корзины"); };
    if(S.confirmDelete===false){doDel();break;}
-   confirmFn=doDel;
-   openModal(`<h3>Удалить из корзины</h3><p style="color:var(--dim);font-size:13px">${esc("«"+((it.project&&it.project.name)||"Проект")+"» будет удалён безвозвратно.").replace(/\n/g,"<br>")}</p><div class="dfoot"><button class="btn ghost" data-act="open-trash">Отмена</button><button class="btn danger" data-act="confirm-ok">Удалить</button></div>`);
+   openLayerConfirm("Удалить из корзины",`«${(it.project&&it.project.name)||"Проект"}» будет удалён безвозвратно.`,"Удалить",doDel,null,"danger");
+   break;
+  }
+  case"trash-del-selected":{
+   const keys=new Set([...trashSel]); if(!keys.size) break;
+   const n=keys.size;
+   const doDel=()=>{ S.projectTrash=(S.projectTrash||[]).filter(it=>!keys.has(trashKey(it))); keys.forEach(k=>trashSel.delete(k)); save(); openTrash(); toast(`Удалено из корзины: ${n}`); };
+   if(S.confirmDelete===false){doDel();break;}
+   openLayerConfirm("Удалить выбранные из корзины",`Выбранные проекты (${n}) будут удалены безвозвратно.`,"Удалить",doDel,null,"danger");
    break;
   }
   case"trash-empty":{
    if(!(S.projectTrash||[]).length) break;
-   const doEmpty=()=>{ S.projectTrash=[]; save(); openTrash(); toast("Корзина очищена"); };
+   const doEmpty=()=>{ S.projectTrash=[]; trashSel.clear(); save(); openTrash(); toast("Корзина очищена"); };
    if(S.confirmDelete===false){doEmpty();break;}
-   confirmFn=doEmpty;
-   openModal(`<h3>Очистить корзину</h3><p style="color:var(--dim);font-size:13px">Все проекты в корзине будут удалены безвозвратно.</p><div class="dfoot"><button class="btn ghost" data-act="open-trash">Отмена</button><button class="btn danger" data-act="confirm-ok">Очистить</button></div>`);
+   openLayerConfirm("Очистить корзину","Все проекты в корзине будут удалены безвозвратно.","Очистить",doEmpty,null,"danger");
    break;
   }
   case"proj-del":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;
@@ -939,7 +1034,9 @@ case"snip-apply":{if(!_snipPending)break; const pending=_snipPending; _snipPendi
   case"reg-tab":ui.regTab=d.t;openRegistry();break;
 case"export-plugin-toggle":{const p=proj();if(!p||!d.name)break;const pl=PLUGINS.find(x=>x.name===d.name); if(pluginIsBuiltin(pl))break; setProjectPluginExport(p,d.name,el.checked);p.modified=Date.now();save();openExport();break}
   case"reg-dl":download("registry.yaml",new Blob([REGISTRY_YAML],{type:"text/yaml"}));toast("registry.yaml скачан");break;
-  case"modal-close":newProjDraft=null;closeModal();renderAll();break;
+  case"modal-close":newProjDraft=null;requestModalClose();break;
+  case"layer-cancel":cancelModalLayer();break;
+  case"layer-ok":confirmModalLayer();break;
   case"confirm-ok":{const fn=confirmFn;closeModal();fn&&fn();break}
   case"prompt-ok":{const v=$("#modalInput")?.value??"";const fn=promptFn;closeModal();fn&&fn(v);break}
   case"toast-act":{const t=$("#"+d.t);const fn=t?._fn;t?.remove();fn&&fn();break}
@@ -977,6 +1074,11 @@ document.addEventListener("input",e=>{
    return;
   }
  }
+ if(_t&&_t.dataset&&(_t.dataset.act==="trash-sel"||_t.dataset.act==="trash-select-all")){
+  if(_t.dataset.act==="trash-sel"){const k=_t.dataset.key||"";if(_t.checked)trashSel.add(k);else trashSel.delete(k)}
+  else {if(_t.checked)trashSel=new Set((S.projectTrash||[]).map(trashKey));else trashSel.clear()}
+  openTrash();return;
+ }
  if(_t&&(_t.dataset?.act==="settings-font-scale-range"||_t.dataset?.act==="settings-font-scale-num")){const v=Math.max(80,Math.min(140,parseInt(_t.value,10)||100));S.uiFontScale=v;const r=document.getElementById("setUiFontScaleRange"); if(r&&r!==_t) r.value=String(v); const n=document.getElementById("setUiFontScaleNum"); if(n&&n!==_t) n.value=String(v); qfMarkUiCustom(); qfApplyUiRootAttrs(); persistUiState(); save(); return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-toast-ms"){const v=Math.max(800,Math.min(10000,parseInt(_t.value,10)||2100));S.toastMs=v;const out=$("#setToastMsVal");if(out)out.textContent=v;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
@@ -992,6 +1094,10 @@ if(_t&&_t.dataset&&_t.dataset.act==="settings-side-delete"){S.sideTreeDelete=!!_
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-delete"){S.confirmDelete=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-duplicate"){S.confirmDuplicate=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-gohome"){S.confirmGoHome=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-rename-project"){S.confirmRenameProject=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-rename-folder"){S.confirmRenameFolder=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-rename-quest"){S.confirmRenameQuest=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-reset-view"){S.confirmResetView=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-block-move"){S.showBlockMoveButton=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-saveind"){S.showSaveInd=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-zoomctl"){S.showZoomControls=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
@@ -1045,7 +1151,7 @@ document.addEventListener("scroll",e=>{const t=e.target;
 },true);
 document.addEventListener("keydown",e=>{
  const kfField=e.target&&(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName)||!!e.target.isContentEditable);if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!kfField){qfKeyBuf=(qfKeyBuf+e.key.toLowerCase()).slice(-5);if(qfKeyBuf==="iddqd"){qfKeyBuf="";openRegistry();return}}
- if(e.key==="Escape"){if(!$("#modalRoot").hidden){closeModal();renderAll()}else if(ui.sheet){closeSheet();renderAll()}return}
+ if(e.key==="Escape"){if(!$("#modalRoot").hidden){if(modalStack.length)cancelModalLayer();else requestModalClose()}else if(ui.sheet){closeSheet();renderAll()}return}
  if(e.target.id==="modalInput"&&e.key==="Enter"){if(newProjDraft){document.querySelector('[data-act="proj-create"]')?.click();return}const fn=promptFn;const v=e.target.value;closeModal();fn&&fn(v);return}
  if((e.target.id==="ri-title"||e.target.id==="ri-file")&&e.key==="Enter"){document.querySelector('[data-act="qrename-ok"]')?.click();return}
  if(e.target.dataset&&e.target.dataset.qkey==="title"&&e.key==="Enter"){e.preventDefault();e.target.blur();return}
@@ -1271,7 +1377,7 @@ window.addEventListener("beforeunload",()=>{syncUiState();try{localStorage.setIt
 const p=proj();if(p&&p.dir)syncProjectFolder(p).catch(()=>{});});
 /* Android back button (Tauri WebView) */
 function handleAndroidBack(){
-  if(!$("#modalRoot").hidden){closeModal();renderAll();return true}
+  if(!$("#modalRoot").hidden){if(modalStack.length)cancelModalLayer();else requestModalClose();return true}
   if(ui.cpick){ui.cpick=false;renderAll();return true}
   if(ui.sheet){closeSheet();renderAll();return true}
   if(sel){sel=null;closeSheet();syncCanvasSel();renderSelbar();return true}
