@@ -1,6 +1,6 @@
 # Карточка: UI-ядро, делегация и модалки
 
-Актуально на 2026-12-26 (ветка `slop`). Назад: [INDEX](../INDEX.md).
+Актуально на 2026-12-30 (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -26,18 +26,19 @@ sed -n '1171,1204p' reference/src/desktop/60-ui.js
 
 | Файл | Что | Строки |
 |---|---|---:|
-| desktop | `<style>` (переменные, тема, `.btn`, clip-path) | 7–302 (root 8–19, `.btn` 37, clip-path 150/158) |
-| mobile | `<style>` (root 8–19, `.btn` 37, `.tree-foot .btn` 96, clip-path 138/146) | 7–291 |
-| desktop | разметка `#modalRoot` / `#toasts` | 369–370 |
-| desktop | click-делегация `data-act` | 1278–1369 |
-| desktop | change / input / scroll / keydown / pointer | 1370–1429 |
-| desktop | выбор/рамка/drop-слушатели | 1431–1595 |
-| desktop | `renderHome`, `renderAll` | 1135–1170 |
-| desktop | `openModal`…`openQuestRename`, `toast`, `GUIDE` | 1171–1204 |
-| mobile | click / change / input / scroll / keydown / pointer | 1546–1697 |
-| mobile | `renderHome` / `renderAll` | 1394–1419 / 1420–1441 |
-| mobile | `closeSheet`/`goTab`, `openModal` … `openQuestRename`, `toast` | 1442–1477 |
-| mobile | canvas-click / touch-слушатели | 1699–1802 |
+| desktop | `<style>` (переменные, тема, `.btn`, clip-path, `.tnode .caret[data-act="fold"]` 20px) | 1–330 (root 4–19, `.btn` 34, clip-path 156/164) |
+| mobile | `<style>` (root 4–19, `.btn` 34, `.tree-foot .btn` 103, clip-path 149/157, caret 22px) | 1–332 |
+| desktop | разметка `#modalRoot` / `#toasts` | 111–112 (`20-body.html`) |
+| desktop | click-делегация `data-act` | 927–1133 |
+| desktop | change / input / scroll / keydown / pointer | 1134–1266 |
+| desktop | выбор/рамка/drop-слушатели | 1293–1470 |
+| desktop | `renderHome`, `renderAll` | 163–187 / 188–210 |
+| desktop | `trashKey`/`trashPurge`/`afterProjectRemoved`, `openModal`/`pushModal`…`closeModal`, `openTrash`, `openPrompt`, `openQuestRename` | 211–305 / 302–353 |
+| mobile | click / change / input / scroll / keydown / pointer | 834–1163 |
+| mobile | `renderHome` / `renderAll` | 184–209 / 210–236 |
+| mobile | `closeSheet`/`goTab`, `openModal`/`pushModal`…`openTrash`, `toast` | 237–389 |
+| mobile | Android Back `handleAndroidBack` | 1379–1386 |
+| mobile | canvas-click / touch-слушатели | 1184–1378 |
 
 ## Инварианты
 
@@ -63,17 +64,17 @@ sed -n '1171,1204p' reference/src/desktop/60-ui.js
   (`web/bridge.js:34–61`).
 - Никаких внешних ресурсов/CDN/`fetch`; один инлайновый `<script>`;
   `bridge.js` внедряется сборкой перед `</body>`.
-- `openModal(html, wide)`: scrim с `data-act="modal-close"`, `.dialog`,
-  кнопка `✕`; фокус на `#modalInput`; в mobile `openModal` дополнительно
-  закрывает шторку (`closeSheet`). `closeModal` очищает `confirmFn`,
-  `promptFn`, `renameQ`.
+- `openModal(html, wide)`: scrim `modal-close`, `.dialog`, `✕`; фокус на `#modalInput`; в mobile дополнительно `closeSheet`. `closeModal` очищает `confirmFn`, `promptFn`, `renameQ`, `_snipPending`, стек слоёв и `modalGuard`.
+- Слои модалок: `pushModal(html, wide, opts)` добавляет `.modal-layer`, `openLayerConfirm(title, text, ok, onConfirm, onCancel)` — подтверждение поверх текущей модалки; `layer-cancel`/`layer-ok` → `cancelModalLayer`/`confirmModalLayer` (снимают только верхний слой). Отмена не закрывает базовую модалку (корзина остаётся открытой). Esc и Android Back (`handleAndroidBack`) закрывают верхний слой, затем `requestModalClose`.
+- `requestModalClose()`: при `modalGuard.dirty()` показывает подтверждение «Выйти без сохранения?»; отмена возвращает фокус на `guard.focusSel` и оставляет ввод открытым. Guard: `#psName` в настройках проекта (`confirmRenameProject`), промпты переименования проекта/папки (`confirmRenameProject`/`confirmRenameFolder`), `openQuestRename` (`confirmRenameQuest`). X/фон/Отмена/Esc/Android Back идут через этот путь.
+- «Сбросить вид» (`uied-reset`, `settings-reset-view`) вызывает `confirmResetView`: при `S.confirmResetView!==false` спрашивает через `openLayerConfirm`, иначе сбрасывает сразу.
+- Диалог выбора настроек «Программы/Проекта» (`openEditorSettingsChoice`) центрирован (desktop `justify-content:center`, mobile ещё `padding-left:30px`). Caret папок (`data-act="fold"`) увеличен: 20px desktop, 22px mobile.
 - Поясняющие блоки/подсказки в интерфейсе убраны (палитра без `.ctxhint`/`.legend`/tooltip,
   инспектор без `.insp-desc`/`.fhint`, модалки без вводных абзацев и `.regnote`-пояснений);
   `.fhint`/`.regnote` остаются только для коротких состояний и служебных данных.
   Новые поясняющие тексты не добавлять.
-- `openPrompt`/`openConfirm` сохраняют колбэк в `promptFn`/`confirmFn`;
-  клики `prompt-ok`/`confirm-ok`/`modal-close` вызывают его.
-  `openQuestRename` заполняет `#ri-title`/`#ri-file`, действия — `qrename-ok`.
+- `openPrompt`/`openConfirm` сохраняют колбэк в `promptFn`/`confirmFn`; клики `prompt-ok`/`confirm-ok`/`modal-close` вызывают его. `openPrompt` принимает `guard` (`{setting,text}`) — при изменённом поле и включённой настройке выход спрашивает подтверждение.
+  `openQuestRename` заполняет `#ri-title`/`#ri-file`, действия — `qrename-ok`; при изменении полей и `confirmRenameQuest` действует `modalGuard`.
 - `toast(msg, act?, fn?)`: длительность 4200 мс, не более 3 одновременно;
   кнопка действия имеет `data-act="toast-act"`, `data-t="<id>"`, колбэк в
   `el._fn`.

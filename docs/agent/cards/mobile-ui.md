@@ -1,6 +1,6 @@
 # Карточка: мобильный UI — selbar, шторка, навигация, тач-жесты
 
-Актуально на 2026-12-26 (ветка `slop`). Назад: [INDEX](../INDEX.md).
+Актуально на 2026-12-30 (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -17,9 +17,9 @@
 
 ```bash
 grep -n 'id="selbar"\|id="sheet"\|id="mnav"\|function renderSelbar\|function renderAll\|function openMoveBlk\|function startTouchDrag\|touchstart' reference/src/mobile/60-ui.js
-sed -n '343,371p' reference/src/mobile/60-ui.js
-sed -n '1256,1270p' reference/src/mobile/60-ui.js
-sed -n '1699,1802p' reference/src/mobile/60-ui.js
+sed -n '13,28p' reference/src/mobile/60-ui.js
+sed -n '210,238p' reference/src/mobile/60-ui.js
+sed -n '1300,1378p' reference/src/mobile/60-ui.js
 ```
 
 ## Границы и строки
@@ -27,15 +27,15 @@ sed -n '1699,1802p' reference/src/mobile/60-ui.js
 | Файл | Что | Строки |
 |---|---|---:|
 | mobile | разметка: `#stage`, панели, `#selbar`, `#mnav`, `#sheet` | 293–376 |
-| mobile | `#selbar` | 343 |
-| mobile | `#sheet` | 364–371 |
-| mobile | `#mnav` (Проект, Холст, Блоки, XML, Проверка) | 354–360 |
-| mobile | `renderSelbar` | 1256–1270 |
-| mobile | `renderAll`: переключение панелей, `#sheet`, bедже валидатора | 1420–1441 |
-| mobile | `closeSheet`, `goTab` (закрывает шторку) | 1442–1443 |
-| mobile | `openMoveBlk`: модальный список допустимых мест для блока | 1528–1534 |
-| mobile | touch-слушатели и таймер 320 ms | 1714–1802 |
-| mobile | canvas click — выбор блока; нет hover-подсветки | 1699–1704 |
+| mobile | `#selbar` | 56 (`20-body.html`) |
+| mobile | `#sheet` | 77+ (`20-body.html`) |
+| mobile | `#mnav` (Проект, Холст, Блоки, XML, Проверка) | 68+ (`20-body.html`) |
+| mobile | `renderSelbar` | 13–28 |
+| mobile | `renderAll`: переключение панелей, `#sheet`, бейдж валидатора | 210–236 |
+| mobile | `closeSheet`, `goTab` (закрывает шторку) | 237–238 |
+| mobile | `openMoveBlk`: модальный список допустимых мест для блока | 449–455 |
+| mobile | touch-слушатели и таймер 320 ms | 1184–1378 |
+| mobile | canvas click — выбор блока; нет hover-подсветки | 1300–1340 |
 
 ## Инварианты
 
@@ -63,6 +63,12 @@ sed -n '1699,1802p' reference/src/mobile/60-ui.js
 - Нет hover-подсветки блоков; выбор и перетаскивание только через тач/кнопки.
 - Нет клавиатурных шорткатов редактирования; только Esc, Enter в промптах,
   `iddqd`.
+- Android Back (`handleAndroidBack`): при открытой модалке — `cancelModalLayer`
+  для верхнего слоя или `requestModalClose`; guard выхода без сохранения
+  (`#psName`, переименования проекта/папки/квеста) возвращает фокус в поле,
+  а отмена подтверждения корзины оставляет корзину открытой.
+- Caret папок в дереве — 22px (desktop 20px). Диалог настроек
+  «Программы/Проекта» центрирован (`justify-content:center;padding-left:30px`).
 
 ## Входы, выходы, структуры
 

@@ -1,6 +1,6 @@
 # HANDOFF
 
-Обновлён: 2026-12-29. Ветка `slop`.
+Обновлён: 2026-12-30. Ветка `slop`.
 
 ## Текущее состояние
 
@@ -20,6 +20,8 @@
 - Чистки/фиксы: удалены лишние поясняющие надписи UI; исправлены overflow desktop/mobile, `--muted`→`--dim`, лимит `dragHoldMs`, дубли обработчиков настроек.
 - Фикс плагинов (2026-12-26): вставка блока глобального плагина больше не добавляет дублирующий локальный ref в проект (`insertPal`/drop в desktop+mobile проверяют `pl.global/builtin`); чекбоксы глобальных плагинов в настройках проекта/нового проекта получили фиксированную ширину (`width:auto;flex:0 0 auto`) вместо растягивания на 100%.
 - Экспорт/выход (2026-12-29): `go-home-confirmed` в desktop закрывает модалку подтверждения; в окне экспорта desktop+mobile три режима — только JSON, только XML (ZIP без `.questforge/project.json`) и JSON+XML (ZIP).
+- Проекты/корзина (2026-12-30): убран фантомный проект «Мой проект»; `load()` принимает пустой `projects: []`, удаление/корзина последнего проекта оставляют `S.projects=[]`, `S.pid=null`, `renderAll()` переводит в home. Корзина — 3 ряда на карточку, массовый выбор `trashSel` по ключу `deletedAt|project.id`, «Выбрать все»/«Удалить выбранные (N)»; подтверждения идут стеком слоёв (`pushModal`/`openLayerConfirm`/`cancelModalLayer`/`confirmModalLayer`), отмена не закрывает корзину.
+- Подтверждения/UI (2026-12-30): настройки `confirmRenameProject/Folder/Quest/ResetView` в `QF_PROGRAM/BOOL_SETTING_KEYS`, `normalizeSettings`/`resetAllSettings` и разделе «Предупреждения»; guard выхода без сохранения для `#psName`, промптов переименования проекта/папки и `openQuestRename` через `modalGuard`/`requestModalClose` (отмена/X/Esc/фон/Android Back возвращают к вводу); «Сбросить вид» (`uied-reset`/`settings-reset-view`) подтверждается по `confirmResetView`; caret папок 20px desktop/22px mobile; диалог настроек «Программы/Проекта» центрирован.
 
 ## Ключевые якоря
 

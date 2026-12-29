@@ -1,6 +1,6 @@
 # Карточка: проекты, состояние, undo/redo и сохранение
 
-Актуально на 2026-12-26 (ветка `slop`). Назад: [INDEX](../INDEX.md).
+Актуально на 2026-12-30 (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -25,27 +25,49 @@ sed -n '1596,1608p' reference/src/desktop/30-registry-data-state.js
 
 | Файл | Что | Строки |
 |---|---|---:|
-| desktop | модель `B/F/Q`, `LS`, состояние, `ui` | 516–523 |
-| desktop | состояние/селекция, helpers | 471–530 |
-| desktop | `seed` | 535–586 |
-| desktop | `load` | 587 |
-| desktop | `snap`, `restore`, `commit`, `undo/redo` | 588–592 |
-| desktop | `save` (debounce 250 ms), `queueFolderSave` | 593–613 |
-| desktop | `projectPaths`, `findTree/findBlk`, model lookup | 614–657 |
-| desktop | `syncProjectFolder` | 615–637 |
-| desktop | `beforeunload` | 1596–1599 |
-| mobile | состояние | 732–792 |
-| mobile | `seed` | 793–844 |
-| mobile | `load`, `snap`, `restore`, `commit`, `undo/redo` | 845–852 |
-| mobile | `save`, `queueFolderSave` | 853–873 |
-| mobile | `projectPaths`, `syncProjectFolder` | 874–897 |
-| mobile | `beforeunload` | 1803–1806 |
+| desktop | `LS`, состояние, `ui`, `modalStack`/`modalGuard`/`trashSel` | 102–106 (`30-registry-data-state.js`) |
+| desktop | `seed` | 136+ (`40-plugins.js`) |
+| desktop | `load` | 554 (`40-plugins.js`) |
+| desktop | `snap`, `restore`, `commit`, `undo/redo` | 555–559 (`40-plugins.js`) |
+| desktop | `save` (debounce 250 ms), `queueFolderSave` | 560–592 (`40-plugins.js`) |
+| desktop | `projectPaths`, `syncProjectFolder` | 593+ (`40-plugins.js`) |
+| desktop | `resetAllSettings`/`normalizeSettings`, `openProjectSettings` guard | 277–360 / 393–427 (`40-plugins.js`) |
+| desktop | корзина/удаление проектов (`trashKey`…`openTrash`) | 211–317 (`60-ui.js`) |
+| desktop | `beforeunload` | 1463 (`60-ui.js`) |
+| mobile | `LS`, состояние, `ui`, `modalStack`/`modalGuard`/`trashSel` | 99–104 (`30-registry-data-state.js`) |
+| mobile | `seed` | 136+ (`40-plugins.js`) |
+| mobile | `load` | 579 (`40-plugins.js`) |
+| mobile | `snap`, `restore`, `commit`, `undo/redo` | 580–586 (`40-plugins.js`) |
+| mobile | `save`, `queueFolderSave` | 587–608 (`40-plugins.js`) |
+| mobile | `projectPaths`, `syncProjectFolder` | 609+ (`40-plugins.js`) |
+| mobile | `resetAllSettings`/`normalizeSettings`, `openProjectSettings` guard | 257–340 / 373–406 (`40-plugins.js`) |
+| mobile | корзина/удаление проектов | 240–348 (`60-ui.js`) |
+| mobile | `beforeunload` | 1376 (`60-ui.js`) |
 
 ## Инварианты
 
 - Ключ локального хранилища — `questforge_v5`; `load()` парсит JSON из
-  `localStorage`, при ошибке возвращает `null`.
-- Если данных нет, подгружаются демо-проекты (`seed`).
+  `localStorage`, принимает `projects: []` (`Array.isArray(d.projects)`), при ошибке возвращает `null`.
+- Если данных нет, подгружаются демо-проекты (`seed`). Фантомного проекта «Мой проект» нет:
+  пустой `S.projects` — валидное состояние. `afterProjectRemoved` при удалении/перемещении
+  в корзину последнего проекта оставляет `S.projects=[]`, `S.pid=null`, `S.qid=null`;
+  `renderAll()` (`view!=="home"&&!proj()`) переводит в home.
+- Корзина: `trashPurge()` чистит записи старше `S.trashDays`; карточка в 3 ряда —
+  чекбокс/название/кол-во квестов, «Восстановить»/«Удалить», дата/«Осталось N дн.».
+  Массовый выбор — `trashSel` (ключ `trashKey = deletedAt|project.id`), «Выбрать все»,
+  «Удалить выбранные (N)»; `trash-restore`/`trash-del`/`trash-del-selected`/`trash-empty`.
+  Подтверждения открываются слоем поверх корзины (`openLayerConfirm`/стек модалок):
+  отмена/`layer-cancel` снимает только слой, корзина остаётся открытой; при
+  `confirmDelete===false` удаление без подтверждения.
+- Настройки подтверждений: `confirmRenameProject`, `confirmRenameFolder`,
+  `confirmRenameQuest`, `confirmResetView` (по умолчанию `true`) входят в
+  `QF_PROGRAM_SETTING_KEYS`/`QF_BOOL_SETTING_KEYS` (`shared/45-ui-settings.js`),
+  сбрасываются/нормализуются в `resetAllSettings`/`normalizeSettings` обоих таргетов и
+  имеют чекбоксы в разделе «Предупреждения» (`settings-confirm-*`).
+  `#psName` в настройках проекта и промпты переименования проекта/папки/квеста ставят
+  `modalGuard`; `requestModalClose` спрашивает «Выйти без сохранения?», отмена/X/Esc/
+  фон/Android Back возвращают фокус к полю ввода. «Сбросить вид» (`uied-reset`,
+  `settings-reset-view`) спрашивает подтверждение через `confirmResetView` по настройке.
 - `commit(fn)` делает снимок `snap()`, сохраняет undo, сбрасывает redo, вызывает
   `fn`, `pruneSel`, обновляет `modified`, сохраняет и перерисовывает. Стек
   undo ограничен 60 снимками (лишние сдвигаются).
@@ -71,7 +93,8 @@ sed -n '1596,1608p' reference/src/desktop/30-registry-data-state.js
 
 ## Входы, выходы, структуры
 
-- `S.projects`, `S.pid`, `S.qid`, `S.theme`, undo/redo стек.
+- `S.projects` (может быть пустым), `S.pid` (`null` без проекта), `S.qid`, `S.theme`,
+  `S.projectTrash`, undo/redo стек.
 - `snap()` хранит `projects`, `pid`, `qid`; восстановление пересоздаёт `S` из
   JSON и вызывает `pruneSel`.
 - `seed()` возвращает демо-проекты с папками/квестами и `theme:"dark"`.
@@ -106,9 +129,11 @@ sed -n '1596,1608p' reference/src/desktop/30-registry-data-state.js
 ## Локальный смоук-чек
 
 ```bash
-grep -n 'const LS=\|function commit\|function save\|function syncProjectFolder' reference/src/desktop/30-registry-data-state.js reference/src/desktop/50-xml-io.js | head -20
+grep -n 'const LS=\|function load\|function commit\|function save\|function syncProjectFolder' reference/src/desktop/30-registry-data-state.js reference/src/desktop/40-plugins.js | head -20
 # в браузере:
 # 1) создать проект/папку/квест, добавить блок;
-# 2) Undo/Redo (стрелки в холст, кнопки или Ctrl+Z/Y) откатывает/повторяет действие;
-# 3) нажать Сохранить — localStorage обновился; для проекта с папкой файлы XML появились в папке.
+# 2) удалить/переместить в корзину последний проект — открывается home, без «Мой проект»;
+# 3) корзина: 3 ряда, «Выбрать все», отмена подтверждения не закрывает корзину;
+# 4) отмена переименования проекта/папки/квеста возвращает фокус в поле;
+# 5) Undo/Redo (стрелки в холст, кнопки или Ctrl+Z/Y) откатывает/повторяет действие.
 ```
