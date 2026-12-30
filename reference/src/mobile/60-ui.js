@@ -1309,7 +1309,8 @@ function updateTouchDrop(x,y){
   const indentOk=x>(mr.left+32);
   if(canNestPayload(touchDrag,pf.node,q) && !nearEdge && indentOk){
    touchDrag.plan={arr:pf.node.children,idx:pf.node.children.length,parentUid:pf.node.id};
-   zone.classList.add("drop-inside");dropLine.hidden=true;return}
+   const emp=zone.children.length===1&&zone.firstElementChild.classList.contains("empty")?zone.firstElementChild:zone;
+   emp.classList.add("drop-inside");dropLine.hidden=true;return}
   /* не внутрь: трактуем как до/после самого контейнера */
   const tf=pf; const r2=(blkEl||zone).getBoundingClientRect(); const boundary=r2.top+r2.height/2;
   let after;

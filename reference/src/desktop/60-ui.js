@@ -1382,7 +1382,8 @@ const nearEdge=br&&(pf.node.children.length>0)&&(y<br.top+edge||y>br.bottom-edge
 const indentOk=x>(mr.left+32);
 if(canNestPayload(dragCtx,pf.node,q) && !nearEdge && indentOk){
  dragCtx.plan={arr:pf.node.children,idx:pf.node.children.length,parentUid:pf.node.id};
- zone.classList.add("drop-inside");hideLine();return;
+ const emp=zone.children.length===1&&zone.firstElementChild.classList.contains("empty")?zone.firstElementChild:zone;
+ emp.classList.add("drop-inside");hideLine();return;
 }
 /* не внутрь: трактуем как до/после самого контейнера */
 const tf=pf;
