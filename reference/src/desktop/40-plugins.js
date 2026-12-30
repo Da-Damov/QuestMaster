@@ -266,12 +266,16 @@ function normalizeUiEditorSettings(){
   if(typeof S.uiFontPct!=="number"||!isFinite(S.uiFontPct)) S.uiFontPct=qfFontScalePct(S.uiFontScale);
   S.uiFontPct=Math.min(140,Math.max(80,Math.round(S.uiFontPct)));
   S.uiFontScale=S.uiFontPct;
+  if(typeof S.swipeTabs!=="boolean") S.swipeTabs=true;
+  if(typeof S.swipeTabsPx!=="number"||!isFinite(S.swipeTabsPx)) S.swipeTabsPx=60;
+  S.swipeTabsPx=Math.min(200,Math.max(20,Math.round(S.swipeTabsPx)));
 }
 function resetUiEditorViewSettings(){
   S.uiPanelLeft=264; S.uiPanelRight=352; S.uiCanvasScale=100;
   S.uiTileBd=1; S.uiTilePad=10; S.uiTileGap=10; S.uiCanvasW=740;
   S.uiDensity="standard"; S.uiPreset="standard"; S.uiFontPct=100; S.uiFontScale=100;
   S.showXmlTab=false; S.showSaveInd=true; S.showZoomControls=true;
+  S.swipeTabs=true; S.swipeTabsPx=60;
   ui.rtab="pal"; ui.zoom=1; ui.folded=[]; ui.uiedParamsOpen=true;
 }
 function resetAllSettings(){
@@ -302,6 +306,8 @@ function resetAllSettings(){
   S.uiTilePad=10;
   S.uiTileGap=10;
   S.uiCanvasW=740;
+  S.swipeTabs=true;
+  S.swipeTabsPx=60;
   S.confirmDelete=true;
   S.confirmDuplicate=true;
   S.confirmGoHome=true;

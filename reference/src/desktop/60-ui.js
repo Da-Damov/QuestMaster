@@ -857,6 +857,7 @@ function syncUiEditorControls(){
   set("uiedPadR",S.uiTilePad); set("uiedPadN",S.uiTilePad);
   set("uiedGapR",S.uiTileGap); set("uiedGapN",S.uiTileGap);
   set("uiedCanvasWR",S.uiCanvasW); set("uiedCanvasWN",S.uiCanvasW);
+  set("uiedSwipePxR",S.swipeTabsPx); set("uiedSwipePxN",S.swipeTabsPx);
   const preset=$("#uiedPreset"); if(preset){
     const v=["standard","compact","focus","custom"].includes(S.uiPreset)?S.uiPreset:"standard";
     if(v==="custom"&&![...preset.options].some(o=>o.value==="custom")){const o=document.createElement("option");o.value="custom";o.textContent="Пользовательский";o.disabled=true;preset.appendChild(o)}
@@ -866,6 +867,7 @@ function syncUiEditorControls(){
   const chk=(id,on)=>{const el=$("#"+id); if(el) el.checked=!!on;};
   chk("uiedChkXml",!!S.showXmlTab); chk("uiedChkSaveInd",S.showSaveInd!==false); chk("uiedChkZoomCtl",S.showZoomControls!==false);
   chk("uiedChkSideBtns",S.showSideTreeButtons!==false); chk("uiedChkBottomBtns",!!S.showBottomTreeButtons); chk("uiedChkBlockMove",!!S.showBlockMoveButton);
+  chk("uiedChkSwipe",S.swipeTabs!==false);
   chk("uiedChkSideRename",S.sideTreeRename!==false); chk("uiedChkSideAdd",S.sideTreeAdd!==false); chk("uiedChkSideMove",!!S.showMoveButtons); chk("uiedChkSideDelete",S.sideTreeDelete!==false);
   const sub=$("#uiedSideOpts"); if(sub) sub.style.display=S.showSideTreeButtons===false?"none":"flex";
   const top=$("#uiEdTop"); if(top) top.hidden = ui.uiedParamsOpen===false;
@@ -1159,6 +1161,8 @@ document.addEventListener("input",e=>{
    case"uied-pad":{const v=num(S.uiTilePad,6,20);S.uiTilePad=v;pair("uiedPadR","uiedPadN",v);qfMarkUiCustom();break}
    case"uied-gap":{const v=num(S.uiTileGap,4,20);S.uiTileGap=v;pair("uiedGapR","uiedGapN",v);qfMarkUiCustom();break}
    case"uied-canvas-w":{let v=num(S.uiCanvasW,600,1000);v=Math.round(v/10)*10;S.uiCanvasW=v;pair("uiedCanvasWR","uiedCanvasWN",v);qfMarkUiCustom();break}
+   case"uied-swipe-px":{const v=num(S.swipeTabsPx,20,200);S.swipeTabsPx=v;pair("uiedSwipePxR","uiedSwipePxN",v);break}
+   case"uied-swipe-tabs":S.swipeTabs=!!_t.checked;break;
    case"uied-show-xml":S.showXmlTab=!!_t.checked;if(!S.showXmlTab&&ui.rtab==="xml")ui.rtab="pal";break;
    case"uied-show-saveind":S.showSaveInd=!!_t.checked;break;
    case"uied-show-zoomctl":S.showZoomControls=!!_t.checked;break;

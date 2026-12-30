@@ -114,7 +114,7 @@ sed -n '1171,1204p' reference/src/desktop/60-ui.js
 | Шорткаты desktop | `keydown`-обработчик desktop |
 | Внешний вид нативных select | `color-scheme`, правила `select option` (не ломать тему) |
 | Визуальный редактор интерфейса (desktop) | `#uiEdPage`/`#splitL/#splitR` в `reference/src/desktop/20-body.html`; `openUiEditor/closeUiEditor/syncUiEditorControls/applyUiEditorState` и `data-act="uied-*"` в `reference/src/desktop/60-ui.js`; runtime vars/keys в `reference/src/shared/45-ui-settings.js`; стили `.uiEd*` и `--ui-*` в `reference/src/desktop/10-styles.css` |
-| Визуальный редактор (mobile, безопасный поднабор) | модалка `openUiEditorMobile()` в `reference/src/mobile/40-plugins.js`, обработчики `uied-*` в `reference/src/mobile/60-ui.js` (без ширин панелей/сплитов) |
+| Визуальный редактор (mobile, безопасный поднабор) | модалка `openUiEditorMobile()` в `reference/src/mobile/40-plugins.js`, обработчики `uied-*` в `reference/src/mobile/60-ui.js` (без ширин панелей/сплитов); свайпы разделов: `uied-swipe-tabs`/`uied-swipe-px` (`S.swipeTabs`/`S.swipeTabsPx`, также в desktop `#uiEdPage`) |
 
 ## Отличия desktop / mobile
 

@@ -853,9 +853,9 @@ document.addEventListener("click",e=>{
   case"settings-program":closeModal();openSettings();break;
   case"settings-project":{ const p=proj(); closeModal(); if(p) openProjectSettings(p.id); else toast("Нет открытого проекта"); break; }
 case"settings-theme":{S.theme=S.theme==="dark"?"light":"dark";save();renderAll();openSettings();break}
-case"settings-reset-view":{confirmResetView(()=>{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;ui.mtab="canvas";ui.zoom=1;ui.folded=[];persistUiState();renderAll();openSettings();toast("Настройки вида сброшены")});break}
+case"settings-reset-view":{confirmResetView(()=>{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;S.swipeTabs=true;S.swipeTabsPx=60;ui.mtab="canvas";ui.zoom=1;ui.folded=[];persistUiState();renderAll();openSettings();toast("Настройки вида сброшены")});break}
   case"uied-open":closeModal();openUiEditorMobile();break;
-  case"uied-reset":{confirmResetView(()=>{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;ui.zoom=1;ui.folded=[];if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();openUiEditorMobile();toast("Настройки вида сброшены")});break}
+  case"uied-reset":{confirmResetView(()=>{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;S.swipeTabs=true;S.swipeTabsPx=60;ui.zoom=1;ui.folded=[];if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();openUiEditorMobile();toast("Настройки вида сброшены")});break}
 case"settings-reset-all":{if(!confirm("Сбросить все настройки программы к значениям по умолчанию?"))break;resetAllSettings();openSettings();toast("Настройки сброшены");break}
 case"settings-export":qfExportSettingsJSON();break;
 case"settings-import":qfOpenImportSettingsInput();break;
@@ -1068,6 +1068,8 @@ document.addEventListener("input",e=>{
    case"uied-pad":{const v=num(S.uiTilePad||10,6,20);S.uiTilePad=v;syncPair(ua,v);qfMarkUiCustom();break}
    case"uied-gap":{const v=num(S.uiTileGap||10,4,20);S.uiTileGap=v;syncPair(ua,v);qfMarkUiCustom();break}
    case"uied-canvas-w":{let v=num(S.uiCanvasW||740,600,1000);v=Math.round(v/10)*10;S.uiCanvasW=v;syncPair(ua,v);qfMarkUiCustom();break}
+   case"uied-swipe-px":{const v=num(S.swipeTabsPx||60,20,200);S.swipeTabsPx=v;syncPair(ua,v);break}
+   case"uied-swipe-tabs":S.swipeTabs=!!_t.checked;break;
    case"uied-show-xml":S.showXmlTab=!!_t.checked;if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";break;
    case"uied-show-saveind":S.showSaveInd=!!_t.checked;break;
    case"uied-show-zoomctl":S.showZoomControls=!!_t.checked;break;
@@ -1387,6 +1389,39 @@ scEl.addEventListener("touchend",()=>{
  sel={type:"block",id};renderAll();toast("Перемещено")});
 scEl.addEventListener("touchcancel",tdCleanup);
 scEl.addEventListener("contextmenu",e=>e.preventDefault());
+/* ══════════ СВАЙПЫ МЕЖДУ РАЗДЕЛАМИ ══════════ */
+const stageEl=$("#stage");
+let tabSwipe=null;
+function navTabOrder(){return $$("#mnav button[data-tab]").filter(b=>!b.hidden).map(b=>b.dataset.tab)}
+stageEl.addEventListener("touchstart",e=>{
+ tabSwipe=null;
+ if(!S.swipeTabs || e.touches.length!==1) return;
+ if(view!=="editor" || ui.sheet || !$("#modalRoot").hidden) return;
+ if(e.target.closest("input,select,textarea,button,pre")) return;
+ const t=e.touches[0];
+ tabSwipe={sx:t.clientX,sy:t.clientY};
+},{passive:true});
+stageEl.addEventListener("touchmove",e=>{
+ if(!tabSwipe) return;
+ if(e.touches.length!==1){tabSwipe=null;return}
+ if((touchDrag&&touchDrag.active)||(treeTD&&treeTD.active)){tabSwipe=null;return}
+ const t=e.touches[0],dx=t.clientX-tabSwipe.sx,dy=t.clientY-tabSwipe.sy;
+ if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){tabSwipe=null;return}
+},{passive:true});
+stageEl.addEventListener("touchend",e=>{
+ if(!tabSwipe) return;
+ const s=tabSwipe;tabSwipe=null;
+ if(!S.swipeTabs || suppressClick || view!=="editor" || ui.sheet || !$("#modalRoot").hidden) return;
+ const t=e.changedTouches&&e.changedTouches[0]; if(!t) return;
+ const dx=t.clientX-s.sx,dy=t.clientY-s.sy;
+ const minPx=Math.max(20,(typeof S.swipeTabsPx==="number"&&isFinite(S.swipeTabsPx))?S.swipeTabsPx:60);
+ if(Math.abs(dx)<minPx || Math.abs(dy)>Math.abs(dx)*0.7) return;
+ const tabs=navTabOrder(),idx=tabs.indexOf(ui.mtab); if(idx<0) return;
+ const next=idx+(dx<0?1:-1); if(next<0||next>=tabs.length) return;
+ suppressClick=true; setTimeout(()=>suppressClick=false,350);
+ goTab(tabs[next]);
+},{passive:true});
+stageEl.addEventListener("touchcancel",()=>{tabSwipe=null},{passive:true});
 window.addEventListener("beforeunload",()=>{syncUiState();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 const p=proj();if(p&&p.dir)syncProjectFolder(p).catch(()=>{});});
 /* Android back button (Tauri WebView) */

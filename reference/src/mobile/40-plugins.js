@@ -253,6 +253,9 @@ function normalizeUiEditorSettings(){
   if(typeof S.uiFontPct!=="number"||!isFinite(S.uiFontPct)) S.uiFontPct=qfFontScalePct(S.uiFontScale);
   S.uiFontPct=Math.min(140,Math.max(80,Math.round(S.uiFontPct)));
   S.uiFontScale=S.uiFontPct;
+  if(typeof S.swipeTabs!=="boolean") S.swipeTabs=true;
+  if(typeof S.swipeTabsPx!=="number"||!isFinite(S.swipeTabsPx)) S.swipeTabsPx=60;
+  S.swipeTabsPx=Math.min(200,Math.max(20,Math.round(S.swipeTabsPx)));
 }
 function resetAllSettings(){
   S.font="JetBrainsMono NF";
@@ -282,6 +285,8 @@ function resetAllSettings(){
   S.uiTilePad=10;
   S.uiTileGap=10;
   S.uiCanvasW=740;
+  S.swipeTabs=true;
+  S.swipeTabsPx=60;
   S.confirmDelete=true;
   S.confirmDuplicate=true;
   S.confirmGoHome=true;
@@ -437,6 +442,9 @@ function openUiEditorMobile(){
       <option value="compact" ${S.uiDensity==="compact"?"selected":""}>Компактная</option>
     </select>
   </div>
+  ${sec("Навигация")}
+  ${chk("uied-swipe-tabs",S.swipeTabs!==false,"Свайпы между разделами")}
+  ${row("Длина свайпа (px)","uied-swipe-px",20,200,S.swipeTabsPx||60)}
   ${sec("Элементы")}
   ${chk("uied-show-xml",!!S.showXmlTab,"Показывать раздел XML")}
   ${chk("uied-show-saveind",S.showSaveInd!==false,"Показывать индикатор сохранения")}
