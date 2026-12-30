@@ -482,7 +482,7 @@ const parts=f.path.split("/").filter(Boolean);parts.pop();let acc="";for(const p
 }
 if(_coll.length)console.info(pluginExportCollisionText(_coll));
 const projectMetaPath=".questforge/project.json";
-files.push({path:projectMetaPath,text:JSON.stringify({format:"questforge-project",version:2,exportedAt:new Date().toISOString(),project:sanitizeProjectForExport(p),bundledPlugins:bundledPluginsForProject(p)},null,2)});
+files.push({path:projectMetaPath,text:JSON.stringify({format:"questforge-project",version:2,exportedAt:new Date().toISOString(),project:sanitizeProjectForExport(p),bundledPlugins:(ui.exportIncludePlugins!==false)?bundledPluginsForProject(p):[]},null,2)});
 if(!dirs.includes(".questforge")) dirs.push(".questforge");
 const desired=new Set(files.map(f=>f.path));
 const stale=(p.diskFiles||[]).filter(x=>!desired.has(x));

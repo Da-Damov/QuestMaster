@@ -21,12 +21,10 @@ out.push({name:r.name,version:r.version||pl?.version||"0.0.0",installed:!!pl,que
 }
 for(const pl of PLUGINS){
 if(seen.has(pl.name))continue;
-const activeGlobal=pl.global&&isGlobalPluginActiveForProject(p,pl.name);
-const used=countPluginUsage(p,pl.name)>0;
-if(!activeGlobal && !used) continue;
 seen.add(pl.name);
 const qfs=pluginQuestExportFiles(pl);
-out.push({name:pl.name,version:pl.version||"0.0.0",installed:true,questCount:qfs.length,quests:qfs.map(x=>x.path),enabled:projectPluginExportEnabled(p,pl.name),used,scope:pluginIsBuiltin(pl)?"builtin":pl.global?"global":"local",locked:pluginIsBuiltin(pl),bundled:pluginIsBundled(pl)});
+const auto=!!projectPluginRef(p,pl.name)||(pl.global&&isGlobalPluginActiveForProject(p,pl.name))||countPluginUsage(p,pl.name)>0;
+out.push({name:pl.name,version:pl.version||"0.0.0",installed:true,questCount:qfs.length,quests:qfs.map(x=>x.path),enabled:auto?projectPluginExportEnabled(p,pl.name):false,used:countPluginUsage(p,pl.name)>0,scope:pluginIsBuiltin(pl)?"builtin":pl.global?"global":"local",locked:pluginIsBuiltin(pl),bundled:pluginIsBundled(pl)});
 }
 return out;
 }
@@ -351,7 +349,7 @@ function openImportProjectInput(){
 }
 function exportFiles(opts={}){const p=proj();const files=[];const diag=_pluginExportDiag;diag.length=0;_pluginExportCollisions.length=0;(function walk(arr,path){for(const n of arr){if(n.type==="folder"){const fp=path+n.name+"/";files.push({path:fp,data:""});walk(n.children,fp)}else files.push({path:path+n.file,data:questXML(n,diag)})}})(p.tree,"");
 const pfiles=pluginQuestFilesForProject(p,{...opts,collisions:_pluginExportCollisions});for(const f of pfiles){if(!files.some(x=>x.path===f.path))files.push({path:f.path,data:f.data})}
-if(opts.includeJSON!==false)files.push({path:".questforge/project.json",data:JSON.stringify({format:"questforge-project",version:2,exportedAt:new Date().toISOString(),project:sanitizeProjectForExport(p),bundledPlugins:bundledPluginsForProject(p)},null,2)});
+if(opts.includeJSON!==false)files.push({path:".questforge/project.json",data:JSON.stringify({format:"questforge-project",version:2,exportedAt:new Date().toISOString(),project:sanitizeProjectForExport(p),bundledPlugins:(ui.exportIncludePlugins!==false)?bundledPluginsForProject(p):[]},null,2)});
 return files}
 function exportProjectZip(opts={}){const p=proj();if(!p){toast("Нет открытого проекта");return}
  const files=exportFiles(opts);if(!files.length){toast("Проект пуст — нечего экспортировать");return}

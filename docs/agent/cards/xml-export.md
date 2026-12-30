@@ -50,6 +50,7 @@ python3 scripts/qf-sym.py reference/src/desktop/60-ui2.js | rg 'exportFiles|open
   не-текстовые без детей — самозакрывающиеся.
 - ZIP (`zipStore`) повторяет структуру папок 1:1; имя архива — `safeName(name)+".zip"`.
 - Окно экспорта даёт три режима: только JSON (`export-project-json`), только XML в ZIP (`export-xml-zip`, без `.questforge/project.json`) и JSON+XML в ZIP (`export-zip`).
+- В окне экспорта можно включить/выключить квесты каждого установленного плагина (`_plugins/<имя>/...`) в итоговый XML-пак; не подключённые плагины тоже показываются (выключены по умолчанию), включение сохраняет выбор в проекте (`p.plugins[].exportQuests`). Чекбокс «Включать плагины в JSON проекта» управляет `bundledPlugins` и в отдельном JSON, и в `.questforge/project.json` внутри ZIP.
 - `exportDstPath`: ПК — `Документы/Cube Story/Quests`, Android —
   `Android/data/com.mindblocks.blocks/files/Quests`.
 
