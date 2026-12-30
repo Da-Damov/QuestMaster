@@ -93,7 +93,7 @@ jobs:
           echo "slug=$slug" >> "$GITHUB_OUTPUT"
 
       - name: Зависимости сборки веба (PyYAML)
-        run: python3 -m pip install --quiet --disable-pip-version-check pyyaml 2>/dev/null || python -m pip install --quiet --disable-pip-version-check pyyaml
+        run: python3 -m pip install --quiet --disable-pip-version-check --break-system-packages pyyaml 2>/dev/null || python3 -m pip install --quiet --disable-pip-version-check pyyaml
 
       - name: Подготовка веб-ассетов
         run: bash scripts/prepare-web.sh
@@ -156,7 +156,7 @@ jobs:
           echo "slug=$slug" >> "$GITHUB_OUTPUT"
 
       - name: Зависимости сборки веба (PyYAML)
-        run: python3 -m pip install --quiet --disable-pip-version-check pyyaml 2>/dev/null || python -m pip install --quiet --disable-pip-version-check pyyaml
+        run: python3 -m pip install --quiet --disable-pip-version-check --break-system-packages pyyaml 2>/dev/null || python3 -m pip install --quiet --disable-pip-version-check pyyaml
 
       - name: Подготовка веб-ассетов
         run: bash scripts/prepare-web.sh
@@ -197,7 +197,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Проект и ключ
         env:
@@ -224,15 +224,26 @@ jobs:
           echo "KS_PASS=$pass" >> "$GITHUB_ENV"
           echo "KS_ALIAS=$alias" >> "$GITHUB_ENV"
 
-      - name: Android NDK
+      - name: Android NDK и SDK
         run: |
           set -euo pipefail
           : "${ANDROID_HOME:=/usr/local/lib/android/sdk}"
+          : "${ANDROID_SDK_ROOT:=$ANDROID_HOME}"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
           ndk=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1 || true)
           [ -n "$ndk" ] || { echo "::error::NDK не найден на раннере"; exit 1; }
           echo "NDK_HOME=$ndk" >> "$GITHUB_ENV"
           echo "NDK: $ndk"
+
+          # gen/android (AGP 9.x) требует compileSdk 37; на раннере платформы может не быть.
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager" ]; then
+            sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -1 || true)
+          fi
+          [ -n "$sdkmanager" ] || { echo "::error::sdkmanager не найден в $ANDROID_HOME"; exit 1; }
+          yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$sdkmanager" --install "platforms;android-37" "build-tools;35.0.0"
 
       - uses: actions/setup-node@v4
         with:
@@ -275,7 +286,7 @@ jobs:
           echo "slug=$slug" >> "$GITHUB_OUTPUT"
 
       - name: Зависимости сборки веба (PyYAML)
-        run: python3 -m pip install --quiet --disable-pip-version-check pyyaml 2>/dev/null || python -m pip install --quiet --disable-pip-version-check pyyaml
+        run: python3 -m pip install --quiet --disable-pip-version-check --break-system-packages pyyaml 2>/dev/null || python3 -m pip install --quiet --disable-pip-version-check pyyaml
 
       - name: Подготовка веб-ассетов
         env:
@@ -299,7 +310,10 @@ jobs:
             echo "::group::Android $fam ($targets)"
             rm -rf src-tauri/gen/android/app/src/main/jniLibs \
                    src-tauri/gen/android/app/build/outputs/apk
-            QF_TARGET=android tauri android build --apk --target $targets
+            # tauri v2: --target указывается на каждую архитектуру отдельно
+            target_args=()
+            for t in $targets; do target_args+=(--target "$t"); done
+            QF_TARGET=android tauri android build --apk "${target_args[@]}"
 
             dir=src-tauri/gen/android/app/build/outputs/apk/universal/release
             apk=$(find "$dir" -name '*.apk' -print -quit)
@@ -343,7 +357,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Зависимости сборки веба (PyYAML)
-        run: python3 -m pip install --quiet --disable-pip-version-check pyyaml
+        run: python3 -m pip install --quiet --disable-pip-version-check --break-system-packages pyyaml 2>/dev/null || python3 -m pip install --quiet --disable-pip-version-check pyyaml
 
       - name: Сборка веб-версий (desktop + mobile)
         run: |
@@ -378,6 +392,9 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+
+      - name: Зависимости сборки веба (PyYAML)
+        run: python3 -m pip install --quiet --disable-pip-version-check --break-system-packages pyyaml 2>/dev/null || python3 -m pip install --quiet --disable-pip-version-check pyyaml
 
       - name: Подготовка веб-версии
         run: bash scripts/prepare-web.sh
