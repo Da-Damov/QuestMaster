@@ -58,10 +58,14 @@ sed -n '1300,1378p' reference/src/mobile/60-ui.js
   клик после свайпа подавляется (`suppressClick`, 350 ms). При
   `S.swipeAnim` переход анимируется (`S.swipeAnimType`: slide/parallax/fade/zoom,
   `S.swipeAnimMs` 80–800 мс); `S.swipeFollow` временно показывает целевую
-  `.tabpane` (через `renderTabContent`) и ведёт её за пальцем, затем
-  доводка/возврат через WAAPI с очисткой inline-стилей. При выключенной
-  анимации — мгновенный `goTab`. Настройки — визуальный редактор (mobile и
-  desktop), секция «Навигация».
+  `.tabpane` с имеющимся DOM и ведёт её за пальцем, затем доводка/возврат
+  через WAAPI с очисткой inline-стилей. Тяжёлый `renderTabContent` цели
+  (`check`/`canvas`) не вызывается синхронно на старте жеста: он откладывается
+  до старта settle-анимации (двойной `requestAnimationFrame`/fallback 120 мс)
+  и выполняется один раз; `endTabFx` при commit переключает панели без
+  полного `renderAll()`. В `focus` пресете `check` исключён из свайп-порядка.
+  При выключенной анимации — мгновенный `goTab`. Настройки — визуальный
+  редактор (mobile и desktop), секция «Навигация».
 - Тач-драг: `touchstart` на `.blk` фиксирует начало; если движение >10 px без
   активного drag — отменяет; через ~320 ms (`tdTimer`) срабатывает
   `startTouchDrag`: создаётся ghost-клон, исходник получает `dragging`,

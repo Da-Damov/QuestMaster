@@ -207,6 +207,12 @@ function renderHome(){const g=$("#projList");const hq=ui.hq.trim().toLowerCase()
  g.innerHTML=`<button class="newCard" data-act="proj-new-choice">+ Добавить проект</button>`+cards;
  if(!list.length&&hq)g.innerHTML=`<button class="newCard" data-act="proj-new-choice">+ Добавить проект</button><div class="rootdrop">Ничего не найдено по «${esc(ui.hq)}»</div>`}
 /* ЕДИНЫЙ RENDER */
+const TAB_PANES={tree:"#paneTree",canvas:"#paneCanvas",blocks:"#paneBlocks",xml:"#paneXml",check:"#paneCheck"};
+function tabEffective(tab){if(!S.showXmlTab&&tab==="xml")return "canvas";if(S.uiPreset==="focus"&&tab==="check")return "canvas";return tab;}
+function showTabPanes(tab){
+ for(const[k,id]of Object.entries(TAB_PANES)){const el=$(id);if(el)el.hidden=tab!==k;}
+ $$("#mnav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+}
 function renderTabContent(tab){
  if(tab==="tree"){$("#treeQ").value=ui.tq;$('[data-inp="tsort"]').value=ui.tsort;renderTree()}
  else if(tab==="canvas")renderCanvas();
@@ -225,12 +231,9 @@ function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();
  $("#undoBtn").disabled=!undoStack.length;$("#redoBtn").disabled=!redoStack.length;
  const showXml=!!S.showXmlTab;
  const xmlNavBtn=$('#mnav [data-tab="xml"]'); if(xmlNavBtn) xmlNavBtn.hidden=!showXml;
- if(!showXml && ui.mtab==="xml") ui.mtab="canvas";
- if(S.uiPreset==="focus" && ui.mtab==="check") ui.mtab="canvas";
+ ui.mtab=tabEffective(ui.mtab);
  const P=validate();const pb=$("#probBadge");pb.textContent=P.length;pb.classList.toggle("zero",!P.length);
- const panes={tree:"#paneTree",canvas:"#paneCanvas",blocks:"#paneBlocks",xml:"#paneXml",check:"#paneCheck"};
- for(const[k,id]of Object.entries(panes))$(id).hidden=ui.mtab!==k;
- $$("#mnav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===ui.mtab));
+ showTabPanes(ui.mtab);
  $("#dl-quest").innerHTML=allQuests(proj().tree).map(x=>`<option value="${escA(x.q.title)}">`).join("");
  renderTabContent(ui.mtab);
  if(ui.sheet){const t=sel?(sel.type==="quest"?"Квест":(()=>{const f=findBlk(activeQuest()?.steps||[],sel.id);return f?TAGS[f.node.tag].ru:"Свойства"})()):"Свойства";
@@ -1399,10 +1402,9 @@ scEl.addEventListener("touchcancel",tdCleanup);
 scEl.addEventListener("contextmenu",e=>e.preventDefault());
 /* ══════════ СВАЙПЫ МЕЖДУ РАЗДЕЛАМИ ══════════ */
 const stageEl=$("#stage");
-const TAB_PANES={tree:"#paneTree",canvas:"#paneCanvas",blocks:"#paneBlocks",xml:"#paneXml",check:"#paneCheck"};
 const TAB_ANIM_TYPES=["slide","parallax","fade","zoom"];
 let tabSwipe=null,tabFx=null;
-function navTabOrder(){return $$("#mnav button[data-tab]").filter(b=>!b.hidden).map(b=>b.dataset.tab)}
+function navTabOrder(){return $$("#mnav button[data-tab]").filter(b=>!b.hidden&&!(S.uiPreset==="focus"&&b.dataset.tab==="check")).map(b=>b.dataset.tab)}
 function tabPaneEl(tab){const sel=TAB_PANES[tab];return sel?$(sel):null}
 function tabAnimType(){return TAB_ANIM_TYPES.includes(S.swipeAnimType)?S.swipeAnimType:"slide"}
 function tabAnimMs(){const v=(typeof S.swipeAnimMs==="number"&&isFinite(S.swipeAnimMs))?S.swipeAnimMs:280;return Math.min(800,Math.max(80,Math.round(v/10)*10))}
@@ -1434,10 +1436,17 @@ function tabMotionStyle(type,role,p,dir,edgeDx){
  return{transform:`translate3d(${(sdx+dir*W).toFixed(2)}px,0,0) scale(${(0.98+0.02*p).toFixed(4)})`,opacity:String(0.82+0.18*p)};
 }
 function applyTabPaneStyle(pane,st){if(!pane)return;pane.style.transform=st.transform;pane.style.opacity=st.opacity;}
+function clearTabFxRender(fx){
+ if(!fx)return;
+ fx.renderScheduled=false;
+ if(fx.renderFrame)cancelAnimationFrame(fx.renderFrame);
+ if(fx.renderTimer)clearTimeout(fx.renderTimer);
+ fx.renderFrame=0;fx.renderTimer=null;
+}
 function cancelTabFx(){
  if(!tabFx)return;
  const fx=tabFx;tabFx=null;fx.ended=true;
- clearTimeout(fx.timer);
+ clearTimeout(fx.timer);clearTabFxRender(fx);
  for(const a of fx.anims||[]){try{a.cancel()}catch(e){}}
  if(tabSwipe&&tabSwipe.fx===fx)tabSwipe=null;
  for(const[k,sel]of Object.entries(TAB_PANES)){const pane=$(sel);if(!pane)continue;resetTabPane(pane);pane.hidden=k!==ui.mtab;}
@@ -1448,11 +1457,11 @@ function beginTabFx(oldTab,targetTab,dir,type){
  let targetPane=null;
  if(targetTab&&targetTab!==oldTab){
   targetPane=tabPaneEl(targetTab);
-  if(targetPane){targetPane.hidden=false;renderTabContent(targetTab);targetPane.style.zIndex="2";targetPane.style.willChange="transform,opacity";}
+  if(targetPane){resetTabPane(targetPane);targetPane.hidden=false;targetPane.style.zIndex="2";targetPane.style.willChange="transform,opacity";}
  }
  oldPane.hidden=false;oldPane.style.zIndex="1";oldPane.style.willChange="transform,opacity";
  stageEl.classList.add("tab-swiping");
- const fx={oldTab,targetTab,dir,type,oldPane,targetPane,lastOld:null,lastNew:null,anims:[],timer:null,ended:false};
+ const fx={oldTab,targetTab,dir,type,oldPane,targetPane,lastOld:null,lastNew:null,anims:[],timer:null,ended:false,rendered:null,renderScheduled:false,renderFrame:0,renderTimer:null};
  tabFx=fx;
  fx.lastOld=tabMotionStyle(type,"current",0,dir,0);applyTabPaneStyle(oldPane,fx.lastOld);
  if(targetPane){fx.lastNew=tabMotionStyle(type,"target",0,dir,0);applyTabPaneStyle(targetPane,fx.lastNew);}
@@ -1463,16 +1472,36 @@ function updateTabFx(fx,p,edgeDx){
  fx.lastOld=tabMotionStyle(fx.type,"current",p,fx.dir,edgeDx||0);applyTabPaneStyle(fx.oldPane,fx.lastOld);
  if(fx.targetPane){fx.lastNew=tabMotionStyle(fx.type,"target",p,fx.dir,0);applyTabPaneStyle(fx.targetPane,fx.lastNew);}
 }
+function scheduleTabFxRender(fx){
+ if(!fx||fx.ended||fx.rendered||fx.renderScheduled)return;
+ fx.renderScheduled=true;
+ const run=()=>{
+  if(!fx.renderScheduled)return;
+  fx.renderScheduled=false;
+  if(fx.renderFrame)cancelAnimationFrame(fx.renderFrame);
+  if(fx.renderTimer)clearTimeout(fx.renderTimer);
+  fx.renderFrame=0;fx.renderTimer=null;
+  if(fx.ended||tabFx!==fx)return;
+  const tab=tabEffective(fx.targetTab);
+  try{renderTabContent(tab)}finally{fx.rendered=tab}
+ };
+ fx.renderFrame=requestAnimationFrame(()=>{
+  if(!fx.renderScheduled)return;
+  fx.renderFrame=requestAnimationFrame(run);
+ });
+ fx.renderTimer=setTimeout(run,120);
+}
 function endTabFx(fx,commit){
  if(!fx||fx.ended)return;
  fx.ended=true;
- clearTimeout(fx.timer);
+ clearTimeout(fx.timer);clearTabFxRender(fx);
  for(const a of fx.anims||[]){try{a.cancel()}catch(e){}}
- if(commit&&fx.targetTab){ui.mtab=fx.targetTab;closeSheet();persistUiState();}
+ if(commit&&fx.targetTab){ui.mtab=tabEffective(fx.targetTab);closeSheet();persistUiState();}
  if(tabFx===fx)tabFx=null;
  for(const p of $$(".tabpane"))resetTabPane(p);
  stageEl.classList.remove("tab-swiping");
- renderAll();
+ showTabPanes(ui.mtab);
+ if(commit&&fx.targetTab&&fx.rendered!==ui.mtab){try{renderTabContent(ui.mtab)}finally{fx.rendered=ui.mtab}}
 }
 function settleTabFx(fx,commit){
  if(!fx||fx.ended||(fx.anims&&fx.anims.length))return;
@@ -1489,11 +1518,13 @@ function settleTabFx(fx,commit){
    if(fx.targetPane&&newFrom&&newTo)fx.anims.push(fx.targetPane.animate([{transform:newFrom.transform,opacity:newFrom.opacity},{transform:newTo.transform,opacity:newTo.opacity}],{duration:dur,easing:ease,fill:"both"}));
    Promise.all(fx.anims.map(a=>a.finished.catch(()=>{}))).then(done);
    fx.timer=setTimeout(done,dur+80);
+   if(commit&&fx.targetTab)scheduleTabFxRender(fx);
    return;
   }catch(e){fx.anims=[];}
  }
  applyTabPaneStyle(fx.oldPane,oldTo);if(fx.targetPane&&newTo)applyTabPaneStyle(fx.targetPane,newTo);
  fx.timer=setTimeout(done,dur);
+ if(commit&&fx.targetTab)scheduleTabFxRender(fx);
 }
 stageEl.addEventListener("touchstart",e=>{
  if(tabSwipe){tabSwipe=null;}
