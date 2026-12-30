@@ -1073,6 +1073,7 @@ document.addEventListener("input",e=>{
    case"uied-show-zoomctl":S.showZoomControls=!!_t.checked;break;
    case"uied-show-side":S.showSideTreeButtons=!!_t.checked;break;
    case"uied-show-bottom":S.showBottomTreeButtons=!!_t.checked;break;
+   case"uied-show-block-move":S.showBlockMoveButton=!!_t.checked;break;
    case"uied-side-rename":S.sideTreeRename=!!_t.checked;break;
    case"uied-side-add":S.sideTreeAdd=!!_t.checked;break;
    case"uied-side-move":S.showMoveButtons=!!_t.checked;break;
@@ -1111,7 +1112,6 @@ if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-rename-project"){S.confirm
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-rename-folder"){S.confirmRenameFolder=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-rename-quest"){S.confirmRenameQuest=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-reset-view"){S.confirmResetView=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-block-move"){S.showBlockMoveButton=!!_t.checked;try{localStorage.setItem(LS,JSON.stringify(S))}catch(err){} renderAll(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-saveind"){S.showSaveInd=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-zoomctl"){S.showZoomControls=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-show-xml"){S.showXmlTab=!!_t.checked;qfMarkUiCustom();if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";persistUiState();renderAll(); return;}

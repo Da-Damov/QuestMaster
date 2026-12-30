@@ -449,6 +449,7 @@ function openUiEditorMobile(){
     ${chk("uied-side-delete",S.sideTreeDelete!==false,"Показывать «Удалить»")}
   </div>
   ${chk("uied-show-bottom",!!S.showBottomTreeButtons,"Нижние кнопки")}
+  ${chk("uied-show-block-move",!!S.showBlockMoveButton,"Показывать кнопку «Переместить» у блоков")}
   <div class="dfoot" style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap">
     <button class="btn" data-act="uied-reset">Сбросить вид</button>
     <span style="flex:1"></span>
@@ -533,9 +534,6 @@ function openSettings(){
       <option value="skip" ${S.snippetAutoAmbiguous==="skip"?"selected":""}>Конвертировать только однозначные</option>
     </select></div>`:""}
   </div>
-
-  ${sec("Холст")}
-  ${chk("settings-show-block-move",!!S.showBlockMoveButton,"Показывать кнопку «Переместить» у блоков")}
 
   ${sec("Настройки")}
   <div class="frow" style="margin-top:10px;display:flex;gap:8px;flex-wrap:nowrap;align-items:center">

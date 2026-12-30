@@ -509,9 +509,6 @@ function openSettings(){
     </select></div>`:""}
   </div>
 
-  ${sec("Холст")}
-  ${chk("settings-show-block-move",!!S.showBlockMoveButton,"Показывать кнопку «Переместить» у блоков")}
-
   ${sec("Настройки")}
   <div class="frow" style="margin-top:10px;display:flex;gap:8px;flex-wrap:nowrap;align-items:center">
     <button class="btn" data-act="settings-export">⇩ Экспорт</button>
