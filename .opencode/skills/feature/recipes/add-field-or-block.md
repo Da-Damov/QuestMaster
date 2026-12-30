@@ -8,8 +8,9 @@
 - Зоны `/*QF-REGISTRY-BEGIN/END*/`, `/*QF-DATA-BEGIN/END*/` и bundled-маркеры в source — не править вручную. Реестр/словари лежат в `data/registry.yaml` и `data/dictionaries/*.yaml`; менять их только при явном согласовании задачи (иначе остановиться и описать нужное изменение в data/prepare-web.sh).
 
 ## Где править
-- Инспектор/поля/действия: `reference/src/desktop/60-ui.js` и `reference/src/mobile/60-ui.js`
-  (`fieldHTML`, `cpickerHTML/setPick/refreshPicker`, `inspectorHTML`, change/click handlers: `data-fkey`, `data-qkey`, `opt-mode`, `rew-mode`).
+- Инспектор/поля/рендер: `reference/src/desktop/60-ui.js` и `reference/src/mobile/60-ui.js`
+  (`fieldHTML`, `cpickerHTML/setPick/refreshPicker`, `inspectorHTML`, `renderRight`).
+- Обработчики change/click: `reference/src/desktop/60-ui4.js` и `reference/src/mobile/60-ui4.js` (`data-fkey`, `data-qkey`, `opt-mode`, `rew-mode`).
 - Рендер блока на холсте/сводка: `reference/src/desktop/50-xml-io.js`, `reference/src/mobile/50-xml-io.js` (`blkHTML`, `ctlHTML`) и shared `reference/src/shared/49-block-render.js` (`sum/sumText/label`).
 - XML/экранирование: `reference/src/shared/50-xml-core.js` (`attrStr`, `nodeXML`, `questXML`, `hlXML`).
 - Валидация: `reference/src/shared/50-validate.js` (`validate` и тексты ошибок) — трогать только если задача прямо требует.

@@ -14,9 +14,9 @@ Source of truth — `reference/src/shared/` (общий код) и `reference/sr
 - Протокол и плейбуки: `docs/agent/PROTOCOL.md`, `.opencode/skills/*/SKILL.md`.
 - Проверки: `bash scripts/agent-check-anchors.sh`, `git diff --check`.
 - Быстрая проверка: `bash scripts/qf-build-check.sh` (сборка desktop+mobile, якоря, headless-загрузка).
-- Поиск по JS: `python3 scripts/qf-sym.py reference/src/desktop/60-ui.js` (символы с диапазонами строк),
+- Поиск по JS: `python3 scripts/qf-sym.py reference/src/desktop/60-ui.js` (или другой `60-ui*.js`/модуль) — символы с диапазонами строк,
   затем `python3 scripts/qf-slice.py <file> <symbol>` — печатает только нужную функцию/константу.
-  Не читай большие `60-ui.js`/`40-plugins.js` целиком: сначала найди символ, потом срез.
+  Не читай большие `60-ui*.js`/`40-plugins.js` целиком: сначала найди символ, потом срез.
 
 ЖЁСТКИЙ КОНТРАКТ (нарушение ломает сборку или игру):
 1. Зоны между /*QF-REGISTRY-BEGIN*/…/*QF-REGISTRY-END*/, /*QF-DATA-BEGIN*/…/*QF-DATA-END*/ и

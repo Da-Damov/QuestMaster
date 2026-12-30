@@ -31,7 +31,7 @@ sed -n '1,90p' data/registry.yaml
 | `reference/src/desktop/30-registry-data-state.js` | только зона `QF-REGISTRY-*` (`REGISTRY_YAML` заглушка) + зона `QF-DATA-*` (пустые `NPC/MOBS/ITEMS/RECIPES/COLORS/SPRITES/UIIDS/MUSIC`) |
 | `reference/src/mobile/30-registry-data-state.js` | то же для mobile |
 | `data/registry.yaml` | монолитный YAML-реестр (`tags[].attributes[]`) |
-| `reference/src/desktop/60-ui.js` / `reference/src/mobile/60-ui.js` | просмотр реестра `openRegistry` / `GUIDE` (по grep) |
+| `reference/src/desktop/60-ui1.js` / `reference/src/mobile/60-ui2.js` | просмотр реестра `openRegistry` / `GUIDE` |
 
 ## Инварианты
 

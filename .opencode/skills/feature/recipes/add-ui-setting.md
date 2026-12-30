@@ -14,8 +14,8 @@
   - shared persist/load: `reference/src/shared/39-plugin-shared.js` (`seed`, `load`, `persistSNow`, `persistUiState`, `restoreUiState` usage, `openSettings`).
   - target state: `reference/src/desktop/40-plugins.js` и `reference/src/mobile/40-plugins.js` (`defaultUiState`, `normalizeUiState`, `resetAllSettings`, `normalizeSettings`, `openEditorSettingsChoice`).
 - UI контролы:
-  - desktop: `openSettings` в `shared/39-plugin-shared.js`; визуальный редактор `openUiEditor/syncUiEditorControls/applyUiEditorState` в `reference/src/desktop/60-ui.js`; разметка `reference/src/desktop/20-body.html` (`#uiEdPage`, сплиты/панели) при необходимости.
-  - mobile: безопасный поднабор `openUiEditorMobile` в `reference/src/mobile/40-plugins.js`; обработчики `data-act="uied-*"`/settings в `reference/src/mobile/60-ui.js`.
+  - desktop: `openSettings` в `shared/39-plugin-shared.js`; визуальный редактор `openUiEditor/syncUiEditorControls/applyUiEditorState` в `reference/src/desktop/60-ui3.js`; обработчики `data-act="uied-*"` в `reference/src/desktop/60-ui4.js`; разметка `reference/src/desktop/20-body.html` (`#uiEdPage`, сплиты/панели) при необходимости.
+  - mobile: безопасный поднабор `openUiEditorMobile` в `reference/src/mobile/40-plugins.js`; обработчики `data-act="uied-*"`/settings в `reference/src/mobile/60-ui4.js`.
 - CSS vars/атрибуты: `reference/src/shared/10-styles.css`, `reference/src/desktop/10-styles.css`, `reference/src/mobile/10-styles.css`.
 
 ## Шаги

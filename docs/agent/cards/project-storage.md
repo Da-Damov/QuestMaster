@@ -32,7 +32,8 @@ grep -n 'defaultUiState\|normalizeUiState\|resetAllSettings\|normalizeSettings' 
 | `reference/src/shared/39-plugin-shared.js` | `seed`, `load/snap/restore/commit/undo/redo`, `save/queueFolderSave`, `projectPaths/syncProjectFolder`, шрифты, `openProjectSettings/openSettings/openNewProjectModal`, дерево/квест helpers, `cloneIds` |
 | `reference/src/desktop/40-plugins.js` | `defaultUiState/normalizeUiState/restoreUiState/syncUiState`, `resetAllSettings/normalizeSettings`, `openEditorSettingsChoice`, `topSelected`, bundled globals |
 | `reference/src/mobile/40-plugins.js` | то же (mobile-варианты) + `openUiEditorMobile`, `syncCanvasSel/pruneSel/walkSkip` |
-| `reference/src/desktop/60-ui.js` / `reference/src/mobile/60-ui.js` | корзина/удаление проектов, `beforeunload`, `requestModalClose` |
+| `reference/src/desktop/60-ui1.js` / `reference/src/mobile/60-ui2.js` | корзина/удаление проектов, модалки, `requestModalClose` |
+| `reference/src/desktop/60-ui4.js` / `reference/src/mobile/60-ui5.js` | `beforeunload` (persist/sync) |
 
 ## Инварианты
 

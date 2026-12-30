@@ -11,30 +11,27 @@
 
 ## Входной якорь
 
-- `reference/src/desktop/60-ui.js` — `function insertPal(i){`
+- `reference/src/desktop/60-ui1.js` — `function insertPal(i){`
 
 ## Быстрый вход
 
 ```bash
-grep -n 'SYS_STEPS\|function resolveTarget\|function makePresetNode\|function insertPal\|function delBlk\|function dupBlk\|function shiftBlk\|dragstart\|touchstart' reference/src/desktop/60-ui.js reference/src/mobile/60-ui.js
-sed -n '1017,1048p' reference/src/desktop/60-ui.js
-sed -n '1220,1266p' reference/src/desktop/60-ui.js
+python3 scripts/qf-sym.py reference/src/desktop/60-ui.js | rg 'resolveTarget|renderPalette|renderTree|renderCanvas'
+python3 scripts/qf-sym.py reference/src/desktop/60-ui1.js | rg 'makePresetNode|insertPal|delBlk|dupBlk|shiftBlk|openMoveTree'
+python3 scripts/qf-sym.py reference/src/desktop/60-ui4.js | rg 'payloadSteps|updateDrop|asStart|asStop'
+grep -n 'dragstart\|dragover\|drop' reference/src/desktop/60-ui4.js | head -10
 ```
 
-## Границы и строки
+## Границы
 
-| Файл | Что | Строки |
-|---|---|---:|
-| desktop | `resolveTarget`, `SHAPES`, `shapeFor`, `renderPalette` | 1017–1045 |
-| desktop | `makePresetNode`, `insertPal`, `delBlk`, `deleteSelected`, `dupBlk`, `duplicateSelected` | 1220–1260 |
-| desktop | `shiftBlk`, `openMoveTree` | 1261–1266 |
-| desktop | `renderTree`, `renderCanvas` | 988–1016 |
-| desktop | палитра/цель drop: `payloadSteps`, `updateDrop`, `as*` | 1489–1539 |
-| desktop | `dragstart`/`dragend`/`dragover`/`drop` | 1542–1595 |
-| mobile | `renderPalette`, `resolveTarget`, `SHAPES` | 1287–1314 |
-| mobile | `makePresetNode`, `insertPal`, `delBlk`, `dupBlk`, `shiftBlk`, `openMoveTree`, `openMoveBlk` | 1493–1534 |
-| mobile | `renderSelbar`, `renderTree`, `renderCanvas` | 1244–1286 |
-| mobile | touch-драг: `tdCleanup`, `updateTouchDrop`, `startTouchDrag`, слушатели | 1714–1802 |
+| Файл | Что |
+|---|---|
+| desktop `60-ui.js` | `renderCanvas`, `renderTree`, `resolveTarget`, `SHAPES/shapeFor`, `renderPalette/filterPalette` |
+| desktop `60-ui1.js` | `makePresetNode`, `insertPal`, `delBlk/deleteSelected`, `dupBlk/duplicateSelected`, `shiftBlk`, `openAddNode/openMoveTree` |
+| desktop `60-ui4.js` | click/change/input/keydown/pointer handlers, `payloadSteps/updateDrop`, dragstart/dragover/drop, автоскролл |
+| mobile `60-ui.js` | `renderCanvas/renderSelbar/renderTree`, `resolveTarget`, `SHAPES/shapeFor`, `renderPalette/filterPalette` |
+| mobile `60-ui2.js` | `makePresetNode/insertPal/delBlk/dupBlk/shiftBlk/openMoveTree/openMoveBlk` |
+| mobile `60-ui4.js` | обработчики, touch-drag (`tdCleanup/updateTouchDrop/startTouchDrag`), tree touch-drag |
 
 ## Инварианты
 
@@ -92,11 +89,11 @@ sed -n '1220,1266p' reference/src/desktop/60-ui.js
 | Задача | Где править |
 |---|---|
 | Добавить/изменить пресет палитры | `buildPalette` (см. registry-dicts) |
-| Логика выбора места вставки | `resolveTarget` в обоих HTML |
-| Вставка/удаление/дублирование/сдвиг | `insertPal`, `delBlk`, `dupBlk`, `shiftBlk` |
-| Desktop DnD и зоны drop | `updateDrop`, `drop`, `blkHTML` (`data-drop`) |
-| Mobile touch-драг/меню переноса | `updateTouchDrop`, `openMoveBlk`, `blk-move-pick` |
-| Уникальность системных id | проверки в `insertPal`, `drop`/touchend, `change` id |
+| Логика выбора места вставки | `resolveTarget` в `60-ui.js` обоих таргетов |
+| Вставка/удаление/дублирование/сдвиг | `insertPal/delBlk/dupBlk/shiftBlk` (`desktop/60-ui1.js`, `mobile/60-ui2.js`) |
+| Desktop DnD и зоны drop | `updateDrop`, dragstart/drop (`desktop/60-ui4.js`), `blkHTML` (`50-xml-io.js`) |
+| Mobile touch-драг/меню переноса | `updateTouchDrop/startTouchDrag/openMoveBlk` (`mobile/60-ui4.js`, `mobile/60-ui2.js`) |
+| Уникальность системных id | проверки в `insertPal`/drop/touchend + change id (`60-ui4.js`) |
 
 ## Отличия desktop / mobile
 
@@ -105,17 +102,11 @@ sed -n '1220,1266p' reference/src/desktop/60-ui.js
 - Mobile: одна активная вкладка `#mnav`, палитра на вкладке «Блоки», тап по
   блоку, `#selbar`, шторка свойств, touch-drag с удержанием; кнопки ⤴/↑/↓/⧉/✕
   в selbar; перенос блока доступен и через модальный список `openMoveBlk`.
-- В mobile нет `add-step`-кнопки в разметке; в обоих файлах case
-  `add-step` существует, но `data-act="add-step"` не найден (см. RECON).
+- В mobile нет `add-step`-кнопки в разметке; case `add-step` существует в `60-ui4.js`, но `data-act="add-step"` в разметке не найден.
 
 ## Локальный смоук-чек
 
 ```bash
-# статически:
-grep -n 'data-act="pal-ins"\|data-act="b-up"\|data-act="b-del"\|data-pal=' reference/src/desktop/60-ui.js reference/src/mobile/60-ui.js | head
-# в браузере (dist/index.html):
-# 1) открыть квест, выбрать шаг/контейнер, вставить блок из палитры;
-# 2) перетащить шаг между шагами (desktop) / удержать и перетащить (mobile);
-# 3) попробовать вставить #start повторно — должно быть «уже есть в квесте»;
-# 4) дубликат обычного шага получает уникальный id; удаление отменяется Undo.
+grep -n 'data-act="pal-ins"\|data-act="b-up"\|data-act="b-del"\|data-pal=' reference/src/desktop/60-ui4.js reference/src/mobile/60-ui4.js | head
+# в браузере: вставить блок, перетащить шаг, повтор #start -> «уже есть в квесте», dup шага уникален, undo работает.
 ```

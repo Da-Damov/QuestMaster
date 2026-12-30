@@ -17,7 +17,8 @@
 ```bash
 grep -n 'function paintText\|const stripMarkers\|function textTokens\|function wrapVisibleColor' reference/src/shared/28-text-model-utils.js
 grep -n 'captureTextFocus\|restoreTextFocus\|lastTa' reference/src/shared/31-registry-runtime.js
-grep -n 'ui.syms\|toggle-syms\|ins-color\|ins-nl' reference/src/desktop/32-editor-state.js reference/src/desktop/60-ui.js
+grep -n 'ui.syms' reference/src/desktop/32-editor-state.js reference/src/mobile/32-editor-state.js
+grep -n 'toggle-syms\|ins-color\|ins-nl' reference/src/desktop/60-ui.js reference/src/desktop/60-ui4.js | head -20
 ```
 
 ## Границы
@@ -27,7 +28,8 @@ grep -n 'ui.syms\|toggle-syms\|ins-color\|ins-nl' reference/src/desktop/32-edito
 | `reference/src/shared/28-text-model-utils.js` | `paintText`/`stripMarkers`/`textTokens`/`wrapVisibleColor`, `esc/escA`, `clone` |
 | `reference/src/shared/31-registry-runtime.js` | `captureTextFocus`/`restoreTextFocus`, `lastTa`, focusin-слушатель |
 | `reference/src/desktop/32-editor-state.js` / `reference/src/mobile/32-editor-state.js` | `ui.syms` (и прочие UI-флаги) |
-| `reference/src/desktop/60-ui.js` / `reference/src/mobile/60-ui.js` | поля текста/палитра, `toggle-syms`/`ins-color`/`ins-nl`, input/change handlers |
+| `reference/src/desktop/60-ui.js` / `reference/src/mobile/60-ui.js` | поля текста/палитра в инспекторе |
+| `reference/src/desktop/60-ui4.js` / `reference/src/mobile/60-ui4.js` | `toggle-syms`/`ins-color`/`ins-nl`, input/change handlers |
 
 ## Инварианты
 
@@ -88,6 +90,7 @@ grep -n 'ui.syms\|toggle-syms\|ins-color\|ins-nl' reference/src/desktop/32-edito
 ## Локальный смоук-чек
 
 ```bash
-grep -n 'ui.syms\|ins-color\|ins-nl\|toggle-syms' reference/src/desktop/32-editor-state.js reference/src/desktop/60-ui.js | head -20
+grep -n 'ui.syms' reference/src/desktop/32-editor-state.js
+grep -n 'ins-color\|ins-nl\|toggle-syms' reference/src/desktop/60-ui4.js | head -10
 # в браузере: вставить цвет, скрыть/показать служебные символы, проверить фокус и экспорт XML.
 ```

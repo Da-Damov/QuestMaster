@@ -15,7 +15,8 @@
 
 ```bash
 grep -n 'function attrStr\|function nodeXML\|function questXML\|function hlXML\|function xmlOfTag\|function zipStore\|function download' reference/src/shared/50-xml-core.js
-grep -n 'function exportFiles\|function openExport\|function xmlTabHTML' reference/src/desktop/60-ui.js reference/src/mobile/60-ui.js
+python3 scripts/qf-sym.py reference/src/desktop/60-ui.js | rg 'xmlTabHTML'
+python3 scripts/qf-sym.py reference/src/desktop/60-ui2.js | rg 'exportFiles|openExport'
 ```
 
 ## Границы
@@ -26,7 +27,8 @@ grep -n 'function exportFiles\|function openExport\|function xmlTabHTML' referen
 | `reference/src/shared/49-block-render.js` | `sum`/`sumText`/`label` (сводки блоков), `importProjectFromFolder` |
 | `reference/src/desktop/50-xml-io.js` | `finishImportProject`/`openImportInput`/`ctlHTML`/`blkHTML` (desktop-специфичный хвост) |
 | `reference/src/mobile/50-xml-io.js` | `finishImportProject`/`openImportInput`/`ctlHTML`/`blkHTML` (mobile-специфичный хвост) |
-| `reference/src/desktop/60-ui.js` / `reference/src/mobile/60-ui.js` | `xmlTabHTML`, `exportFiles`, `openExport` |
+| `reference/src/desktop/60-ui.js` / `reference/src/mobile/60-ui.js` | `xmlTabHTML` |
+| `reference/src/desktop/60-ui2.js` / `reference/src/mobile/60-ui3.js` | `exportFiles`, `openExport`, экспорт/импорт JSON/ZIP |
 
 ## Инварианты
 

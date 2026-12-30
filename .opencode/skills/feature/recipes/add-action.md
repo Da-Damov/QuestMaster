@@ -9,14 +9,14 @@
 - Внешний вид — существующие CSS vars/clip-path; без внешних ресурсов.
 
 ## Где править (проверь символом перед правкой)
-- Разметка/шаблон: `reference/src/desktop/20-body.html`, `reference/src/mobile/20-body.html` или JS-шаблоны в `reference/src/*/60-ui.js` (напр. `renderAll`/`renderPalette`/`openAddNode`/модалки).
-- Делегация click: `reference/src/desktop/60-ui.js` → `document.addEventListener("click"` (qf-sym: символ в файле) + `switch(act){...}`; mobile аналог в `reference/src/mobile/60-ui.js`.
+- Разметка/шаблон: `reference/src/desktop/20-body.html`, `reference/src/mobile/20-body.html` или JS-шаблоны в `reference/src/*/60-ui*.js` (напр. `renderPalette` в `60-ui.js`, `renderAll/openAddNode`/модалки в `60-ui1.js`/`60-ui2.js`).
+- Делегация click: `reference/src/desktop/60-ui4.js` → `document.addEventListener("click"` + `switch(act){...}`; mobile аналог в `reference/src/mobile/60-ui4.js`.
 - Стили: `reference/src/desktop/10-styles.css`, `reference/src/mobile/10-styles.css` (общая геометрия/vars также в shared CSS-модулях при необходимости).
 - Если действие доступно в обеих версиях — добавить case/разметку симметрично desktop+mobile.
 
 ## Шаги
-1. Найди существующий похожий action: `grep -n 'data-act="имя"\|case"имя"' reference/src/desktop/60-ui.js reference/src/mobile/60-ui.js`.
-2. Посмотри контекст: `python3 scripts/qf-sym.py reference/src/desktop/60-ui.js | rg 'renderAll|renderPalette|openAddNode'` затем `python3 scripts/qf-slice.py reference/src/desktop/60-ui.js <symbol>`.
+1. Найди существующий похожий action: `grep -n 'data-act="имя"\|case"имя"' reference/src/desktop/60-ui4.js reference/src/mobile/60-ui4.js`.
+2. Посмотри контекст: `python3 scripts/qf-sym.py reference/src/desktop/60-ui1.js | rg 'renderAll|openAddNode|openModal'` (или `60-ui.js` для `renderPalette`) затем `python3 scripts/qf-slice.py <файл> <symbol>`.
 3. Добавь `data-act` в шаблон/HTML. Для кнопки в списке/карточке передай нужные `data-*` (id/name/tab/...).
 4. Добавь `case` в desktop и mobile click-switch. Держи поведение одинаковым, но учитывай mobile-особенности: `closeSheet()`, `goTab()`, `suppressClick` после touch-drag, отсутствие клавиш.
 5. Для состояния UI используй `ui`/`S`, изменения данных — через `commit(()=>{...})` где нужен undo/сохранение/перерисовка.
