@@ -25,6 +25,7 @@
 - Главное меню (2026-12-30): кнопка создания в списке проектов переименована в «Добавить проект» desktop/mobile; в mobile `.newCard:active` подсвечивает обводку `--acc` как карточки проектов. Заголовок окна выбора — «Добавить проект»; в окне «Импорт проекта» кнопки «Проект JSON» и «Папка XML» сгруппированы в одну строку, «← Назад» без изменений.
 - Подтверждения/UI (2026-12-30): настройки `confirmRenameProject/Folder/Quest/ResetView` в `QF_PROGRAM/BOOL_SETTING_KEYS`, `normalizeSettings`/`resetAllSettings` и разделе «Предупреждения»; guard выхода без сохранения для `#psName`, промптов переименования проекта/папки и `openQuestRename` через `modalGuard`/`requestModalClose` (отмена/X/Esc/фон/Android Back возвращают к вводу); «Сбросить вид» (`uied-reset`/`settings-reset-view`) подтверждается по `confirmResetView`; caret папок 20px desktop/22px mobile; диалог настроек «Программы/Проекта» центрирован.
 - Контекст/сборка (2026-12-30): шрифт `JetBrainsMono NF` вынесен из `10-styles.css` обоих таргетов в `./fonts/JetBrainsMonoNerdFont-Regular.woff2` (файл уже копируется `prepare-web.sh` в `dist/fonts/`); data URI убран, CSS-файлы уменьшились с ~1,4 МБ до ~33 КБ.
+- Агентский тулинг (2026-12-30): добавлены `scripts/qf-symbols.py`, `scripts/qf-sym.py` (top-level JS-символы с диапазонами строк), `scripts/qf-slice.py` (печать одного символа), `scripts/qf-build-check.sh` (сборка desktop+mobile + якоря + headless-загрузка); команды прописаны в `AGENTS.md`, `INDEX.md`, `PROTOCOL.md`, `RECON.md`, карточке `build-pipeline.md` и скиллах.
 
 ## Ключевые якоря
 

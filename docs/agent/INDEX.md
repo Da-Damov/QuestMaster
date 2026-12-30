@@ -25,6 +25,8 @@
 | Состояние передачи между сессиями | `HANDOFF.md` | `cat docs/agent/HANDOFF.md` |
 | Плейбуки (скиллы OpenCode V2) | `.opencode/skills/*/SKILL.md` | `ls .opencode/skills` |
 | Разведка и инвентаризация | `RECON.md` | `sed -n '1,80p' docs/agent/RECON.md` |
+| Найти символ в JS и напечатать только его | `RECON.md` | `python3 scripts/qf-sym.py reference/src/desktop/60-ui.js \| grep -i render; python3 scripts/qf-slice.py reference/src/desktop/60-ui.js renderTree` |
+| Быстрая сборка + якоря + headless-загрузка | `cards/build-pipeline.md` | `bash scripts/qf-build-check.sh` |
 
 ## Карточки
 
@@ -44,7 +46,7 @@
 ## Обязательные проверки перед ответом
 
 ```bash
-bash scripts/agent-check-anchors.sh
+bash scripts/qf-build-check.sh
 git diff --stat
 git status --short
 ```

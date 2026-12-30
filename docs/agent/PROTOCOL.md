@@ -14,10 +14,15 @@
 ## Проверки перед коммитом
 
 ```bash
+bash scripts/qf-build-check.sh
 bash scripts/agent-check-anchors.sh
 git diff --check
 git status --short
 ```
+
+Поиск по коду без чтения файлов целиком:
+`python3 scripts/qf-sym.py <файл|каталог>` — список top-level символов с диапазонами строк;
+`python3 scripts/qf-slice.py <файл> <символ>` — печать только нужного блока.
 
 `scripts/agent-check-anchors.sh` проверяет:
 - лимиты: `INDEX.md` ≤ 100, `DOMAIN.md` ≤ 200, каждая карточка ≤ 150, `AGENTS.md` ≤ 250;
