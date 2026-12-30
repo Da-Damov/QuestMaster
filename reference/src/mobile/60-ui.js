@@ -207,7 +207,15 @@ function renderHome(){const g=$("#projList");const hq=ui.hq.trim().toLowerCase()
  g.innerHTML=`<button class="newCard" data-act="proj-new-choice">+ Добавить проект</button>`+cards;
  if(!list.length&&hq)g.innerHTML=`<button class="newCard" data-act="proj-new-choice">+ Добавить проект</button><div class="rootdrop">Ничего не найдено по «${esc(ui.hq)}»</div>`}
 /* ЕДИНЫЙ RENDER */
+function renderTabContent(tab){
+ if(tab==="tree"){$("#treeQ").value=ui.tq;$('[data-inp="tsort"]').value=ui.tsort;renderTree()}
+ else if(tab==="canvas")renderCanvas();
+ else if(tab==="blocks"){const el=$("#palBody"),st=el.scrollTop;el.innerHTML=renderPalette();el.scrollTop=st}
+ else if(tab==="xml"){const el=$("#xmlBody"),st=el.scrollTop;el.innerHTML=xmlTabHTML();el.scrollTop=st}
+ else if(tab==="check"){const el=$("#checkBody"),st=el.scrollTop;el.innerHTML=problemsHTML();el.scrollTop=st}
+}
 function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();
+ if(tabFx) cancelTabFx();
  if(view!=="home"&&!proj()) view="home";
  $("#home").hidden=view!=="home";
  $("#app").hidden=view!=="editor";
@@ -224,11 +232,7 @@ function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();
  for(const[k,id]of Object.entries(panes))$(id).hidden=ui.mtab!==k;
  $$("#mnav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===ui.mtab));
  $("#dl-quest").innerHTML=allQuests(proj().tree).map(x=>`<option value="${escA(x.q.title)}">`).join("");
- if(ui.mtab==="tree"){$("#treeQ").value=ui.tq;$('[data-inp="tsort"]').value=ui.tsort;renderTree()}
- if(ui.mtab==="canvas")renderCanvas();
- if(ui.mtab==="blocks"){const el=$("#palBody"),st=el.scrollTop;el.innerHTML=renderPalette();el.scrollTop=st}
- if(ui.mtab==="xml"){const el=$("#xmlBody"),st=el.scrollTop;el.innerHTML=xmlTabHTML();el.scrollTop=st}
- if(ui.mtab==="check"){const el=$("#checkBody"),st=el.scrollTop;el.innerHTML=problemsHTML();el.scrollTop=st}
+ renderTabContent(ui.mtab);
  if(ui.sheet){const t=sel?(sel.type==="quest"?"Квест":(()=>{const f=findBlk(activeQuest()?.steps||[],sel.id);return f?TAGS[f.node.tag].ru:"Свойства"})()):"Свойства";
   const sb=$("#sheetBody"),st=sb.scrollTop,snap=captureTextFocus();$("#sheetTitle").textContent=t;sb.innerHTML=inspectorHTML();sb.scrollTop=st;
   if(ui.cpick)refreshPicker();
@@ -853,9 +857,9 @@ document.addEventListener("click",e=>{
   case"settings-program":closeModal();openSettings();break;
   case"settings-project":{ const p=proj(); closeModal(); if(p) openProjectSettings(p.id); else toast("Нет открытого проекта"); break; }
 case"settings-theme":{S.theme=S.theme==="dark"?"light":"dark";save();renderAll();openSettings();break}
-case"settings-reset-view":{confirmResetView(()=>{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;S.swipeTabs=true;S.swipeTabsPx=60;ui.mtab="canvas";ui.zoom=1;ui.folded=[];persistUiState();renderAll();openSettings();toast("Настройки вида сброшены")});break}
+case"settings-reset-view":{confirmResetView(()=>{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;S.swipeTabs=true;S.swipeTabsPx=60;S.swipeAnim=true;S.swipeAnimType="slide";S.swipeAnimMs=280;S.swipeFollow=true;ui.mtab="canvas";ui.zoom=1;ui.folded=[];persistUiState();renderAll();openSettings();toast("Настройки вида сброшены")});break}
   case"uied-open":closeModal();openUiEditorMobile();break;
-  case"uied-reset":{confirmResetView(()=>{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;S.swipeTabs=true;S.swipeTabsPx=60;ui.zoom=1;ui.folded=[];if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();openUiEditorMobile();toast("Настройки вида сброшены")});break}
+  case"uied-reset":{confirmResetView(()=>{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;S.swipeTabs=true;S.swipeTabsPx=60;S.swipeAnim=true;S.swipeAnimType="slide";S.swipeAnimMs=280;S.swipeFollow=true;ui.zoom=1;ui.folded=[];if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();openUiEditorMobile();toast("Настройки вида сброшены")});break}
 case"settings-reset-all":{if(!confirm("Сбросить все настройки программы к значениям по умолчанию?"))break;resetAllSettings();openSettings();toast("Настройки сброшены");break}
 case"settings-export":qfExportSettingsJSON();break;
 case"settings-import":qfOpenImportSettingsInput();break;
@@ -1070,6 +1074,9 @@ document.addEventListener("input",e=>{
    case"uied-canvas-w":{let v=num(S.uiCanvasW||740,600,1000);v=Math.round(v/10)*10;S.uiCanvasW=v;syncPair(ua,v);qfMarkUiCustom();break}
    case"uied-swipe-px":{const v=num(S.swipeTabsPx||60,20,200);S.swipeTabsPx=v;syncPair(ua,v);break}
    case"uied-swipe-tabs":S.swipeTabs=!!_t.checked;break;
+   case"uied-swipe-anim":S.swipeAnim=!!_t.checked;break;
+   case"uied-swipe-anim-ms":{const v=Math.round(num(S.swipeAnimMs||280,80,800)/10)*10;S.swipeAnimMs=v;syncPair(ua,v);break}
+   case"uied-swipe-follow":S.swipeFollow=!!_t.checked;break;
    case"uied-show-xml":S.showXmlTab=!!_t.checked;if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";break;
    case"uied-show-saveind":S.showSaveInd=!!_t.checked;break;
    case"uied-show-zoomctl":S.showZoomControls=!!_t.checked;break;
@@ -1123,6 +1130,7 @@ const _t=e.target;
 if(_t && _t.dataset && _t.dataset.act==="settings-font"){applyFont(_t.value,true);return;}
 if(_t&&_t.dataset&&_t.dataset.act==="uied-preset"){const v=_t.value;if(qfSetUiPreset(v)){if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();openUiEditorMobile();}return;}
 if(_t&&_t.dataset&&_t.dataset.act==="uied-density"){S.uiDensity=_t.value==="compact"?"compact":"standard";qfMarkUiCustom();if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();openUiEditorMobile();return;}
+if(_t&&_t.dataset&&_t.dataset.act==="uied-swipe-anim-type"){S.swipeAnimType=["slide","parallax","fade","zoom"].includes(_t.value)?_t.value:"slide";normalizeUiEditorSettings();if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-ui-preset"){const v=_t.value;if(qfSetUiPreset(v)){if(v==="focus"&&ui.mtab==="check")ui.mtab="canvas";persistUiState();renderAll();openSettings()}return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-density"){S.uiDensity=_t.value==="compact"?"compact":"standard";qfMarkUiCustom();persistUiState();renderAll();openSettings();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-font-scale"){const v=_t.value;S.uiFontScale=["small","normal","large"].includes(v)?v:"normal";qfMarkUiCustom();persistUiState();renderAll();openSettings();return;}
@@ -1391,37 +1399,169 @@ scEl.addEventListener("touchcancel",tdCleanup);
 scEl.addEventListener("contextmenu",e=>e.preventDefault());
 /* ══════════ СВАЙПЫ МЕЖДУ РАЗДЕЛАМИ ══════════ */
 const stageEl=$("#stage");
-let tabSwipe=null;
+const TAB_PANES={tree:"#paneTree",canvas:"#paneCanvas",blocks:"#paneBlocks",xml:"#paneXml",check:"#paneCheck"};
+const TAB_ANIM_TYPES=["slide","parallax","fade","zoom"];
+let tabSwipe=null,tabFx=null;
 function navTabOrder(){return $$("#mnav button[data-tab]").filter(b=>!b.hidden).map(b=>b.dataset.tab)}
+function tabPaneEl(tab){const sel=TAB_PANES[tab];return sel?$(sel):null}
+function tabAnimType(){return TAB_ANIM_TYPES.includes(S.swipeAnimType)?S.swipeAnimType:"slide"}
+function tabAnimMs(){const v=(typeof S.swipeAnimMs==="number"&&isFinite(S.swipeAnimMs))?S.swipeAnimMs:280;return Math.min(800,Math.max(80,Math.round(v/10)*10))}
+function resetTabPane(pane){if(!pane)return;pane.style.transform="";pane.style.opacity="";pane.style.zIndex="";pane.style.willChange="";}
+function tabMotionStyle(type,role,p,dir,edgeDx){
+ p=Math.max(0,Math.min(1,p));
+ const W=Math.max(1,stageEl.clientWidth||window.innerWidth||360);
+ if(!dir){
+  const raw=edgeDx||0,ep=Math.min(1,Math.abs(raw)/W);
+  if(type==="fade")return{transform:"translate3d(0,0,0) scale(1)",opacity:String(1-0.12*ep)};
+  if(type==="zoom")return{transform:`translate3d(0,0,0) scale(${(1-0.025*ep).toFixed(4)})`,opacity:String(1-0.1*ep)};
+  if(type==="parallax")return{transform:`translate3d(${(raw*0.28).toFixed(2)}px,0,0) scale(${(1-0.02*ep).toFixed(4)})`,opacity:String(1-0.08*ep)};
+  return{transform:`translate3d(${(raw*0.24).toFixed(2)}px,0,0) scale(${(1-0.015*ep).toFixed(4)})`,opacity:String(1-0.06*ep)};
+ }
+ const sdx=-dir*p*W;
+ if(type==="fade"){
+  if(role==="current")return{transform:`translate3d(0,0,0) scale(${(1-0.012*p).toFixed(4)})`,opacity:String(1-p)};
+  return{transform:`translate3d(0,0,0) scale(${(0.988+0.012*p).toFixed(4)})`,opacity:String(p)};
+ }
+ if(type==="zoom"){
+  if(role==="current")return{transform:`translate3d(0,0,0) scale(${(1-0.085*p).toFixed(4)})`,opacity:String(1-0.9*p)};
+  return{transform:`translate3d(0,0,0) scale(${(1.085-0.085*p).toFixed(4)})`,opacity:String(p)};
+ }
+ if(type==="parallax"){
+  if(role==="current")return{transform:`translate3d(${(sdx*0.35).toFixed(2)}px,0,0) scale(${(1-0.03*p).toFixed(4)})`,opacity:String(1-0.35*p)};
+  return{transform:`translate3d(${(sdx+dir*W).toFixed(2)}px,0,0) scale(${(0.97+0.03*p).toFixed(4)})`,opacity:String(0.55+0.45*p)};
+ }
+ if(role==="current")return{transform:`translate3d(${sdx.toFixed(2)}px,0,0) scale(${(1-0.02*p).toFixed(4)})`,opacity:String(1-0.18*p)};
+ return{transform:`translate3d(${(sdx+dir*W).toFixed(2)}px,0,0) scale(${(0.98+0.02*p).toFixed(4)})`,opacity:String(0.82+0.18*p)};
+}
+function applyTabPaneStyle(pane,st){if(!pane)return;pane.style.transform=st.transform;pane.style.opacity=st.opacity;}
+function cancelTabFx(){
+ if(!tabFx)return;
+ const fx=tabFx;tabFx=null;fx.ended=true;
+ clearTimeout(fx.timer);
+ for(const a of fx.anims||[]){try{a.cancel()}catch(e){}}
+ if(tabSwipe&&tabSwipe.fx===fx)tabSwipe=null;
+ for(const[k,sel]of Object.entries(TAB_PANES)){const pane=$(sel);if(!pane)continue;resetTabPane(pane);pane.hidden=k!==ui.mtab;}
+ stageEl.classList.remove("tab-swiping");
+}
+function beginTabFx(oldTab,targetTab,dir,type){
+ const oldPane=tabPaneEl(oldTab);if(!oldPane)return null;
+ let targetPane=null;
+ if(targetTab&&targetTab!==oldTab){
+  targetPane=tabPaneEl(targetTab);
+  if(targetPane){targetPane.hidden=false;renderTabContent(targetTab);targetPane.style.zIndex="2";targetPane.style.willChange="transform,opacity";}
+ }
+ oldPane.hidden=false;oldPane.style.zIndex="1";oldPane.style.willChange="transform,opacity";
+ stageEl.classList.add("tab-swiping");
+ const fx={oldTab,targetTab,dir,type,oldPane,targetPane,lastOld:null,lastNew:null,anims:[],timer:null,ended:false};
+ tabFx=fx;
+ fx.lastOld=tabMotionStyle(type,"current",0,dir,0);applyTabPaneStyle(oldPane,fx.lastOld);
+ if(targetPane){fx.lastNew=tabMotionStyle(type,"target",0,dir,0);applyTabPaneStyle(targetPane,fx.lastNew);}
+ return fx;
+}
+function updateTabFx(fx,p,edgeDx){
+ if(!fx)return;
+ fx.lastOld=tabMotionStyle(fx.type,"current",p,fx.dir,edgeDx||0);applyTabPaneStyle(fx.oldPane,fx.lastOld);
+ if(fx.targetPane){fx.lastNew=tabMotionStyle(fx.type,"target",p,fx.dir,0);applyTabPaneStyle(fx.targetPane,fx.lastNew);}
+}
+function endTabFx(fx,commit){
+ if(!fx||fx.ended)return;
+ fx.ended=true;
+ clearTimeout(fx.timer);
+ for(const a of fx.anims||[]){try{a.cancel()}catch(e){}}
+ if(commit&&fx.targetTab){ui.mtab=fx.targetTab;closeSheet();persistUiState();}
+ if(tabFx===fx)tabFx=null;
+ for(const p of $$(".tabpane"))resetTabPane(p);
+ stageEl.classList.remove("tab-swiping");
+ renderAll();
+}
+function settleTabFx(fx,commit){
+ if(!fx||fx.ended||(fx.anims&&fx.anims.length))return;
+ fx.pendingCommit=!!commit;
+ const dur=tabAnimMs();
+ const oldTo=commit?tabMotionStyle(fx.type,"current",1,fx.dir,0):{transform:"translate3d(0,0,0) scale(1)",opacity:"1"};
+ const newTo=fx.targetPane?tabMotionStyle(fx.type,"target",commit?1:0,fx.dir,0):null;
+ const oldFrom=fx.lastOld||oldTo,newFrom=fx.targetPane?(fx.lastNew||newTo):null;
+ const ease=commit?(fx.type==="fade"?"cubic-bezier(.4,0,.2,1)":"cubic-bezier(.2,.86,.22,1)"):"cubic-bezier(.22,.61,.36,1)";
+ const done=()=>{if(tabFx===fx&&!fx.ended)endTabFx(fx,commit)};
+ if(typeof fx.oldPane.animate==="function"){
+  try{
+   fx.anims.push(fx.oldPane.animate([{transform:oldFrom.transform,opacity:oldFrom.opacity},{transform:oldTo.transform,opacity:oldTo.opacity}],{duration:dur,easing:ease,fill:"both"}));
+   if(fx.targetPane&&newFrom&&newTo)fx.anims.push(fx.targetPane.animate([{transform:newFrom.transform,opacity:newFrom.opacity},{transform:newTo.transform,opacity:newTo.opacity}],{duration:dur,easing:ease,fill:"both"}));
+   Promise.all(fx.anims.map(a=>a.finished.catch(()=>{}))).then(done);
+   fx.timer=setTimeout(done,dur+80);
+   return;
+  }catch(e){fx.anims=[];}
+ }
+ applyTabPaneStyle(fx.oldPane,oldTo);if(fx.targetPane&&newTo)applyTabPaneStyle(fx.targetPane,newTo);
+ fx.timer=setTimeout(done,dur);
+}
 stageEl.addEventListener("touchstart",e=>{
- tabSwipe=null;
+ if(tabSwipe){tabSwipe=null;}
+ if(tabFx)endTabFx(tabFx,!!tabFx.pendingCommit);
  if(!S.swipeTabs || e.touches.length!==1) return;
  if(view!=="editor" || ui.sheet || !$("#modalRoot").hidden) return;
- if(e.target.closest("input,select,textarea,button,pre")) return;
+ if(e.target.closest("input,select,textarea,button,pre,.cp-sv,.cp-hue")) return;
  const t=e.touches[0];
- tabSwipe={sx:t.clientX,sy:t.clientY};
+ tabSwipe={sx:t.clientX,sy:t.clientY,active:false,fx:null};
 },{passive:true});
 stageEl.addEventListener("touchmove",e=>{
  if(!tabSwipe) return;
- if(e.touches.length!==1){tabSwipe=null;return}
- if((touchDrag&&touchDrag.active)||(treeTD&&treeTD.active)){tabSwipe=null;return}
+ if(e.touches.length!==1){if(tabSwipe.fx)cancelTabFx();tabSwipe=null;return}
+ if((touchDrag&&touchDrag.active)||(treeTD&&treeTD.active)){if(tabSwipe.fx)cancelTabFx();tabSwipe=null;return}
  const t=e.touches[0],dx=t.clientX-tabSwipe.sx,dy=t.clientY-tabSwipe.sy;
- if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){tabSwipe=null;return}
+ if(!tabSwipe.active){
+  if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){if(tabSwipe.fx)cancelTabFx();tabSwipe=null;return}
+  if(Math.abs(dx)<10||Math.abs(dx)<=Math.abs(dy)*1.1)return;
+  tabSwipe.active=true;
+  const dir=dx<0?1:-1;
+  const tabs=navTabOrder(),idx=tabs.indexOf(ui.mtab);
+  let target=null,fxDir=0;
+  if(idx>=0){const ni=idx+dir;if(ni>=0&&ni<tabs.length){target=tabs[ni];fxDir=dir;}}
+  tabSwipe.target=target;tabSwipe.dir=fxDir;
+  if(S.swipeAnim&&S.swipeFollow!==false)tabSwipe.fx=beginTabFx(ui.mtab,target,fxDir,tabAnimType());
+ }
+ if(tabSwipe.fx){
+  const fx=tabSwipe.fx;
+  if(!fx||fx.ended)return;
+  const W=Math.max(1,stageEl.clientWidth||window.innerWidth||360);
+  if(fx.dir){
+   const aligned=-fx.dir*dx;
+   const p=Math.max(0,Math.min(1,aligned/W));
+   fx.commitPending=aligned>=Math.max(20,(typeof S.swipeTabsPx==="number"&&isFinite(S.swipeTabsPx))?S.swipeTabsPx:60)&&Math.abs(dy)<=Math.abs(dx)*0.7;
+   updateTabFx(fx,p,0);
+  }else{
+   fx.commitPending=false;
+   updateTabFx(fx,0,dx);
+  }
+ }
 },{passive:true});
 stageEl.addEventListener("touchend",e=>{
  if(!tabSwipe) return;
  const s=tabSwipe;tabSwipe=null;
- if(!S.swipeTabs || suppressClick || view!=="editor" || ui.sheet || !$("#modalRoot").hidden) return;
- const t=e.changedTouches&&e.changedTouches[0]; if(!t) return;
+ const fxNow=s.fx;
+ if(!S.swipeTabs || view!=="editor" || ui.sheet || !$("#modalRoot").hidden){if(fxNow)cancelTabFx();return;}
+ const t=e.changedTouches&&e.changedTouches[0]; if(!t){if(fxNow)cancelTabFx();return;}
  const dx=t.clientX-s.sx,dy=t.clientY-s.sy;
  const minPx=Math.max(20,(typeof S.swipeTabsPx==="number"&&isFinite(S.swipeTabsPx))?S.swipeTabsPx:60);
- if(Math.abs(dx)<minPx || Math.abs(dy)>Math.abs(dx)*0.7) return;
- const tabs=navTabOrder(),idx=tabs.indexOf(ui.mtab); if(idx<0) return;
- const next=idx+(dx<0?1:-1); if(next<0||next>=tabs.length) return;
- suppressClick=true; setTimeout(()=>suppressClick=false,350);
- goTab(tabs[next]);
+ const horizontal=Math.abs(dx)>=minPx&&Math.abs(dy)<=Math.abs(dx)*0.7;
+ const tabs=navTabOrder(),idx=tabs.indexOf(ui.mtab);
+ const dir=dx<0?1:-1,nextIdx=idx+dir;
+ const target=(horizontal&&idx>=0&&nextIdx>=0&&nextIdx<tabs.length)?tabs[nextIdx]:null;
+ const wasActive=!!s.active||!!fxNow;
+ if(wasActive||horizontal){suppressClick=true;setTimeout(()=>suppressClick=false,350);}
+ if(fxNow){
+  if(target&&fxNow.targetTab===target){fxNow.commitPending=true;settleTabFx(fxNow,true);}
+  else{settleTabFx(fxNow,false);}
+  return;
+ }
+ if(!target)return;
+ if(!S.swipeAnim){goTab(target);return;}
+ const fx=beginTabFx(ui.mtab,target,dir<0||dir>0?dir:0,tabAnimType());
+ if(!fx){goTab(target);return;}
+ fx.commitPending=true;
+ settleTabFx(fx,true);
 },{passive:true});
-stageEl.addEventListener("touchcancel",()=>{tabSwipe=null},{passive:true});
+stageEl.addEventListener("touchcancel",()=>{if(tabSwipe){const fx=tabSwipe.fx;tabSwipe=null;if(fx)settleTabFx(fx,false);}},{passive:true});
 window.addEventListener("beforeunload",()=>{syncUiState();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 const p=proj();if(p&&p.dir)syncProjectFolder(p).catch(()=>{});});
 /* Android back button (Tauri WebView) */

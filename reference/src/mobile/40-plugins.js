@@ -256,6 +256,11 @@ function normalizeUiEditorSettings(){
   if(typeof S.swipeTabs!=="boolean") S.swipeTabs=true;
   if(typeof S.swipeTabsPx!=="number"||!isFinite(S.swipeTabsPx)) S.swipeTabsPx=60;
   S.swipeTabsPx=Math.min(200,Math.max(20,Math.round(S.swipeTabsPx)));
+  if(typeof S.swipeAnim!=="boolean") S.swipeAnim=true;
+  if(!["slide","parallax","fade","zoom"].includes(S.swipeAnimType)) S.swipeAnimType="slide";
+  if(typeof S.swipeAnimMs!=="number"||!isFinite(S.swipeAnimMs)) S.swipeAnimMs=280;
+  S.swipeAnimMs=Math.min(800,Math.max(80,Math.round(S.swipeAnimMs/10)*10));
+  if(typeof S.swipeFollow!=="boolean") S.swipeFollow=true;
 }
 function resetAllSettings(){
   S.font="JetBrainsMono NF";
@@ -287,6 +292,10 @@ function resetAllSettings(){
   S.uiCanvasW=740;
   S.swipeTabs=true;
   S.swipeTabsPx=60;
+  S.swipeAnim=true;
+  S.swipeAnimType="slide";
+  S.swipeAnimMs=280;
+  S.swipeFollow=true;
   S.confirmDelete=true;
   S.confirmDuplicate=true;
   S.confirmGoHome=true;
@@ -445,6 +454,17 @@ function openUiEditorMobile(){
   ${sec("Навигация")}
   ${chk("uied-swipe-tabs",S.swipeTabs!==false,"Свайпы между разделами")}
   ${row("Длина свайпа (px)","uied-swipe-px",20,200,S.swipeTabsPx||60)}
+  ${chk("uied-swipe-anim",S.swipeAnim!==false,"Анимация свайпа")}
+  <div class="frow" style="margin-top:10px"><label>Тип анимации свайпа</label>
+    <select data-act="uied-swipe-anim-type" style="margin-top:6px;min-width:220px">
+      <option value="slide" ${S.swipeAnimType==="slide"?"selected":""}>Слайд</option>
+      <option value="parallax" ${S.swipeAnimType==="parallax"?"selected":""}>Параллакс</option>
+      <option value="fade" ${S.swipeAnimType==="fade"?"selected":""}>Затухание</option>
+      <option value="zoom" ${S.swipeAnimType==="zoom"?"selected":""}>Масштаб</option>
+    </select>
+  </div>
+  ${row("Длительность анимации свайпа (мс)","uied-swipe-anim-ms",80,800,S.swipeAnimMs||280,10)}
+  ${chk("uied-swipe-follow",S.swipeFollow!==false,"Следовать за пальцем")}
   ${sec("Элементы")}
   ${chk("uied-show-xml",!!S.showXmlTab,"Показывать раздел XML")}
   ${chk("uied-show-saveind",S.showSaveInd!==false,"Показывать индикатор сохранения")}

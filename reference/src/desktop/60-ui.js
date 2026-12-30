@@ -858,6 +858,8 @@ function syncUiEditorControls(){
   set("uiedGapR",S.uiTileGap); set("uiedGapN",S.uiTileGap);
   set("uiedCanvasWR",S.uiCanvasW); set("uiedCanvasWN",S.uiCanvasW);
   set("uiedSwipePxR",S.swipeTabsPx); set("uiedSwipePxN",S.swipeTabsPx);
+  set("uiedSwipeAnimMsR",S.swipeAnimMs); set("uiedSwipeAnimMsN",S.swipeAnimMs);
+  const sat=$("#uiedSwipeAnimType"); if(sat) sat.value=["slide","parallax","fade","zoom"].includes(S.swipeAnimType)?S.swipeAnimType:"slide";
   const preset=$("#uiedPreset"); if(preset){
     const v=["standard","compact","focus","custom"].includes(S.uiPreset)?S.uiPreset:"standard";
     if(v==="custom"&&![...preset.options].some(o=>o.value==="custom")){const o=document.createElement("option");o.value="custom";o.textContent="Пользовательский";o.disabled=true;preset.appendChild(o)}
@@ -867,7 +869,7 @@ function syncUiEditorControls(){
   const chk=(id,on)=>{const el=$("#"+id); if(el) el.checked=!!on;};
   chk("uiedChkXml",!!S.showXmlTab); chk("uiedChkSaveInd",S.showSaveInd!==false); chk("uiedChkZoomCtl",S.showZoomControls!==false);
   chk("uiedChkSideBtns",S.showSideTreeButtons!==false); chk("uiedChkBottomBtns",!!S.showBottomTreeButtons); chk("uiedChkBlockMove",!!S.showBlockMoveButton);
-  chk("uiedChkSwipe",S.swipeTabs!==false);
+  chk("uiedChkSwipe",S.swipeTabs!==false); chk("uiedChkSwipeAnim",S.swipeAnim!==false); chk("uiedChkSwipeFollow",S.swipeFollow!==false);
   chk("uiedChkSideRename",S.sideTreeRename!==false); chk("uiedChkSideAdd",S.sideTreeAdd!==false); chk("uiedChkSideMove",!!S.showMoveButtons); chk("uiedChkSideDelete",S.sideTreeDelete!==false);
   const sub=$("#uiedSideOpts"); if(sub) sub.style.display=S.showSideTreeButtons===false?"none":"flex";
   const top=$("#uiEdTop"); if(top) top.hidden = ui.uiedParamsOpen===false;
@@ -1163,6 +1165,9 @@ document.addEventListener("input",e=>{
    case"uied-canvas-w":{let v=num(S.uiCanvasW,600,1000);v=Math.round(v/10)*10;S.uiCanvasW=v;pair("uiedCanvasWR","uiedCanvasWN",v);qfMarkUiCustom();break}
    case"uied-swipe-px":{const v=num(S.swipeTabsPx,20,200);S.swipeTabsPx=v;pair("uiedSwipePxR","uiedSwipePxN",v);break}
    case"uied-swipe-tabs":S.swipeTabs=!!_t.checked;break;
+   case"uied-swipe-anim":S.swipeAnim=!!_t.checked;break;
+   case"uied-swipe-anim-ms":{const v=Math.round(num(S.swipeAnimMs,80,800)/10)*10;S.swipeAnimMs=v;pair("uiedSwipeAnimMsR","uiedSwipeAnimMsN",v);break}
+   case"uied-swipe-follow":S.swipeFollow=!!_t.checked;break;
    case"uied-show-xml":S.showXmlTab=!!_t.checked;if(!S.showXmlTab&&ui.rtab==="xml")ui.rtab="pal";break;
    case"uied-show-saveind":S.showSaveInd=!!_t.checked;break;
    case"uied-show-zoomctl":S.showZoomControls=!!_t.checked;break;
@@ -1218,6 +1223,7 @@ if(_t&&_t.dataset&&_t.dataset.act==="settings-density"){S.uiDensity=_t.value==="
 if(_t&&_t.dataset&&_t.dataset.act==="settings-font-scale"){const v=_t.value;S.uiFontScale=["small","normal","large"].includes(v)?v:"normal";qfMarkUiCustom();persistUiState();renderAll();openSettings();return;}
 	if(_t&&_t.dataset&&_t.dataset.act==="uied-preset"){const v=_t.value;if(qfSetUiPreset(v)){if(typeof persistUiState==="function")persistUiState(); else save();qfApplyUiRootAttrs();renderAll();}return;}
 	if(_t&&_t.dataset&&_t.dataset.act==="uied-density"){S.uiDensity=_t.value==="compact"?"compact":"standard";qfMarkUiCustom();if(typeof persistUiState==="function")persistUiState(); else save();qfApplyUiRootAttrs();renderAll();return;}
+	if(_t&&_t.dataset&&_t.dataset.act==="uied-swipe-anim-type"){S.swipeAnimType=["slide","parallax","fade","zoom"].includes(_t.value)?_t.value:"slide";normalizeUiEditorSettings();if(typeof persistUiState==="function")persistUiState(); else save();qfApplyUiRootAttrs();renderAll();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-project-delete-mode"){const v=_t.value; S.projectDeleteMode=v==="delete"?"delete":"trash"; persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-match"){const v=_t.value; S.snippetMatchMode=["off","manual","auto"].includes(v)?v:"manual"; if(S.snippetMatchMode==="auto" && !["ask","skip"].includes(S.snippetAutoAmbiguous)) S.snippetAutoAmbiguous="ask"; persistSNow(); toast("Настройка распознавания сниппетов сохранена"); openSettings(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-auto-ambiguous"){const v=_t.value; S.snippetAutoAmbiguous=["ask","skip"].includes(v)?v:"ask"; persistSNow(); toast("Настройка распознавания сниппетов сохранена"); return;}

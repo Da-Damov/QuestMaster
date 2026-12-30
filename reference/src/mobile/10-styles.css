@@ -78,6 +78,7 @@ svg.logo{width:24px;height:24px;flex:none}
 #saveInd.busy::before{background:var(--warn)}
 #stage{min-height:0;min-width:0;position:relative;overflow:hidden}
 .tabpane{position:absolute;inset:0;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+#stage.tab-swiping .tabpane{will-change:transform,opacity;backface-visibility:hidden}
 .phead{padding:10px 12px 8px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px;background:var(--sf)}
 .ptitle{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--dim);text-transform:uppercase;display:flex;align-items:center;gap:8px}
 .pbody{flex:1;overflow-y:auto;padding:10px 12px calc(16px + env(safe-area-inset-bottom));min-height:0;background:var(--sf)}
