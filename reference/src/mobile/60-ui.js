@@ -399,10 +399,10 @@ const GUIDE=`<h4>Как добавить новый тег</h4><ol>
   <allowed>spawn kill reward notify</allowed>
 </tag>
 <!-- в allowed тега option дописать: bossfight -->`)}</pre>`;
-function openNewProjectChoice(){openModal(`<h3>Новый проект</h3>
+function openNewProjectChoice(){openModal(`<h3>Добавить проект</h3>
 <div class="dfoot" style="flex-wrap:wrap"><button class="btn" data-act="proj-import-choice">⤓ Импортировать</button><button class="btn primary" data-act="proj-new">+ Новый проект</button></div>`)}
 function openProjectImportChoice(){openModal(`<h3>Импорт проекта</h3>
-<div class="dfoot" style="flex-wrap:wrap"><button class="btn ghost" data-act="proj-new-choice">← Назад</button><button class="btn" data-act="proj-import-json">⤓ Импорт проекта (JSON)</button><button class="btn" data-act="proj-import">⤓ Импорт папки XML</button></div>`)}
+<div class="dfoot" style="flex-wrap:wrap"><button class="btn ghost" data-act="proj-new-choice">← Назад</button><div style="display:flex;gap:8px;flex-wrap:nowrap"><button class="btn" data-act="proj-import-json">Проект JSON</button><button class="btn" data-act="proj-import">Папка XML</button></div></div>`)}
 function openRegistry(){const t=ui.regTag;
  const chips=Object.entries(TAGS).filter(([,v])=>!v.plug).map(([k,v])=>`<button data-act="reg-sel" data-tag="${k}" class="${k===t?"on":""}" style="${k===t?"":"border-left:3px solid "+catInfo(v.cat)[1]}">&lt;${k}&gt;</button>`).join("");
  const body=ui.regTab==="tags"?`<div class="reglist">${chips}</div><pre class="xml regjson">${hlXML(xmlOfTag(t))}</pre>`:GUIDE;
