@@ -1,6 +1,6 @@
 # Карточка: импорт XML и валидатор
 
-Актуально на 2026-12-26 (ветка `slop`, Stage 4 shared-core). Назад: [INDEX](../INDEX.md).
+Актуально на 2026-12-30 (ветка `slop`, после дедупликации 30/50 в shared). Назад: [INDEX](../INDEX.md).
 
 > Алиас: отдельной карточки `validator.md` нет; валидатор описан здесь.
 
@@ -18,22 +18,20 @@
 
 ```bash
 grep -n 'function cleanWrappedXMLText\|function cleanMixedXMLText\|function parseQuestXML\|function buildImportedProject' reference/src/shared/50-xml-core.js
-grep -n 'function finishImportProject\|function openImportInput\|function importProjectFromFolder' reference/src/desktop/50-xml-io.js reference/src/mobile/50-xml-io.js
+grep -n 'function importProjectFromFolder' reference/src/shared/49-block-render.js
+grep -n 'function finishImportProject\|function openImportInput' reference/src/desktop/50-xml-io.js reference/src/mobile/50-xml-io.js
 grep -n 'function validate\|_valCache' reference/src/shared/50-validate.js
 ```
 
-## Границы и строки
+## Границы
 
-| Файл | Что | Строки |
-|---|---|---:|
-| `reference/src/shared/50-xml-core.js` | `cleanWrappedXMLText`, `cleanMixedXMLText` | 103–122 |
-| `reference/src/shared/50-xml-core.js` | `parseQuestXML` | 123–152 |
-| `reference/src/shared/50-xml-core.js` | `buildImportedProject` | 153–171 |
-| `reference/src/desktop/50-xml-io.js` | `finishImportProject` | 2–13 |
-| `reference/src/desktop/50-xml-io.js` | `openImportInput` | 14–40 |
-| `reference/src/desktop/50-xml-io.js` | `importProjectFromFolder` | 41–74 |
-| `reference/src/shared/50-validate.js` | `_valCache`, `validate` (общее ядро, desktop+mobile) | 2–67 |
-| `reference/src/mobile/50-xml-io.js` | импортная обвязка (finish/input/folder, target-специфична) | 2–72 |
+| Файл | Что |
+|---|---|
+| `reference/src/shared/50-xml-core.js` | `cleanWrappedXMLText`, `cleanMixedXMLText`, `parseQuestXML`, `buildImportedProject` |
+| `reference/src/shared/49-block-render.js` | `importProjectFromFolder` (общая обвязка выбора папки: `window.QF` → `__TAURI__` → `openImportInput`) |
+| `reference/src/desktop/50-xml-io.js` | `finishImportProject`, `openImportInput`, `ctlHTML`, `blkHTML` (desktop-обвязка) |
+| `reference/src/mobile/50-xml-io.js` | `finishImportProject`, `openImportInput`, `ctlHTML`, `blkHTML` (mobile-обвязка) |
+| `reference/src/shared/50-validate.js` | `_valCache`, `validate` (общее ядро) |
 
 ## Инварианты
 
@@ -43,30 +41,27 @@ grep -n 'function validate\|_valCache' reference/src/shared/50-validate.js
   дети `daily` → `daily=true`, `complete` → `gate={quest,step}` (если хотя бы
   одно значение непустое), остальные дети → шаги (`steps`).
 - Текст берётся только у тегов с `text="true"`: без дочерних элементов —
-  `cleanWrappedXMLText`, со смешанными узлами — `cleanMixedXMLText` (удаление
-  общего отступа и пустых краёв). Неизвестные теги не отбрасываются парсером —
-  их ловит `validate`.
+  `cleanWrappedXMLText`, со смешанными узлами — `cleanMixedXMLText`.
+  Неизвестные теги не отбрасываются парсером — их ловит `validate`.
 - `buildImportedProject`: берёт только `.xml` (регистронезависимо), сортирует
   по пути (`localeCompare(...,"ru")`), создаёт папки по сегментам; битые XML
   пропускает со счётчиком `skipped`.
-- `finishImportProject`: пустой список → тост «В выбранной папке нет XML-квестов»;
+- `finishImportProject`: пустой список → «В выбранной папке нет XML-квестов»;
   нет валидных → «Не удалось прочитать XML-квесты в папке»; при успехе
   добавляет проект, ставит `pid`/`qid`, сбрасывает `undoStack`/`redoStack`,
-  открывает редактор, сохраняет и показывает тост с числом квестов и пропусков.
+  открывает редактор, сохраняет и показывает тост.
 - `projectPaths`: папки — `dirs`, квесты — `{path: folder/.../file, node}`.
 - Валидатор кэшируется в `_valCache`; `renderAll` сбрасывает кэш. Ошибки/предупреждения
   и их точные тексты — см. [DOMAIN.md](../DOMAIN.md), раздел 5.
-- Правила валидатора — интерфейс к игре; не менять тексты/условия без прямого
-  требования.
+- Правила валидатора — интерфейс к игре; не менять тексты/условия без прямого требования.
 
 ## Входы, выходы, структуры
 
-- `importProjectFromFolder` порядок источников:
+- `importProjectFromFolder` (shared) порядок источников:
   1. `window.QF.pickImportFolder()` (мост Tauri);
   2. напрямую `window.__TAURI__.dialog.open` + `fs.readDir/readTextFile`;
-  3. браузерный `<input type="file" webkitdirectory>` (`openImportInput`).
-- `Q(file,title,npc,steps,{daily,gate})` → узел квеста; шаги — `B(tag, attrs,
-  children, text)`.
+  3. браузерный `<input type="file" webkitdirectory>` (`openImportInput`, target-специфичный).
+- `Q(file,title,npc,steps,{daily,gate})` → узел квеста; шаги — `B(tag, attrs, children, text)`.
 - `validate()` → `[{sev,msg,q,file,uid}]`; `sev` — `"error"` или `"warn"`.
 
 ## Связи
@@ -81,15 +76,16 @@ grep -n 'function validate\|_valCache' reference/src/shared/50-validate.js
 |---|---|
 | Разбор атрибутов/шапки квеста | `parseQuestXML` в `reference/src/shared/50-xml-core.js` |
 | Правила импорта папок/сортировки | `buildImportedProject` в `reference/src/shared/50-xml-core.js` |
-| Выбор источника папки / UI после импорта | `importProjectFromFolder`/`finishImportProject`/`openImportInput` в `reference/src/desktop|mobile/50-xml-io.js`, `web/bridge.js` |
-| Новое правило проверки | `reference/src/shared/50-validate.js` (`validate`, общее ядро; сначала сверить с `DOMAIN.md`) |
+| Выбор источника папки (QF/Tauri/fallback) | `importProjectFromFolder` в `reference/src/shared/49-block-render.js`, `web/bridge.js` |
+| UI после импорта / input fallback | `finishImportProject`/`openImportInput` в `reference/src/desktop|mobile/50-xml-io.js` |
+| Новое правило проверки | `reference/src/shared/50-validate.js` (`validate`; сначала сверить с `DOMAIN.md`) |
 | Отображение/переход к проблеме | `problemsHTML`, `prob-goto` |
 
 ## Отличия desktop / mobile
 
 - Ядро импорта (`clean*/parseQuestXML/buildImportedProject`) и валидатор (`validate`) общие (shared).
-- `finishImportProject`/`openImportInput`/`importProjectFromFolder` отличаются по target-обвязке: desktop сбрасывает `clearSel()` и открывает редактор; mobile сбрасывает `sel/ui.mtab/closeSheet()` и открывает вкладку дерева (`ui.mtab="tree"`). В desktop `openImportInput` ищет input через `$("#qfImportDir")`, в mobile — через `document.getElementById`.
-- В desktop импорт открывается с домашнего экрана (`proj-import`); в mobile — с домашнего экрана/шторки; оба используют `webkitdirectory` как последний фолбэк.
+- `importProjectFromFolder` общий (shared/49) и вызывает target-специфичный `finishImportProject`/`openImportInput`.
+- `finishImportProject`/`openImportInput` отличаются по target-обвязке: desktop сбрасывает `clearSel()` и открывает редактор; mobile сбрасывает `sel/ui.mtab/closeSheet()` и открывает вкладку дерева (`ui.mtab="tree"`). В desktop `openImportInput` ищет input через `$("#qfImportDir")`, в mobile — через `document.getElementById`.
 
 ## Локальный смоук-чек
 

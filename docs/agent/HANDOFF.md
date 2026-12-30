@@ -1,34 +1,33 @@
 # HANDOFF
 
-Обновлён: 2026-12-26. Ветка `slop`.
+Обновлён: 2026-12-30. Ветка `slop`.
 
 ## Текущее состояние
 
 - Редактор квестов Cube Story 15: desktop + mobile, чистый JS/CSS/HTML, без внешних зависимостей.
-- Source of truth: `reference/src/shared/` + `reference/src/desktop|mobile/`; старые монолиты `reference/questforge-*.html` удалены.
-- Сборка: `bash scripts/prepare-web.sh` (desktop) / `QF_TARGET=android bash scripts/prepare-web.sh` (mobile). Ассемблер: `scripts/assemble.py`. Выход: `dist/index.html` + именованный web-артефакт; `dist/` не коммитится.
-- Реестр — `data/registry.yaml`; словари — `data/dictionaries/*.yaml`; встроенные плагины — `data/plugins/builtin|global/*` (манифест YAML). В source эти данные подставляются в зоны `QF-REGISTRY/DATA/BUNDLED-PLUGINS`.
+- Source of truth: `reference/src/shared/` + `reference/src/desktop|mobile/`. Сборка: `bash scripts/prepare-web.sh` (desktop) / `QF_TARGET=android bash scripts/prepare-web.sh` (mobile); ассемблер `scripts/assemble.py`. Выход: `dist/index.html` + именованный web-артефакт; `dist/` не коммитится.
+- Данные в source подставляются в зоны `QF-REGISTRY/DATA/BUNDLED-PLUGINS`: реестр — `data/plugins/builtin/System/registry.yaml` (fallback `data/registry.yaml`), словари — `data/dictionaries/*.yaml`, встроенные плагины — `data/plugins/*`.
+- Карточки `docs/agent/cards/*.md` — источник фактов по подсистемам; инварианты сборки/игры — в `AGENTS.md`.
 
-## Что уже сделано (сводно)
+## Свежие изменения
 
-- Агентская навигация: `AGENTS.md`, `docs/agent/{INDEX,DOMAIN,PROTOCOL,RECON,HANDOFF}.md`, карточки `docs/agent/cards/*.md`, скиллы `.opencode/skills/*`.
-- Split monolith: `reference/src/` + `scripts/assemble.py` + target-aware `scripts/prepare-web.sh` (Stage 1–3).
-- Shared-core (Stage 4): вынесены `28-text-model-utils.js`, `29-qf-yaml.js`, `35-plugin-core.js`, `45-ui-settings.js`, `50-validate.js`, `50-xml-core.js`; target-обвязка осталась в `30/40/50/60`.
-- YAML-миграция: словари/реестр/манифесты плагинов на YAML, рантайм-парсер `qfYamlParse`.
-- Плагины: установка/хранение/блоки `@plugin/block`/expand при экспорте/диагностика/проектные и глобальные плагины/квесты плагинов в ZIP+sync.
-- UI settings: настройки вида, пресеты, экспорт/импорт настроек JSON, визуальный редактор интерфейса (desktop полноэкранный, mobile безопасный поднабор), персистентность `uiState`.
-- Чистки/фиксы: удалены лишние поясняющие надписи UI; исправлены overflow desktop/mobile, `--muted`→`--dim`, лимит `dragHoldMs`, дубли обработчиков настроек.
-- Фикс плагинов (2026-12-26): вставка блока глобального плагина больше не добавляет дублирующий локальный ref в проект (`insertPal`/drop в desktop+mobile проверяют `pl.global/builtin`); чекбоксы глобальных плагинов в настройках проекта/нового проекта получили фиксированную ширину (`width:auto;flex:0 0 auto`) вместо растягивания на 100%.
+- 2026-12-30: механическое дробление `60-ui.js` на модули (собранный HTML совпадает): desktop `60-ui.js` + `60-ui1..5.js` (render/inspector → home+модалки+мутации → экспорт/импорт/сниппеты → UI editor → handlers/DnD → старт); mobile `60-ui.js` + `60-ui1..6.js` (render/inspector → home/tabs → модалки/мутации → экспорт/импорт → handlers/touch → tab-swipe/Android back → старт). В `scripts/prepare-web.sh` убраны мёртвые regex-фолбэки при отсутствии маркеров: отсутствие маркеров теперь явная ошибка.
+- 2026-12-30: вынос общего 40 в shared (без изменения поведения): `shared/39-plugin-shared.js` (plugin UI/import/remove, шрифты, load/save/commit/undo/redo/syncProjectFolder/projectPaths, project/settings модалки, дерево/квест helpers, `cloneIds` и др.). В `desktop|mobile/40-plugins.js` остались: `QF-BUNDLED-PLUGINS` маркеры + mutable plugin globals (`PLUGIN_STORE_KEY/BUNDLED_PLUGINS/PLUGINS/PLUGIN_BLOCK_INDEX/PLUGIN_DIAG/PLUGIN_DIR`) и target-специфичные state/settings helpers (`defaultUiState/normalizeUiState/restoreUiState/syncUiState/resetAllSettings/normalizeSettings/openEditorSettingsChoice`; desktop: `resetUiEditorViewSettings/topSelected`; mobile: `openUiEditorMobile/syncCanvasSel/pruneSel/walkSkip`).
+
+- 2026-12-30: экспорт проекта — в диалоге экспорта можно включить квесты любого установленного плагина в итоговый XML-пак (в т.ч. не подключённого к проекту); выбор сохраняется в `p.plugins[].exportQuests`. `export-include-plugins` теперь также управляет `bundledPlugins` в `.questforge/project.json` внутри ZIP.
+- 2026-12-30: дедупликация 30/50 в shared: `shared/31-registry-runtime.js` (реестр/TAGS/CATS/TINT/палитра/SYS_STEPS/LS/focus+modal state), `shared/49-block-render.js` (`sum/sumText/label/importProjectFromFolder`), `desktop|mobile/32-editor-state.js` (target state). В `30-registry-data-state.js` — только QF-маркеры и пустые data-константы; в target `50-xml-io.js` — `finishImportProject/openImportInput/ctlHTML/blkHTML` (+ target-код).
+- 2026-12-30: шрифт `JetBrainsMono NF` подключён в CSS из `reference/fonts/` через `./fonts/...` (копируется `prepare-web.sh` в `dist/fonts/`, data URI убран); добавлены `qf-sym.py`/`qf-slice.py`/`qf-build-check.sh`; добавлены рецепты фич `.opencode/skills/feature/recipes/`.
+- Недавняя функциональность (уже в коде): плагины (YAML-манифесты, builtin/global, expand при экспорте), UI settings + визуальный редактор, swipe-навигация mobile, корзина/массовый выбор/стек подтверждений.
 
 ## Ключевые якоря
 
-- Shared: `reference/src/shared/28-text-model-utils.js` (`esc`/`paintText`/`stripMarkers`/text tokens/`clone`/`uid`/`B`/`F`/`Q`), `29-qf-yaml.js` (`qfYamlParse`), `35-plugin-core.js` (plugin parse/expand/validate/diag + storage/project-plugin helpers), `45-ui-settings.js` (UI settings keys/apply/preset/export-import), `50-validate.js` (`validate`), `50-xml-core.js` (`attrStr`/`nodeXML`/`questXML`/`hlXML`/zip + import core).
-- Desktop: `30-registry-data-state.js` (state/registry/data zones), `40-plugins.js` (bundled marker + UI/state mix), `50-xml-io.js` (import-обвязка), `60-ui.js` (UI/делегация/визуальный редактор), `99-tail.html`.
-- Mobile: те же роли в `reference/src/mobile/*`; есть `#selbar/#sheet/#mnav`, touch-drag, безопасный visual-editor subset.
+- Shared: `28-text-model-utils.js` (`esc`/`paintText`/`clone`/`uid`/`B`/`F`/`Q`), `29-qf-yaml.js` (`qfYamlParse`), `31-registry-runtime.js` (`TAGS`/палитра/`CATS`/`TINT`/`SYS_STEPS`/`LS`/focus+modal state), `35-plugin-core.js` (plugin core), `39-plugin-shared.js` (plugin UI/import/remove + seed/load/save/commit/syncProjectFolder + project/settings/tree helpers), `45-ui-settings.js` (UI settings), `49-block-render.js` (`sum`/`sumText`/`label`/`importProjectFromFolder`), `50-validate.js` (`validate`), `50-xml-core.js` (`attrStr`/`nodeXML`/`questXML`/import core/zip).
+- Desktop/Mobile: `30-registry-data-state.js` (только QF-маркеры + пустые data-константы), `32-editor-state.js` (target state), `40-plugins.js` (BUNDLED markers/globals + target UI-state/settings helpers; mobile также `openUiEditorMobile`/`syncCanvasSel`/`pruneSel`/`walkSkip`), `50-xml-io.js` (`finishImportProject`/`openImportInput`/`ctlHTML`/`blkHTML`), `60-ui*.js` (UI/рендер/модалки/экспорт/handlers; desktop до `60-ui5.js`, mobile до `60-ui6.js`), `99-tail.html`.
+- Mobile-особенности: `#selbar/#sheet/#mnav`, touch-drag, безопасный visual-editor subset.
 - Сборка/мост: `scripts/assemble.py`, `scripts/prepare-web.sh`, `web/bridge.js` (`window.QF`, `__TAURI__`, `saveSettingsFile`).
 
 ## Открытые вопросы / следующий шаг
 
-- Открытые вопросы: `docs/OPEN_QUESTION.md` (removePlugin в target, смешанный блок в 40-plugins.js, ручной смоук).
+- Открытых вопросов в `docs/OPEN_QUESTION.md` нет (файл удалён; ранее закрытые: дубли `removePlugin`/`cloneIds` и смешанный блок 40 вынесены в `shared/39-plugin-shared.js`).
 - При изменении якорей/подсистем обновлять карточку + `INDEX.md`/`HANDOFF.md`.
 - Перед релизными правками: ручной смоук desktop+mobile (импорт/валидация/маркеры/плагины/настройки UI/экспорт).

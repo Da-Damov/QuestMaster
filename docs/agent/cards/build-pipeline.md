@@ -1,6 +1,6 @@
 # Карточка: сборка и зоны QF
 
-Актуально на 2026-12-26 (ветка `slop`). Назад: [INDEX](../INDEX.md).
+Актуально на 2026-12-30 (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -22,6 +22,8 @@ grep -n 'QF-REGISTRY-BEGIN\|QF-DATA-BEGIN\|QF-BUNDLED-PLUGINS-BEGIN' \
 ls reference/src/shared/
 sed -n '1,120p' scripts/prepare-web.sh
 sed -n '1,120p' scripts/assemble.py
+python3 scripts/qf-sym.py reference/src/desktop/60-ui.js | grep -i render
+bash scripts/qf-build-check.sh
 ```
 
 ## Границы
@@ -30,11 +32,15 @@ sed -n '1,120p' scripts/assemble.py
 |---|---|
 | `scripts/assemble.py` | merge `reference/src/shared/*` + `reference/src/<target>/*` по basename, проверка маркеров/хвоста |
 | `scripts/prepare-web.sh` | выбор target, вызов ассемблера, инъекции, bridge, fonts, named artifact |
-| `reference/src/shared/*.js` | общий JS: `28-text-model-utils.js`, `29-qf-yaml.js`, `35-plugin-core.js`, `45-ui-settings.js`, `50-validate.js`, `50-xml-core.js` |
-| `reference/src/desktop/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` |
-| `reference/src/desktop/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` |
+| `scripts/qf-sym.py` / `scripts/qf-slice.py` | поиск JS-символов и печать только нужного диапазона строк (`qf_symbols.py` — общий парсер) |
+| `scripts/qf-build-check.sh` | сборка desktop+mobile, якоря, `git diff --check`, headless-загрузка |
+| `reference/src/shared/*.js` | общий JS: `28-text-model-utils.js`, `29-qf-yaml.js`, `31-registry-runtime.js`, `35-plugin-core.js`, `39-plugin-shared.js`, `45-ui-settings.js`, `49-block-render.js`, `50-validate.js`, `50-xml-core.js` |
+| `reference/src/desktop/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` (данные/реестр-заглушка; runtime вынесен в shared) |
+| `reference/src/desktop/32-editor-state.js` | target-состояние (`S/ui/sel*` desktop) |
+| `reference/src/desktop/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` + mutable plugin globals + target UI-state/settings helpers |
 | `reference/src/mobile/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` |
-| `reference/src/mobile/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` |
+| `reference/src/mobile/32-editor-state.js` | target-состояние (`S/ui/touchDrag` mobile) |
+| `reference/src/mobile/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` + mutable plugin globals + target UI-state/settings helpers |
 | `reference/src/*/99-tail.html` | `</script></body></html>` (хвост для bridge-инъекции) |
 
 ## Инварианты
@@ -42,7 +48,7 @@ sed -n '1,120p' scripts/assemble.py
 - Зоны `QF-REGISTRY-*`, `QF-DATA-*`, `QF-BUNDLED-PLUGINS-*` заменяются целиком;
   маркеры не двигать/не удалять/не добавлять внутрь код.
 - `</body>` — последний значимый тег собранного HTML; мост вставляется перед ним.
-- Реестр берётся из `data/registry.yaml`; при отсутствии маркеров есть regex-фолбэк.
+- Реестр берётся из `data/registry.yaml`; отсутствие обязательных маркеров/зон — явная ошибка сборки.
 - Словари читаются из `data/dictionaries/*.yaml` (`rows: [...]`) только при наличии файла;
   отсутствующие молча пропускаются.
 - Новый справочный список: YAML + маппинг в `prepare-web.sh` + константа внутри
@@ -51,6 +57,7 @@ sed -n '1,120p' scripts/assemble.py
   (манифест YAML + quest-файлы), вшиваются как `const BUNDLED_PLUGINS=[...]`.
 - `dist/` — генерируемый артефакт, не коммитится.
 - Сборка зависит от Python 3 + PyYAML (`python3 -c 'import yaml'`).
+- `60-ui.js` таргета разбит на модули `60-ui*.js` (desktop: до `60-ui5.js`, mobile: до `60-ui6.js`); ассемблер склеивает их по basename.
 
 ## Входы, выходы, структуры
 
@@ -88,7 +95,8 @@ sed -n '1,120p' scripts/assemble.py
 | Поменять теги/атрибуты | `data/registry.yaml` (не source-литерал) |
 | Изменить порядок/состав source-частей | файлы в `reference/src/<target>/` (лексикографический порядок) / `scripts/assemble.py` |
 | Изменить подключение моста | `scripts/prepare-web.sh` (блок внедрения `bridge.js`) |
-| Проверить mobile-сборку | `QF_TARGET=android bash scripts/prepare-web.sh` |
+| Проверить mobile-сборку | `QF_TARGET=android bash scripts/prepare-web.sh` или `bash scripts/qf-build-check.sh` |
+| Найти/прочитать один JS-символ | `python3 scripts/qf-sym.py <file>` → `python3 scripts/qf-slice.py <file> <symbol>` |
 | Поменять Tauri-сборку | `src-tauri/tauri.conf.json` |
 
 ## Отличия desktop / mobile

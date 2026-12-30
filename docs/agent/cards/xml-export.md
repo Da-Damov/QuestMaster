@@ -1,6 +1,6 @@
 # Карточка: экспорт XML и ZIP
 
-Актуально на 2026-12-26 (ветка `slop`, Stage 4 shared-core). Назад: [INDEX](../INDEX.md).
+Актуально на 2026-12-30 (ветка `slop`, Stage 4 shared-core). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -15,7 +15,8 @@
 
 ```bash
 grep -n 'function attrStr\|function nodeXML\|function questXML\|function hlXML\|function xmlOfTag\|function zipStore\|function download' reference/src/shared/50-xml-core.js
-grep -n 'function exportFiles\|function openExport\|function xmlTabHTML' reference/src/desktop/60-ui.js reference/src/mobile/60-ui.js
+python3 scripts/qf-sym.py reference/src/desktop/60-ui.js | rg 'xmlTabHTML'
+python3 scripts/qf-sym.py reference/src/desktop/60-ui2.js | rg 'exportFiles|openExport'
 ```
 
 ## Границы
@@ -23,9 +24,11 @@ grep -n 'function exportFiles\|function openExport\|function xmlTabHTML' referen
 | Файл | Что |
 |---|---|
 | `reference/src/shared/50-xml-core.js` | `attrStr`, `nodeXML`, `questXML`, `hlXML`, `xmlOfTag`, CRC32/`zipStore`/`download`/`safeName` (общее) |
-| `reference/src/desktop/50-xml-io.js` | импорт/parse + `validate` + рендер блоков (desktop-специфичный хвост) |
-| `reference/src/mobile/50-xml-io.js` | импорт/parse + `validate` + рендер блоков (mobile-специфичный хвост) |
-| `reference/src/desktop/60-ui.js` / `reference/src/mobile/60-ui.js` | `xmlTabHTML`, `exportFiles`, `openExport` |
+| `reference/src/shared/49-block-render.js` | `sum`/`sumText`/`label` (сводки блоков), `importProjectFromFolder` |
+| `reference/src/desktop/50-xml-io.js` | `finishImportProject`/`openImportInput`/`ctlHTML`/`blkHTML` (desktop-специфичный хвост) |
+| `reference/src/mobile/50-xml-io.js` | `finishImportProject`/`openImportInput`/`ctlHTML`/`blkHTML` (mobile-специфичный хвост) |
+| `reference/src/desktop/60-ui.js` / `reference/src/mobile/60-ui.js` | `xmlTabHTML` |
+| `reference/src/desktop/60-ui2.js` / `reference/src/mobile/60-ui3.js` | `exportFiles`, `openExport`, экспорт/импорт JSON/ZIP |
 
 ## Инварианты
 
@@ -46,6 +49,8 @@ grep -n 'function exportFiles\|function openExport\|function xmlTabHTML' referen
   2+ — без пустых строк. Текстовые теги (`text="true"`) пишут текст,
   не-текстовые без детей — самозакрывающиеся.
 - ZIP (`zipStore`) повторяет структуру папок 1:1; имя архива — `safeName(name)+".zip"`.
+- Окно экспорта даёт три режима: только JSON (`export-project-json`), только XML в ZIP (`export-xml-zip`, без `.questforge/project.json`) и JSON+XML в ZIP (`export-zip`).
+- В окне экспорта можно включить/выключить квесты каждого установленного плагина (`_plugins/<имя>/...`) в итоговый XML-пак; не подключённые плагины тоже показываются (выключены по умолчанию), включение сохраняет выбор в проекте (`p.plugins[].exportQuests`). Чекбокс «Включать плагины в JSON проекта» управляет `bundledPlugins` и в отдельном JSON, и в `.questforge/project.json` внутри ZIP.
 - `exportDstPath`: ПК — `Документы/Cube Story/Quests`, Android —
   `Android/data/com.mindblocks.blocks/files/Quests`.
 
@@ -65,7 +70,8 @@ grep -n 'function exportFiles\|function openExport\|function xmlTabHTML' referen
 | Спец-правило атрибута (option/complete/reward/color) | `attrStr` в `shared/50-xml-core.js` |
 | Пустые строки/отступы XML | `nodeXML`/`questXML` в `shared/50-xml-core.js` |
 | Формат имени/пути экспорта | `safeName` в `shared/50-xml-core.js`; `exportFiles`/`exportDstPath` в `60-ui.js` |
-| Текст/кнопки окна экспорта | `openExport` в `reference/src/*/60-ui.js` |
+| Текст/кнопки окна экспорта | `openExport` в `reference/src/*/60-ui.js` (`export-project-json`, `export-xml-zip`, `export-zip`) |
+| Состав ZIP (JSON + XML / только XML) | `exportFiles({includeJSON:false})`, `exportProjectZip` в `reference/src/*/60-ui.js` |
 
 ## Отличия desktop / mobile
 

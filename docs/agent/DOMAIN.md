@@ -1,6 +1,6 @@
 # DOMAIN — предметная область QuestForge (Cube Story 15)
 
-Актуально на 2026-12-26 (ветка `slop`). Источники: `data/registry.yaml`,
+Актуально на 2026-12-30 (ветка `slop`). Источники: `data/registry.yaml`,
 `reference/src/shared/50-xml-core.js` (XML core), `reference/src/shared/50-validate.js` (валидатор),
 `reference/src/desktop|mobile/50-xml-io.js` (импорт-обвязка) и `scripts/prepare-web.sh`.
 Краткий фактологичный гайд: `docs/guide-quest-xml.md`.
@@ -53,7 +53,7 @@
 `text`, `condAttr`, `hasinside`, `desc`; внутри — `attributes[]` (`key/ru/type/required/default/placeholder/list/options`)
 и `allowed[]`. Рантайм читает YAML через `qfYamlParse` (`reference/src/shared/29-qf-yaml.js`), а не XML DOMParser.
 
-Категории (`CATS`, desktop:401 / mobile:664): `step`, `tpl`, `option`, `cond`,
+Категории (`CATS`, `reference/src/shared/31-registry-runtime.js`): `step`, `tpl`, `option`, `cond`,
 `act`, `text`, `journal`, `reward`, `fx`. Семейства (`fam`): `step`, `node`,
 `cond`, `param`.
 

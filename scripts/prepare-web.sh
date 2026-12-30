@@ -65,14 +65,10 @@ if reg.exists():
     body = reg.read_text(encoding='utf-8').rstrip()
     new = 'const REGISTRY_YAML=`' + body + '`;'
     m = re.search(r'/\*QF-REGISTRY-BEGIN\*/[\s\S]*?/\*QF-REGISTRY-END\*/', html)
-    if m:
-        html = html[:m.start()] + '/*QF-REGISTRY-BEGIN*/\n' + new + '\n/*QF-REGISTRY-END*/' + html[m.end():]
-        print('  [ok] REGISTRY_YAML (маркеры)')
-    else:
-        html2 = re.sub(r'const REGISTRY_YAML=`[\s\S]*?`;', lambda _: new, html, count=1)
-        assert html2 != html, 'REGISTRY_YAML не найден и маркеров нет'
-        html = html2
-        print('  [ok] REGISTRY_YAML (regex-фолбэк)')
+    if not m:
+        raise SystemExit('  [!] REGISTRY_YAML: маркеры /*QF-REGISTRY-BEGIN*/…/*QF-REGISTRY-END*/ не найдены в собранном HTML')
+    html = html[:m.start()] + '/*QF-REGISTRY-BEGIN*/\n' + new + '\n/*QF-REGISTRY-END*/' + html[m.end():]
+    print('  [ok] REGISTRY_YAML (маркеры)')
 
 # ── словари ──
 consts = {}
@@ -106,26 +102,19 @@ if rs is not None:
     consts['SPRITES'] = J(atl)
 
 m = re.search(r'/\*QF-DATA-BEGIN\*/[\s\S]*?/\*QF-DATA-END\*/', html)
-if m:
-    old = m.group(0)
-    keep = {}
-    for ln in old.splitlines():
-        mm = re.match(r'\s*const (\w+)=', ln)
-        if mm and mm.group(1) not in consts:
-            keep[mm.group(1)] = ln.strip()
-    lines = [f'const {k}={v};' for k, v in consts.items()] + list(keep.values())
-    html = html[:m.start()] + '/*QF-DATA-BEGIN*/\n' + '\n'.join(lines) + '\n/*QF-DATA-END*/' + html[m.end():]
-    msg = '  [ok] словари (маркеры): ' + ', '.join(consts)
-    if keep: msg += ' | без словаря оставлены как в HTML: ' + ', '.join(keep)
-    print(msg)
-else:
-    for k, v in consts.items():
-        pat = re.compile(r'^const %s=.*?;$' % re.escape(k), re.M)
-        if not pat.search(html):
-            print(f'  [!] константа {k} не найдена и маркеров нет — пропуск')
-            continue
-        html = pat.sub(lambda mm: f'const {k}={v};', html, count=1)
-    print('  [ok] словари (regex-фолбэк): ' + ', '.join(consts))
+if not m:
+    raise SystemExit('  [!] Словари: маркеры /*QF-DATA-BEGIN*/…/*QF-DATA-END*/ не найдены в собранном HTML')
+old = m.group(0)
+keep = {}
+for ln in old.splitlines():
+    mm = re.match(r'\s*const (\w+)=', ln)
+    if mm and mm.group(1) not in consts:
+        keep[mm.group(1)] = ln.strip()
+lines = [f'const {k}={v};' for k, v in consts.items()] + list(keep.values())
+html = html[:m.start()] + '/*QF-DATA-BEGIN*/\n' + '\n'.join(lines) + '\n/*QF-DATA-END*/' + html[m.end():]
+msg = '  [ok] словари (маркеры): ' + ', '.join(consts)
+if keep: msg += ' | без словаря оставлены как в HTML: ' + ', '.join(keep)
+print(msg)
 
 # ── bundled plugins ──
 bundled = []
@@ -161,11 +150,10 @@ for origin, base in [('builtin', D/'plugins'/'builtin'), ('bundled-global', D/'p
 
 new = 'const BUNDLED_PLUGINS=' + J(bundled) + ';'
 m = re.search(r'/\*QF-BUNDLED-PLUGINS-BEGIN\*/[\s\S]*?/\*QF-BUNDLED-PLUGINS-END\*/', html)
-if m:
-    html = html[:m.start()] + '/*QF-BUNDLED-PLUGINS-BEGIN*/\n' + new + '\n/*QF-BUNDLED-PLUGINS-END*/' + html[m.end():]
-    print('  [ok] BUNDLED_PLUGINS (маркеры): ' + str(len(bundled)))
-else:
-    print('  [!] BUNDLED_PLUGINS: маркеры не найдены — пропуск')
+if not m:
+    raise SystemExit('  [!] BUNDLED_PLUGINS: маркеры /*QF-BUNDLED-PLUGINS-BEGIN*/…/*QF-BUNDLED-PLUGINS-END*/ не найдены в собранном HTML')
+html = html[:m.start()] + '/*QF-BUNDLED-PLUGINS-BEGIN*/\n' + new + '\n/*QF-BUNDLED-PLUGINS-END*/' + html[m.end():]
+print('  [ok] BUNDLED_PLUGINS (маркеры): ' + str(len(bundled)))
 
 html = html.replace('</body>', '<script src="./bridge.js"></script>\n</body>')
 pathlib.Path('dist/index.html').write_text(html, encoding='utf-8')

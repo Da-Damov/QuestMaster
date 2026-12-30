@@ -1,13 +1,12 @@
 # Карточка: мобильный UI — selbar, шторка, навигация, тач-жесты
 
-Актуально на 2026-12-26 (ветка `slop`). Назад: [INDEX](../INDEX.md).
+Актуально на 2026-12-30 (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
-Мобильная компоновка: нижняя навигация `#mnav`, панели проекте/холст/блоки/XML/проверка,
-выделение блоков по тапу, нижняя панель выделенных действий (`#selbar`),
-шторка свойств (`#sheet`), замена HTML5 drag-and-drop на долгое удержание
-и перетаскивание с ghost.
+Мобильная компоновка: нижняя навигация `#mnav`, панели проект/холст/блоки/XML/проверка,
+выделение блоков по тапу, нижняя панель действий (`#selbar`),
+шторка свойств (`#sheet`), touch-drag вместо HTML5 DnD.
 
 ## Входной якорь
 
@@ -16,95 +15,63 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'id="selbar"\|id="sheet"\|id="mnav"\|function renderSelbar\|function renderAll\|function openMoveBlk\|function startTouchDrag\|touchstart' reference/src/mobile/60-ui.js
-sed -n '343,371p' reference/src/mobile/60-ui.js
-sed -n '1256,1270p' reference/src/mobile/60-ui.js
-sed -n '1699,1802p' reference/src/mobile/60-ui.js
+python3 scripts/qf-sym.py reference/src/mobile/60-ui.js | rg 'renderSelbar|renderCanvas|renderTree|renderPalette|inspectorHTML'
+python3 scripts/qf-sym.py reference/src/mobile/60-ui1.js | rg 'renderHome|renderAll|closeSheet|goTab'
+python3 scripts/qf-sym.py reference/src/mobile/60-ui4.js | rg 'updateTouchDrop|startTouchDrag|tdCleanup'
+grep -n 'data-act="sheet-open"\|data-act="blk-move"' reference/src/mobile/60-ui.js reference/src/mobile/60-ui4.js | head -10
 ```
 
-## Границы и строки
+## Границы
 
-| Файл | Что | Строки |
-|---|---|---:|
-| mobile | разметка: `#stage`, панели, `#selbar`, `#mnav`, `#sheet` | 293–376 |
-| mobile | `#selbar` | 343 |
-| mobile | `#sheet` | 364–371 |
-| mobile | `#mnav` (Проект, Холст, Блоки, XML, Проверка) | 354–360 |
-| mobile | `renderSelbar` | 1256–1270 |
-| mobile | `renderAll`: переключение панелей, `#sheet`, bедже валидатора | 1420–1441 |
-| mobile | `closeSheet`, `goTab` (закрывает шторку) | 1442–1443 |
-| mobile | `openMoveBlk`: модальный список допустимых мест для блока | 1528–1534 |
-| mobile | touch-слушатели и таймер 320 ms | 1714–1802 |
-| mobile | canvas click — выбор блока; нет hover-подсветки | 1699–1704 |
+| Файл | Что |
+|---|---|
+| `reference/src/mobile/20-body.html` | разметка `#stage`, панели, `#selbar`, `#mnav`, `#sheet` |
+| mobile `60-ui.js` | `renderCanvas/renderSelbar/renderTree/renderPalette/inspectorHTML/problemsHTML/xmlTabHTML` |
+| mobile `60-ui1.js` | `renderHome/renderTabContent/renderAll`, `closeSheet/goTab` |
+| mobile `60-ui2.js` | модалки/trash/prompt/toast, `makePresetNode/insertPal/delBlk/dupBlk/shiftBlk/openMoveTree/openMoveBlk` |
+| mobile `60-ui4.js` | click/change/input/scroll/keydown handlers, touch-drag (`updateTouchDrop/startTouchDrag`), tree touch-drag |
+| mobile `60-ui5.js` | tab swipe animation, `handleAndroidBack`, `openGoHomeConfirm` |
+| `reference/src/mobile/10-styles.css` | стили `#selbar`, `#sheet`, `#mnav`, touch/compact |
 
 ## Инварианты
 
-- Мобильный выбор: тап по `.blk` — `sel={type:"block",id}`; тап по пустому
-  месту — снятие выделения; множественного выделения нет.
-- `#selbar` скрыт, если нет `sel` или блок не найден. Для блока показывает:
-  тип (`<Шаг>`/`<Опция>` и т.п.), `⚙ Свойства`, `↑`, `↓`, `⤴`,
-  `⧉`, `✕`. Для квеста — `⚙ Свойства`. Кнопка `⧉` для системного шага
-  отключена; `✕`/`↑`/`↓`/`⤴` работают только для выбранного блока.
-- `⚙ Свойства` (`sheet-open`) или `quest-props` открывает шторку; закрытие —
-  `sheet-close` или scrim. `goTab` и `openModal` закрывают шторку.
-- Шторка содержит `inspectorHTML()` (см. [block-editor.md](block-editor.md));
-  при открытой шторке сохраняется/восстанавливается фокус текста.
-- Навигация `#mnav` + `mtab`: слоты `tree`, `canvas`, `blocks`, `xml`, `check`.
-  `goTab(t)` переключает панель и закрывает шторку.
-- Тач-драг: `touchstart` на `.blk` фиксирует начало; если движение >10 px без
-  активного drag — отменяет; через ~320 ms (`tdTimer`) срабатывает
-  `startTouchDrag`: создаётся ghost-клон, исходник получает `dragging`,
-  включается автопрокрутка (`asTick`). `touchmove` обновляет ghost и
-  вычисляет цель через `updateTouchDrop`. `touchend` с активным drag и
-  валидным планом — `commit` перемещения; `touchcancel`/нет плана — отмена.
-- После активного drag `suppressClick=true` на 350 ms, чтобы тап не сработал.
-- Мобильная замена drop для шагов — между шагами квеста; для контейнеров —
-  внутри/после блоков; блок нельзя вкладить в себя/потомка.
-- Нет hover-подсветки блоков; выбор и перетаскивание только через тач/кнопки.
-- Нет клавиатурных шорткатов редактирования; только Esc, Enter в промптах,
-  `iddqd`.
-
-## Входы, выходы, структуры
-
-- `ui` (вид, `sheet`, `mtab`, `pcat`, `pq`, `hq`, `tsort`, `zoom` и др.) и `sel`.
-- DOM: `#selbar`, `#sheet`, `#sheetBody`, `#mnav`, паутины `#paneTree`,
-  `#paneCanvas`, `#paneBlocks`, `#paneXml`, `#paneCheck`.
-- Вход touch-событий: `touchstart`, `touchmove`, `touchend`, `touchcancel`.
+- `renderSelbar()`: пусто при `!sel` или `sel.type==="quest"`; для блока показывает
+  контекст (`Шаг`/имя тега), кнопки `sheet-open`, `b-up`, `b-down`, `b-dup` (не для
+  системного шага), `blk-move` (если `S.showBlockMoveButton`) и `b-del`.
+- `renderAll()` показывает активную панель по `ui.mtab`; при `ui.mtab==="canvas"`
+  рендерит `#sheet` с `inspectorHTML()` и `renderSelbar()`; бейдж `#mVal` отражает ошибки валидатора.
+- `goTab(name)` ставит `ui.mtab` и вызывает `closeSheet()` перед `renderAll()`.
+- Тап по `.blk` (canvas): если уже выбран — снимает выделение; иначе `sel={type:"block",id}` и `renderAll()`. Тап по `.hat` выбирает квест.
+- Долгое удержание (~320 мс, движение <8 px) запускает `startTouchDrag`; `touchmove` двигает ghost и вызывает `updateTouchDrop`; drop проверяет `canNest`/`isDesc` и делает `commit`.
+- `suppressClick` блокирует синтетический click ~350 мс после touch-drag.
+- `blk-move-pick` переносит блок в контейнер-приёмник (`commit` + `renderAll` + toast).
+- `openModal` закрывает шторку (`closeSheet()`); при открытом canvas шторка показывается только если `ui.sheet===true`.
 
 ## Связи
 
-- Выбор блока и редактирование: [block-editor.md](block-editor.md),
-  [text-editor.md](text-editor.md).
-- Перемещение блоков: [step-tree.md](step-tree.md).
-- Общая делегация и модалки: [ui-core.md](ui-core.md).
-- Внешний вид и цвет-схема: [ui-core.md](ui-core.md).
+- Мутации/модель: [step-tree.md](step-tree.md), [project-storage.md](project-storage.md).
+- Инспектор: [block-editor.md](block-editor.md).
+- Делегация/тосты/модалки: [ui-core.md](ui-core.md).
+- Мост импорта/совместимость: [tauri-bridge.md](tauri-bridge.md).
 
 ## Типовая задача → куда править
 
 | Задача | Где править |
 |---|---|
-| Новая нижняя кнопка навигации | `data-act="mtab" data-tab="..."` в `#mnav` + `case"mtab"` |
-| Новая кнопка в selbar | шаблон `renderSelbar` + соответствующий `case` |
-| Новая точка входа шторки | `#sheet`/`renderAll`/`openModal` |
-| Новый тач-жест | `startTouchDrag`, `updateTouchDrop`, слушатели в 1714–1802 |
-| Мобильная компоновка | разметка `<body>` и CSS |
+| Кнопки/поведение selbar | `renderSelbar` (`mobile/60-ui.js`) + click-кейсы (`mobile/60-ui4.js`) |
+| Переключение вкладок | `goTab`/`renderAll` (`mobile/60-ui1.js`), `data-act="mtab"` |
+| Шторка свойств | `ui.sheet`, `closeSheet`, рендер `#sheet` в `renderAll` |
+| Touch-drag блоков | `startTouchDrag/updateTouchDrop/tdCleanup` (`mobile/60-ui4.js`) |
+| Меню «Переместить в…» | `openMoveBlk/openMoveTree` (`mobile/60-ui2.js`), `blk-move-pick` (`60-ui4.js`) |
 
 ## Отличия desktop / mobile
 
-- Desktop: рамка ЛКМ/Ctrl+клик, marquee, HTML5 dragstart/dragover/drop, hover,
-  панель right-переключений (`rtab`), клавиатурные шорткаты.
-- Mobile: только один блок (`sel`), тап, долгое удержание, ghost и
-  `openMoveBlk` как альтернатива, `#mnav` вместо right-панели, `#selbar`,
-  шторка вместо right-инспектора.
-- Тексты/структуры логики одинаковы; отступы и номера строк смещены.
+- Desktop: рамка/Ctrl+клик, marquee, HTML5 DnD, hover, правая панель, клавиатурные шорткаты.
+- Mobile: одиночный `sel`, тап, долгое удержание/ghost, `openMoveBlk`, `#mnav`, `#selbar`, шторка.
 
 ## Локальный смоук-чек
 
 ```bash
-grep -n 'data-act="mtab"\|data-act="sheet-open"\|data-act="blk-move"' reference/src/mobile/60-ui.js | head -20
-# в браузере на mobile/эмуляторе (dist/index.html):
-# 1) открыть квест, тап по блоку — виден #selbar с ⤴/↑/↓;
-# 2) тап «⚙ Свойства» — шторка с инспектором; закрытие/переход вкладки закрывает шторку;
-# 3) удержать блок ~0,4 сек и перетащить к другой позиции — блок переместился;
-# 4) в мобильном браузере без нативного input.webkitdirectory проверить импорт папки.
+grep -n 'data-act="sheet-open"\|data-act="blk-move"\|data-act="mtab"' reference/src/mobile/60-ui.js reference/src/mobile/60-ui4.js | head -10
+# в браузере/mobile: тап по блоку -> selbar; «Свойства» -> шторка; long-press drag работает.
 ```
