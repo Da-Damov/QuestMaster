@@ -25,7 +25,7 @@ function deleteProjectHard(p,idx){
   afterProjectRemoved(p);
 }
 function modalLayerHTML(html,wide,closeAct){
-  return `<div class="scrim" data-act="${closeAct}"></div><div class="dialog${wide?" wide":""}"><button class="dlg-x" data-act="${closeAct}"></button>${html}</div>`;
+  return `<div class="scrim" data-act="${closeAct}"></div><div class="dialog${wide?" wide":""}"><button class="dlg-x" data-act="${closeAct}">✕</button>${html}</div>`;
 }
 function openModal(html,wide){
   closeSheet(); $("#sheet").hidden=true;
