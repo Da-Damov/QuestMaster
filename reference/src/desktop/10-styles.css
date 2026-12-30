@@ -29,7 +29,7 @@ select option,select optgroup{background-color:var(--sf3);color:var(--tx)}
 [data-theme="light"] select option,[data-theme="light"] select optgroup{background-color:var(--sf3);color:var(--tx)}
 input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 [hidden]{display:none!important}
-.mono{font-family:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace}
+.mono{font-family:inherit}
 .spacer{flex:1}.row{display:flex;gap:7px;align-items:center}
 .btn{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:8px;background:var(--sf2);border:1px solid var(--line);font-weight:600;font-size:13px;white-space:nowrap;transition:background .12s,border-color .12s;flex:none}
 .btn:hover{border-color:var(--dim);background:var(--sf3)}
@@ -242,7 +242,7 @@ calc(var(--b) + .7px) calc(100% - var(--th)),calc(var(--b) - 5.7px) 100%,calc(va
 /* colored textarea */
 .tawrap{position:relative;border:1px solid var(--line);border-radius:8px;background:var(--sf3);height:122px;overflow:hidden}
 .tawrap:focus-within{border-color:var(--acc)}
-.taback,.tafront{position:absolute;inset:0;padding:8px 10px;font:13px/1.5 ui-monospace,"Cascadia Code",Consolas,monospace;white-space:pre-wrap;word-break:break-word;overflow-wrap:break-word;overflow:auto;margin:0;border:0;tab-size:2}
+.taback,.tafront{position:absolute;inset:0;padding:8px 10px;font:13px/1.5 var(--app-font);white-space:pre-wrap;word-break:break-word;overflow-wrap:break-word;overflow:auto;margin:0;border:0;tab-size:2}
 .taback{pointer-events:none;color:var(--tx)}
 .tafront{background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--tx);resize:none;width:100%;height:100%;border-radius:0}
 .tafront:focus{border-color:transparent}
@@ -274,7 +274,7 @@ calc(var(--b) + .7px) calc(100% - var(--th)),calc(var(--b) - 5.7px) 100%,calc(va
 /* XML / PROBLEMS */
 .xmlbar{display:flex;gap:7px;margin-bottom:9px}
 .xmlbar .btn{font-size:12px;padding:6px 11px}
-pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;padding:12px;font:12px/1.55 ui-monospace,"Cascadia Code",Consolas,monospace;overflow:auto;white-space:pre;tab-size:2}
+pre.xml{background:var(--sf2);border:1px solid var(--line);border-radius:9px;padding:12px;font:12px/1.55 var(--app-font);overflow:auto;white-space:pre;tab-size:2}
 .xt{color:#6FB3FF}.xa{color:#FFC24D}.xv{color:#5FD68B}.xp{color:var(--dim)}.xct{color:var(--tx)}
 [data-theme="light"] .xt{color:#1D6FD6}[data-theme="light"] .xa{color:#9A6700}[data-theme="light"] .xv{color:#1A7F42}
 .prob{display:flex;gap:9px;padding:9px 11px;border-radius:8px;background:var(--sf2);border:1px solid var(--line);margin-bottom:7px;cursor:pointer;align-items:flex-start;transition:border-color .12s}
