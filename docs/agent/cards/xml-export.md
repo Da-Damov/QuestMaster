@@ -1,6 +1,6 @@
 # Карточка: экспорт XML и ZIP
 
-Актуально на 2026-12-26 (ветка `slop`, Stage 4 shared-core). Назад: [INDEX](../INDEX.md).
+Актуально на 2026-12-30 (ветка `slop`, Stage 4 shared-core). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 

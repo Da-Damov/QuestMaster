@@ -1,1 +1,0 @@
-Прочитай AGENTS.md, docs/agent/HANDOFF.md, docs/agent/INDEX.md и docs/agent/plan-yaml-migration/stage-5-bundled-plugins.md. Выполни только этап 5 по этому плану. Соблюдай AGENTS.md. Перед ответом выполни проверки из этапа и дай краткую сводку: что изменено / что не трогалось / проверки / коммиты.

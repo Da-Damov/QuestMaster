@@ -1,6 +1,6 @@
 # DOMAIN — предметная область QuestForge (Cube Story 15)
 
-Актуально на 2026-12-26 (ветка `slop`). Источники: `data/registry.yaml`,
+Актуально на 2026-12-30 (ветка `slop`). Источники: `data/registry.yaml`,
 `reference/src/shared/50-xml-core.js` (XML core), `reference/src/shared/50-validate.js` (валидатор),
 `reference/src/desktop|mobile/50-xml-io.js` (импорт-обвязка) и `scripts/prepare-web.sh`.
 Краткий фактологичный гайд: `docs/guide-quest-xml.md`.

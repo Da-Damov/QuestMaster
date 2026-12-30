@@ -1,1 +1,0 @@
-Прочитай AGENTS.md, docs/agent/HANDOFF.md, docs/agent/INDEX.md и docs/agent/plan-yaml-migration/stage-1-dictionaries.md. Выполни только этап 1 по этому плану. Не начинай этапы 2-4. Соблюдай AGENTS.md. Перед ответом выполни проверки из этапа и дай краткую сводку: что изменено / что не трогалось / проверки / коммиты.
