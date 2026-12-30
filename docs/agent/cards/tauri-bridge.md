@@ -15,29 +15,22 @@
 ## Быстрый вход
 
 ```bash
-grep -n 'window.QF\|__TAURI__\|pickImportFolder\|saveProjectFolder\|pickPluginsFolder\|readPluginsDir\|nativeSave' web/bridge.js reference/src/desktop/50-xml-io.js web/bridge.js
+grep -n 'window.QF\|__TAURI__\|pickImportFolder\|saveProjectFolder\|pickPluginsFolder\|readPluginsDir\|nativeSave' web/bridge.js
+grep -n 'function importProjectFromFolder' reference/src/shared/49-block-render.js
+grep -n 'function syncProjectFolder' reference/src/shared/39-plugin-shared.js
 sed -n '1,170p' web/bridge.js
-sed -n '615,637p' reference/src/desktop/50-xml-io.js
-sed -n '824,857p' reference/src/desktop/50-xml-io.js
 ```
 
-## Границы и строки
+## Границы
 
-| Файл | Что | Строки |
-|---|---|---:|
-| `web/bridge.js` | чтение `window.__TAURI__`, `nativeSave` | 4–19 |
-| `web/bridge.js` | перехват `HTMLAnchorElement.prototype.click` для blob+download | 21–32 |
-| `web/bridge.js` | compat-стили `color-mix` и `clip-path calc` | 34–61 |
-| `web/bridge.js` | `pickImportFolder`, `saveProjectFolder`, `window.QF` | 69–117 |
-| `web/bridge.js` | внешние ссылки не уводят из приложения | 119–124 |
-| desktop | `syncProjectFolder` | 615–637 |
-| desktop | `importProjectFromFolder` | 824–857 |
-| desktop | `openImportInput` fallback | 797–823 |
-| mobile | `syncProjectFolder` | 875–897 |
-| mobile | `importProjectFromFolder` | 1082–1115 |
-| mobile | `openImportInput` fallback | 1055–1081 |
-| `src-tauri/tauri.conf.json` | `withGlobalTauri`, `frontendDist`, dev/build команды | 1–40 |
-| `src-tauri/capabilities/default.json` | разрешения dialog/fs | 1–21 |
+| Файл | Что |
+|---|---|
+| `web/bridge.js` | `__TAURI__`, `nativeSave`, перехват blob-download, compat-стили, `window.QF` (`pickImportFolder/saveProjectFolder/pickPluginsFolder/readPluginsDir/saveSettingsFile`) |
+| `reference/src/shared/49-block-render.js` | `importProjectFromFolder` (общий: `window.QF` → `__TAURI__` → `openImportInput`) |
+| `reference/src/desktop/50-xml-io.js` / `reference/src/mobile/50-xml-io.js` | `openImportInput` (браузерный fallback) |
+| `reference/src/shared/39-plugin-shared.js` | `syncProjectFolder` (запись проекта в папку) |
+| `src-tauri/tauri.conf.json` | `withGlobalTauri`, `frontendDist`, dev/build команды |
+| `src-tauri/capabilities/default.json` | разрешения dialog/fs |
 
 ## Инварианты
 

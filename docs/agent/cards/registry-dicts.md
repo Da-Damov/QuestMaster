@@ -1,6 +1,6 @@
 # Карточка: реестр тегов и справочники
 
-Актуально на 2026-12-30 (ветка `slop`, после YAML-миграции/Stage 4). Назад: [INDEX](../INDEX.md).
+Актуально на 2026-12-30 (ветка `slop`, после дедупликации 30/50 в shared). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -11,28 +11,27 @@
 
 ## Входной якорь
 
-- `reference/src/desktop/30-registry-data-state.js` — `const TAGS={};`
+- `reference/src/shared/31-registry-runtime.js` — `const TAGS={};`
 
 ## Быстрый вход
 
 ```bash
 grep -n 'function qfYamlParse' reference/src/shared/29-qf-yaml.js
-grep -n 'const TAGS={}\|REGISTRY_YAML\|buildPalette\|const CATS=\|const TINT=' reference/src/desktop/30-registry-data-state.js reference/src/mobile/30-registry-data-state.js
-sed -n '412,470p' reference/src/desktop/30-registry-data-state.js
-sed -n '1,120p' data/registry.yaml
+grep -n 'const TAGS={}\|buildPalette\|const CATS=\|const TINT=\|SYS_STEPS\|PRESET_HEX' reference/src/shared/31-registry-runtime.js
+grep -n 'QF-REGISTRY-BEGIN\|QF-DATA-BEGIN' reference/src/desktop/30-registry-data-state.js reference/src/mobile/30-registry-data-state.js
+sed -n '1,90p' data/registry.yaml
 ```
 
-## Границы и строки
+## Границы
 
-| Файл | Что | Строки (ориентир) |
-|---|---|---:|
-| `reference/src/shared/29-qf-yaml.js` | `qfYamlParse` (общий) | — |
-| `reference/src/desktop/30-registry-data-state.js` | `REGISTRY_YAML` (заглушка), `TAGS`, разбор/палитра | 3–7, далее |
-| `reference/src/desktop/30-registry-data-state.js` | парсинг реестра в `TAGS`, оверлей при пустом реестре | ~567–610 |
-| `reference/src/desktop/30-registry-data-state.js` | `CATS`, `buildPalette`, `PALETTE` | ниже парсера (по grep) |
-| `reference/src/mobile/30-registry-data-state.js` | те же якоря (сдвиг) | 422–430, ~577+ |
-| `data/registry.yaml` | монолитный YAML-реестр (`tags[].attributes[]`) | 1+ |
-| `reference/src/desktop/30-registry-data-state.js` | просмотр реестра `openRegistry` / `GUIDE` | по grep |
+| Файл | Что |
+|---|---|
+| `reference/src/shared/29-qf-yaml.js` | `qfYamlParse` (общий YAML-парсер) |
+| `reference/src/shared/31-registry-runtime.js` | `TAGS`, парсинг `REGISTRY_YAML`, `COND/STEP_TAGS/PARAM_*`/`TPL_COND`, `CATS/TINT/catInfo/buildPalette/PALETTE`, `SYS_STEPS/PRESET_HEX`, helpers (`npcRu`/`clamp`/`hexToHsv`/`hsvToHex`/`$`/`$$`/`LS`), focus/modal state (`captureTextFocus`/`restoreTextFocus`/`modalStack`/`modalGuard`) |
+| `reference/src/desktop/30-registry-data-state.js` | только зона `QF-REGISTRY-*` (`REGISTRY_YAML` заглушка) + зона `QF-DATA-*` (пустые `NPC/MOBS/ITEMS/RECIPES/COLORS/SPRITES/UIIDS/MUSIC`) |
+| `reference/src/mobile/30-registry-data-state.js` | то же для mobile |
+| `data/registry.yaml` | монолитный YAML-реестр (`tags[].attributes[]`) |
+| `reference/src/desktop/60-ui.js` / `reference/src/mobile/60-ui.js` | просмотр реестра `openRegistry` / `GUIDE` (по grep) |
 
 ## Инварианты
 
@@ -53,7 +52,7 @@ sed -n '1,120p' data/registry.yaml
 - `TAGS[...].allow` управляет вложенностью в палитре, DnD, мобильном переносе
   и валидаторе.
 - Новые справочники — только через `data/dictionaries/<имя>.yaml` +
-  `scripts/prepare-web.sh` + константа в зоне `QF-DATA-*`.
+  `scripts/prepare-web.sh` + константа в зоне `QF-DATA-*` в source `30-registry-data-state.js` обоих таргетов.
 - Не менять зоны `QF-REGISTRY-*`/`QF-DATA-*` в `reference/src/desktop/30-registry-data-state.js reference/src/mobile/30-registry-data-state.js` вручную.
 
 ## Входы, выходы, структуры
@@ -81,14 +80,14 @@ sed -n '1,120p' data/registry.yaml
 |---|---|
 | Добавить/изменить тег или атрибут | `data/registry.yaml` (только по согласованию) |
 | Добавить значение пикера | `data/dictionaries/*.yaml` + маппинг `prepare-web.sh` |
-| Изменить цвет/категорию блока | `CATS`/`TINT` в обоих HTML |
-| Изменить стартовый набор палитры | `buildPalette` в обоих HTML |
-| Изменить описание/помощь реестра | `GUIDE` / `openRegistry` в обоих HTML |
+| Изменить цвет/категорию блока | `CATS`/`TINT` в `reference/src/shared/31-registry-runtime.js` |
+| Изменить стартовый набор палитры | `buildPalette` в `reference/src/shared/31-registry-runtime.js` |
+| Изменить описание/помощь реестра | `GUIDE` / `openRegistry` в `reference/src/desktop|mobile/60-ui.js` |
 
 ## Отличия desktop / mobile
 
-- Desktop/mobile source-файлы оба содержат пустую заглушку `REGISTRY_YAML`; рабочий реестр подставляется сборкой.
-- Логика `qfYamlParse` → `TAGS` → `buildPalette` общая; рантайм-парсер вынесен в `reference/src/shared/29-qf-yaml.js` (Stage 4).
+- Desktop/mobile source `30-registry-data-state.js` содержат только пустые заглушки зон `REGISTRY_YAML`/data; рабочий реестр/словари подставляются сборкой.
+- Логика `qfYamlParse` → `TAGS` → `buildPalette`/CATS/TINT/SYS_STEPS общая и живёт в `reference/src/shared/31-registry-runtime.js` (YAML-парсер — в `29-qf-yaml.js`).
 - Просмотр реестра — модалка `openRegistry`/`GUIDE` в обоих вариантах.
 
 ## Локальный смоук-чек

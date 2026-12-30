@@ -23,8 +23,9 @@ grep -n 'function exportFiles\|function openExport\|function xmlTabHTML' referen
 | Файл | Что |
 |---|---|
 | `reference/src/shared/50-xml-core.js` | `attrStr`, `nodeXML`, `questXML`, `hlXML`, `xmlOfTag`, CRC32/`zipStore`/`download`/`safeName` (общее) |
-| `reference/src/desktop/50-xml-io.js` | импорт/parse + `validate` + рендер блоков (desktop-специфичный хвост) |
-| `reference/src/mobile/50-xml-io.js` | импорт/parse + `validate` + рендер блоков (mobile-специфичный хвост) |
+| `reference/src/shared/49-block-render.js` | `sum`/`sumText`/`label` (сводки блоков), `importProjectFromFolder` |
+| `reference/src/desktop/50-xml-io.js` | `finishImportProject`/`openImportInput`/`ctlHTML`/`blkHTML` (desktop-специфичный хвост) |
+| `reference/src/mobile/50-xml-io.js` | `finishImportProject`/`openImportInput`/`ctlHTML`/`blkHTML` (mobile-специфичный хвост) |
 | `reference/src/desktop/60-ui.js` / `reference/src/mobile/60-ui.js` | `xmlTabHTML`, `exportFiles`, `openExport` |
 
 ## Инварианты

@@ -109,12 +109,13 @@ sed -n '1171,1204p' reference/src/desktop/60-ui.js
 | Новая кнопка/пункт меню | `data-act` в разметке/шаблоне + `case` в click-обработчике обоих HTML |
 | Новая тема/цвет | CSS-переменные `:root`/`[data-theme="light"]`, правило `theme` |
 | Модальное окно/подтверждение | `openModal`/`openPrompt`/`openConfirm` + соответствующие `data-act` |
-| Плагины (UI) | `data-act="plugins"/plugin-*` + `openPlugins()`/`pluginsHTML()` (см. [plugins.md](plugins.md)) |
+| Плагины (UI) | `data-act="plugins"/plugin-*` + `openPlugins()`/`pluginsHTML()` в `shared/39-plugin-shared.js` (см. [plugins.md](plugins.md)) |
 | Тосты/действие в тосте | `toast`, `toast-act` |
 | Шорткаты desktop | `keydown`-обработчик desktop |
 | Внешний вид нативных select | `color-scheme`, правила `select option` (не ломать тему) |
 | Визуальный редактор интерфейса (desktop) | `#uiEdPage`/`#splitL/#splitR` в `reference/src/desktop/20-body.html`; `openUiEditor/closeUiEditor/syncUiEditorControls/applyUiEditorState` и `data-act="uied-*"` в `reference/src/desktop/60-ui.js`; runtime vars/keys в `reference/src/shared/45-ui-settings.js`; стили `.uiEd*` и `--ui-*` в `reference/src/desktop/10-styles.css` |
-| Визуальный редактор (mobile, безопасный поднабор) | модалка `openUiEditorMobile()` в `reference/src/mobile/40-plugins.js`, обработчики `uied-*` в `reference/src/mobile/60-ui.js` (без ширин панелей/сплитов); свайпы разделов и анимация: `uied-swipe-tabs`/`uied-swipe-px`/`uied-swipe-anim`/`uied-swipe-anim-type`/`uied-swipe-anim-ms`/`uied-swipe-follow` (`S.swipeTabs`/`S.swipeTabsPx`/`S.swipeAnim`/`S.swipeAnimType`/`S.swipeAnimMs`/`S.swipeFollow`, также в desktop `#uiEdPage`) |
+| Визуальный редактор (mobile, безопасный поднабор) | модалка `openUiEditorMobile()` в `reference/src/mobile/40-plugins.js`, обработчики `uied-*` в `reference/src/mobile/60-ui.js` (без ширин панелей/сплитов); свайпы/анимация (`uied-swipe-*`, `S.swipe*`) |
+| Настройки проекта/программы (модалки) | `openProjectSettings/openSettings/openNewProjectModal` в `shared/39-plugin-shared.js`; `openEditorSettingsChoice/resetAllSettings/normalizeSettings` в `desktop|mobile/40-plugins.js` |
 
 ## Отличия desktop / mobile
 

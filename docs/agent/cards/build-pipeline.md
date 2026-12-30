@@ -34,11 +34,13 @@ bash scripts/qf-build-check.sh
 | `scripts/prepare-web.sh` | выбор target, вызов ассемблера, инъекции, bridge, fonts, named artifact |
 | `scripts/qf-sym.py` / `scripts/qf-slice.py` | поиск JS-символов и печать только нужного диапазона строк (`qf_symbols.py` — общий парсер) |
 | `scripts/qf-build-check.sh` | сборка desktop+mobile, якоря, `git diff --check`, headless-загрузка |
-| `reference/src/shared/*.js` | общий JS: `28-text-model-utils.js`, `29-qf-yaml.js`, `35-plugin-core.js`, `45-ui-settings.js`, `50-validate.js`, `50-xml-core.js` |
-| `reference/src/desktop/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` |
-| `reference/src/desktop/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` |
+| `reference/src/shared/*.js` | общий JS: `28-text-model-utils.js`, `29-qf-yaml.js`, `31-registry-runtime.js`, `35-plugin-core.js`, `39-plugin-shared.js`, `45-ui-settings.js`, `49-block-render.js`, `50-validate.js`, `50-xml-core.js` |
+| `reference/src/desktop/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` (данные/реестр-заглушка; runtime вынесен в shared) |
+| `reference/src/desktop/32-editor-state.js` | target-состояние (`S/ui/sel*` desktop) |
+| `reference/src/desktop/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` + mutable plugin globals + target UI-state/settings helpers |
 | `reference/src/mobile/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` |
-| `reference/src/mobile/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` |
+| `reference/src/mobile/32-editor-state.js` | target-состояние (`S/ui/touchDrag` mobile) |
+| `reference/src/mobile/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` + mutable plugin globals + target UI-state/settings helpers |
 | `reference/src/*/99-tail.html` | `</script></body></html>` (хвост для bridge-инъекции) |
 
 ## Инварианты

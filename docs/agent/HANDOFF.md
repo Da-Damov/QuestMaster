@@ -11,19 +11,20 @@
 
 ## Свежие изменения
 
-- 2026-12-30: шрифт `JetBrainsMono NF` вынесен из `10-styles.css` desktop/mobile в `./fonts/JetBrainsMonoNerdFont-Regular.woff2` (копируется `prepare-web.sh` в `dist/fonts/`); data URI убран.
-- 2026-12-30: добавлены агентские инструменты `scripts/qf-sym.py` (символы/диапазоны), `scripts/qf-slice.py` (срез символа), `scripts/qf-build-check.sh` (сборка desktop+mobile + якоря + headless-загрузка); описаны в `AGENTS.md`/`INDEX.md`/`PROTOCOL.md`/`RECON.md`/`cards/build-pipeline.md`/скиллах.
-- Недавняя функциональность (уже в коде): плагины (YAML-манифесты, builtin/global, expand при экспорте), UI settings + визуальный редактор, swipe-навигация mobile, корзина/массовый выбор/стек подтверждений, фиксы экспорта/плагинов/подтверждений.
+- 2026-12-30: вынос общего 40 в shared (без изменения поведения): `shared/39-plugin-shared.js` (plugin UI/import/remove, шрифты, load/save/commit/undo/redo/syncProjectFolder/projectPaths, project/settings модалки, дерево/квест helpers, `cloneIds` и др.). В `desktop|mobile/40-plugins.js` остались: `QF-BUNDLED-PLUGINS` маркеры + mutable plugin globals (`PLUGIN_STORE_KEY/BUNDLED_PLUGINS/PLUGINS/PLUGIN_BLOCK_INDEX/PLUGIN_DIAG/PLUGIN_DIR`) и target-специфичные state/settings helpers (`defaultUiState/normalizeUiState/restoreUiState/syncUiState/resetAllSettings/normalizeSettings/openEditorSettingsChoice`; desktop: `resetUiEditorViewSettings/topSelected`; mobile: `openUiEditorMobile/syncCanvasSel/pruneSel/walkSkip`).
+- 2026-12-30: дедупликация 30/50 в shared: `shared/31-registry-runtime.js` (реестр/TAGS/CATS/TINT/палитра/SYS_STEPS/LS/focus+modal state), `shared/49-block-render.js` (`sum/sumText/label/importProjectFromFolder`), `desktop|mobile/32-editor-state.js` (target state). В `30-registry-data-state.js` — только QF-маркеры и пустые data-константы; в target `50-xml-io.js` — `finishImportProject/openImportInput/ctlHTML/blkHTML` (+ target-код).
+- 2026-12-30: шрифт `JetBrainsMono NF` вынесен в `reference/fonts/` (копируется `prepare-web.sh` в `dist/fonts/`); добавлены `qf-sym.py`/`qf-slice.py`/`qf-build-check.sh`.
+- Недавняя функциональность (уже в коде): плагины (YAML-манифесты, builtin/global, expand при экспорте), UI settings + визуальный редактор, swipe-навигация mobile, корзина/массовый выбор/стек подтверждений.
 
 ## Ключевые якоря
 
-- Shared: `reference/src/shared/28-text-model-utils.js` (`esc`/`paintText`/`stripMarkers`/text tokens/`clone`/`uid`/`B`/`F`/`Q`), `29-qf-yaml.js` (`qfYamlParse`), `35-plugin-core.js` (plugin parse/expand/validate/diag + storage/project-plugin helpers), `45-ui-settings.js` (UI settings keys/apply/preset/export-import), `50-validate.js` (`validate`), `50-xml-core.js` (`attrStr`/`nodeXML`/`questXML`/`hlXML`/zip + import core).
-- Desktop/Mobile: `30-registry-data-state.js` (state/registry/data zones), `40-plugins.js` (bundled marker + UI/state mix), `50-xml-io.js` (импорт-обвязка/сохранение/экспорт), `60-ui.js` (UI/делегация/модалки/визуальный редактор), `99-tail.html`.
+- Shared: `28-text-model-utils.js` (`esc`/`paintText`/`clone`/`uid`/`B`/`F`/`Q`), `29-qf-yaml.js` (`qfYamlParse`), `31-registry-runtime.js` (`TAGS`/палитра/`CATS`/`TINT`/`SYS_STEPS`/`LS`/focus+modal state), `35-plugin-core.js` (plugin core), `39-plugin-shared.js` (plugin UI/import/remove + seed/load/save/commit/syncProjectFolder + project/settings/tree helpers), `45-ui-settings.js` (UI settings), `49-block-render.js` (`sum`/`sumText`/`label`/`importProjectFromFolder`), `50-validate.js` (`validate`), `50-xml-core.js` (`attrStr`/`nodeXML`/`questXML`/import core/zip).
+- Desktop/Mobile: `30-registry-data-state.js` (только QF-маркеры + пустые data-константы), `32-editor-state.js` (target state), `40-plugins.js` (BUNDLED markers/globals + target UI-state/settings helpers; mobile также `openUiEditorMobile`/`syncCanvasSel`/`pruneSel`/`walkSkip`), `50-xml-io.js` (`finishImportProject`/`openImportInput`/`ctlHTML`/`blkHTML`), `60-ui.js` (UI/делегация/модалки/визуальный редактор), `99-tail.html`.
 - Mobile-особенности: `#selbar/#sheet/#mnav`, touch-drag, безопасный visual-editor subset.
 - Сборка/мост: `scripts/assemble.py`, `scripts/prepare-web.sh`, `web/bridge.js` (`window.QF`, `__TAURI__`, `saveSettingsFile`).
 
 ## Открытые вопросы / следующий шаг
 
-- Открытые вопросы: `docs/OPEN_QUESTION.md`.
+- Открытых вопросов в `docs/OPEN_QUESTION.md` нет (файл удалён; ранее закрытые: дубли `removePlugin`/`cloneIds` и смешанный блок 40 вынесены в `shared/39-plugin-shared.js`).
 - При изменении якорей/подсистем обновлять карточку + `INDEX.md`/`HANDOFF.md`.
 - Перед релизными правками: ручной смоук desktop+mobile (импорт/валидация/маркеры/плагины/настройки UI/экспорт).

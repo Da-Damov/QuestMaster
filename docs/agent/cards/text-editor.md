@@ -1,6 +1,6 @@
 # Карточка: редактор текста и цветовые маркеры
 
-Актуально на 2026-12-30 (ветка `slop`). Назад: [INDEX](../INDEX.md).
+Актуально на 2026-12-30 (ветка `slop`, после дедупликации 30/50 в shared). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -16,26 +16,25 @@
 
 ```bash
 grep -n 'function paintText\|const stripMarkers\|function textTokens\|function wrapVisibleColor' reference/src/shared/28-text-model-utils.js
-grep -n 'ui\.syms\|toggle-syms\|ins-color\|ins-nl\|captureTextFocus\|restoreTextFocus' reference/src/desktop/30-registry-data-state.js reference/src/desktop/60-ui.js
+grep -n 'captureTextFocus\|restoreTextFocus\|lastTa' reference/src/shared/31-registry-runtime.js
+grep -n 'ui.syms\|toggle-syms\|ins-color\|ins-nl' reference/src/desktop/32-editor-state.js reference/src/desktop/60-ui.js
 ```
 
-## Границы и строки
+## Границы
 
-| Файл | Что | Строки |
-|---|---|---:|
-| shared | `paintText`..`wrapVisibleColor`, `esc/escA`, `clone` | `28-text-model-utils.js` (по grep) |
-| desktop | `captureTextFocus`/`restoreTextFocus`, `lastTa`, `ui.syms` | `30-registry-data-state.js` (по grep) |
-| desktop | поля текста/палитра, `toggle-syms`/`ins-color`/`ins-nl`, input | `60-ui.js` (по grep) |
-| mobile | `captureTextFocus`/`restoreTextFocus`, `lastTa`, `ui.syms` | `30-registry-data-state.js` (по grep) |
-| mobile | поля текста/палитра, `toggle-syms`/`ins-color`/`ins-nl`, input | `60-ui.js` (по grep) |
+| Файл | Что |
+|---|---|
+| `reference/src/shared/28-text-model-utils.js` | `paintText`/`stripMarkers`/`textTokens`/`wrapVisibleColor`, `esc/escA`, `clone` |
+| `reference/src/shared/31-registry-runtime.js` | `captureTextFocus`/`restoreTextFocus`, `lastTa`, focusin-слушатель |
+| `reference/src/desktop/32-editor-state.js` / `reference/src/mobile/32-editor-state.js` | `ui.syms` (и прочие UI-флаги) |
+| `reference/src/desktop/60-ui.js` / `reference/src/mobile/60-ui.js` | поля текста/палитра, `toggle-syms`/`ins-color`/`ins-nl`, input/change handlers |
 
 ## Инварианты
 
 - В модели хранится **raw-текст с маркерами**; экспорт (`nodeXML`) пишет его
   как есть (экранируя XML). Нельзя сохранять только видимый текст.
-- По умолчанию `ui.syms === false` (инициализация `ui`): `[RRGGBB]` и `[-]`
-  не отображаются и не занимают место; цвет применяется к тексту в
-  `paintText` и в превью `.taback`.
+- По умолчанию `ui.syms === false`: `[RRGGBB]` и `[-]` не отображаются и не
+  занимают место; цвет применяется к тексту в `paintText` и в превью `.taback`.
 - `stripMarkers(raw)` убирает цветовые маркеры (и служебный токен `\\n`
   превращает в перенос), `paintText(raw)` строит HTML с цветами и при
   `ui.syms` показывает маркеры как `.tsym`.
@@ -44,15 +43,12 @@ grep -n 'ui\.syms\|toggle-syms\|ins-color\|ins-nl\|captureTextFocus\|restoreText
   правку в raw, сохраняя маркеры. При `ui.syms === true` textarea содержит
   raw-текст, и `dataset.raw = value` обновляется напрямую.
 - Вставка цвета (`ins-color`): при скрытых маркерах — `wrapVisibleColor(raw,
-  s, e, hex)` (выделение окрашивается; без выделения вставляется слово
-  «текст» с цветом); при видимых — вставка `[HEX]…[-]` по позициям textarea.
+  s, e, hex)`; при видимых — вставка `[HEX]…[-]` по позициям textarea.
   Вставка переноса (`ins-nl`) — `replaceVisible` / raw-вставка.
 - HEX-палитра (`cpickerHTML`, `setPick`, `refreshPicker`, `cpMove`): `ui.pick`
-  и `ui.hsv`; ввод HEX в `data-cphex` валидируется (`#RRGGBB`), неверный
-  возвращает прежний цвет и тост «Нужен HEX вида #FFAA00». Пресеты —
-  `PRESET_HEX`; клик `cp-pre` выбирает цвет.
-- Правки идут через `commit`; для `title` вызывается `renameQuestRefs`, чтобы
-  обновить ссылки `<complete>/<start>` на переименованный квест.
+  и `ui.hsv`; ввод HEX в `data-cphex` валидируется (`#RRGGBB`). Пресеты —
+  `PRESET_HEX` (в `shared/31-registry-runtime.js`).
+- Правки идут через `commit`; для `title` вызывается `renameQuestRefs`.
 - `captureTextFocus`/`restoreTextFocus` + `lastTa` сохраняют фокус, выделение
   и прокрутку textarea при перерисовке (`renderRight`/`renderAll`).
 - Не менять геометрию/переменные CSS при правках UI (см. `AGENTS.md`, п. 9).
@@ -62,11 +58,9 @@ grep -n 'ui\.syms\|toggle-syms\|ins-color\|ins-nl\|captureTextFocus\|restoreText
 - Вход: raw-строка `n.text` / `q.title`, `ui.syms`, `ui.pick`, события
   `click`/`input`/`change`/`scroll`/`focusin`.
 - Выход: обновлённый raw-текст в `n.text` или `q.title`; DOM-превью
-  `.taback` через `paintText`; textarea `.tafront` с `data-tafront`,
-  `data-raw`.
-- Токены: `textTokens` → `{tokens, visLen, vis}`; маркеры цвета
-  нормализуются в верхний регистр; `stackAt`/`stackDiff`/`visibleUnits`
-  работают со стеком вложенных цветов.
+  `.taback` через `paintText`; textarea `.tafront` с `data-tafront`, `data-raw`.
+- Токены: `textTokens` → `{tokens, visLen, vis}`; маркеры цвета нормализуются
+  в верхний регистр; `stackAt`/`stackDiff`/`visibleUnits` работают со стеком вложенных цветов.
 
 ## Связи
 
@@ -78,29 +72,22 @@ grep -n 'ui\.syms\|toggle-syms\|ins-color\|ins-nl\|captureTextFocus\|restoreText
 
 | Задача | Где править |
 |---|---|
-| Вид/разбор маркеров | `paintText`, `stripMarkers`, `textTokens` |
-| Вставка цвета/переноса | `ins-color`, `ins-nl`, `wrapVisibleColor` |
-| Скрытие/показ служебных символов | `ui.syms`, `toggle-syms`, `paintText` |
-| Палитра/HEX-ввод | `cpickerHTML`, `setPick`, `refreshPicker`, `cpMove` |
-| Потеря фокуса при перерисовке | `captureTextFocus`, `restoreTextFocus` |
+| Вид/разбор маркеров | `paintText`, `stripMarkers`, `textTokens` (`shared/28-text-model-utils.js`) |
+| Вставка цвета/переноса | `ins-color`, `ins-nl`, `wrapVisibleColor` (`60-ui.js` + shared utils) |
+| Скрытие/показ служебных символов | `ui.syms` (`32-editor-state.js`), `toggle-syms` (`60-ui.js`), `paintText` |
+| Палитра/HEX-ввод | `cpickerHTML`, `setPick`, `refreshPicker`, `cpMove` (`60-ui.js`); `PRESET_HEX` (`shared/31-registry-runtime.js`) |
+| Потеря фокуса при перерисовке | `captureTextFocus`, `restoreTextFocus` (`shared/31-registry-runtime.js`) |
 
 ## Отличия desktop / mobile
 
-- Функции работы с текстом идентичны, mobile-строки сдвинуты на ~260.
 - Desktop перерисовывает правую панель (`renderRight`), mobile — шторку
   (`#sheetBody` в `renderAll`); оба сохраняют фокус через `captureTextFocus`.
-- В mobile нет hover; палитра цвета и кнопки вставляются тапом из шторки; поле
-  ввода использует `font-size:15px` и `inputmode="decimal"` у числовых полей.
-- В mobile `ins-color`/`ins-nl` также доступны в шторке свойств; после
-  перерисовки шторка остаётся открытой.
+- В mobile нет hover; палитра цвета и кнопки вставляются тапом из шторки.
+- В mobile `ins-color`/`ins-nl` доступны в шторке свойств; после перерисовки шторка остаётся открытой.
 
 ## Локальный смоук-чек
 
 ```bash
-grep -n 'ui\.syms\|ins-color\|ins-nl\|toggle-syms' reference/src/desktop/30-registry-data-state.js reference/src/desktop/60-ui.js | head -20
-# в браузере:
-# 1) ввести текст, выделить слово, выбрать цвет в палитре, нажать «Вставить [цвет]…[-]»;
-# 2) превью окрашено, маркеры скрыты, курсор/выделение не потеряны;
-# 3) включить «Служебные символы» — видны [RRGGBB]/[-], текст редактируется как raw;
-# 4) выключить — маркеры снова скрыты, экспорт XML сохраняет маркеры.
+grep -n 'ui.syms\|ins-color\|ins-nl\|toggle-syms' reference/src/desktop/32-editor-state.js reference/src/desktop/60-ui.js | head -20
+# в браузере: вставить цвет, скрыть/показать служебные символы, проверить фокус и экспорт XML.
 ```

@@ -53,7 +53,7 @@
 `text`, `condAttr`, `hasinside`, `desc`; внутри — `attributes[]` (`key/ru/type/required/default/placeholder/list/options`)
 и `allowed[]`. Рантайм читает YAML через `qfYamlParse` (`reference/src/shared/29-qf-yaml.js`), а не XML DOMParser.
 
-Категории (`CATS`, desktop:401 / mobile:664): `step`, `tpl`, `option`, `cond`,
+Категории (`CATS`, `reference/src/shared/31-registry-runtime.js`): `step`, `tpl`, `option`, `cond`,
 `act`, `text`, `journal`, `reward`, `fx`. Семейства (`fam`): `step`, `node`,
 `cond`, `param`.
 
