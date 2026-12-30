@@ -68,6 +68,7 @@ svg.logo{width:24px;height:24px;flex:none}
 .pacts .btn{flex:1;font-size:12.5px;padding:8px}
 .pacts .ibtn{width:38px;height:38px}
 .newCard{border:1.5px dashed var(--line);border-radius:13px;display:flex;align-items:center;justify-content:center;gap:9px;min-height:64px;color:var(--acc);font-weight:800;font-size:14px}
+.newCard:active{border-color:var(--acc)}
 /* EDITOR */
 #app{height:100%;width:100%;max-width:100%;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto}
 #top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--sf);border-bottom:1px solid var(--line);padding-top:max(calc(8px + env(safe-area-inset-top)), 28px);z-index:30;max-width:100%;overflow:hidden}

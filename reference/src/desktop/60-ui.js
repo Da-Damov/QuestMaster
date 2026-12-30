@@ -183,8 +183,8 @@ return`<div class="pcardP">
 <button class="ibtn" data-act="proj-dup" data-id="${p.id}" title="Дублировать"></button>
 <button class="ibtn" data-act="proj-del" data-id="${p.id}" title="Удалить"></button></div>
 </div></div>`}).join("");
-g.innerHTML=`<button class="newCard" data-act="proj-new-choice"><span class="plus">+</span>Новый проект</button>`+cards;
-if(!list.length&&hq)g.innerHTML=`<button class="newCard" data-act="proj-new-choice"><span class="plus">+</span>Новый проект</button><div class="rootdrop" style="grid-column:1/-1">Ничего не найдено по «${esc(ui.hq)}»</div>`}
+g.innerHTML=`<button class="newCard" data-act="proj-new-choice"><span class="plus">+</span>Добавить проект</button>`+cards;
+if(!list.length&&hq)g.innerHTML=`<button class="newCard" data-act="proj-new-choice"><span class="plus">+</span>Добавить проект</button><div class="rootdrop" style="grid-column:1/-1">Ничего не найдено по «${esc(ui.hq)}»</div>`}
 function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();
 if(view!=="home"&&!proj()) view="home";
 const uiedPage=$("#uiEdPage");

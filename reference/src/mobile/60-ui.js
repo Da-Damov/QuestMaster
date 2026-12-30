@@ -204,8 +204,8 @@ function renderHome(){const g=$("#projList");const hq=ui.hq.trim().toLowerCase()
      <button class="ibtn" data-act="proj-dup" data-id="${p.id}" title="Дублировать"></button>
      <button class="ibtn" data-act="proj-del" data-id="${p.id}" title="Удалить"></button></div>
    </div></div>`}).join("");
- g.innerHTML=`<button class="newCard" data-act="proj-new-choice">+ Новый проект</button>`+cards;
- if(!list.length&&hq)g.innerHTML=`<button class="newCard" data-act="proj-new-choice">+ Новый проект</button><div class="rootdrop">Ничего не найдено по «${esc(ui.hq)}»</div>`}
+ g.innerHTML=`<button class="newCard" data-act="proj-new-choice">+ Добавить проект</button>`+cards;
+ if(!list.length&&hq)g.innerHTML=`<button class="newCard" data-act="proj-new-choice">+ Добавить проект</button><div class="rootdrop">Ничего не найдено по «${esc(ui.hq)}»</div>`}
 /* ЕДИНЫЙ RENDER */
 function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();
  if(view!=="home"&&!proj()) view="home";
