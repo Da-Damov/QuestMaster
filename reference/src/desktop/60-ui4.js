@@ -428,9 +428,9 @@ function canNestPayload(ctx,parentNode,q){
  if(!parentNode) return false;
  const allow=TAGS[parentNode.tag]?.allow||[]; if(!allow.length) return false;
  const tags=[];
- if(ctx.type==="pal"){const e=PALETTE[ctx.i]; if(!e) return false; tags.push(pluginBaseTag(e.tag));}
- else{const ids=ctx.type==="multi"?ctx.uids:[ctx.uid]; for(const id of ids){const f=findBlk(q.steps,id); if(!f) return false; tags.push(pluginBaseTag(f.node.tag));}}
- return tags.length>0 && tags.every(t=>!STEP_TAGS.includes(t) && allow.includes(t));
+ if(ctx.type==="pal"){const e=PALETTE[ctx.i]; if(!e) return false; tags.push(e.tag);}
+ else{const ids=ctx.type==="multi"?ctx.uids:[ctx.uid]; for(const id of ids){const f=findBlk(q.steps,id); if(!f) return false; tags.push(f.node.tag);}}
+ return tags.length>0 && tags.every(t=>!STEP_TAGS.includes(pluginBaseTag(t)) && tagAllowedIn(allow,t));
 }
 function qfDragBuildCache(q){
  const steps=q?q.steps:[];
@@ -572,10 +572,9 @@ const q=activeQuest();const plan=ctx.plan;
 if(!q||!plan)return;
 const{arr,idx,parentUid}=plan;
 const check=(tag)=>{
-tag=pluginBaseTag(tag);
-if(STEP_TAGS.includes(tag))return parentUid===null;
+if(STEP_TAGS.includes(pluginBaseTag(tag)))return parentUid===null;
 if(parentUid===null)return false;
-const pf=findBlk(q.steps,parentUid);return pf&&TAGS[pf.node.tag].allow.includes(tag)};
+const pf=findBlk(q.steps,parentUid);return pf&&tagAllowedIn(TAGS[pf.node.tag].allow,tag)};
 if(ctx.type==="pal"){const entry=PALETTE[ctx.i];
 if(entry.sys&&q.steps.some(s=>s.attrs.id===entry.preset.attrs.id)){toast(`Шаг ${entry.preset.attrs.id} уже есть в квесте`);return}
 if(!check(entry.tag)){toast(parentUid===null&&STEP_TAGS.includes(pluginBaseTag(entry.tag))?"Шаги живут на верхнем уровне квеста":`Нельзя вложить <${entry.tag}> сюда`);return}

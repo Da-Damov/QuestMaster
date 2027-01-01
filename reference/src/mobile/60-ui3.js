@@ -134,7 +134,7 @@ function _snipFindMatchesInNodes(nodes, ctx){
     const n=nodes[i];
     const candidates=[];
     for(const {plugin,block} of allPluginBlocks()){
-      if(!block||typeof block.expand!=="string") continue;
+      if(!block||block.kind==="c"||typeof block.expand!=="string") continue;
       const tplEls=_snipTemplateFromExpand(block.expand);
       if(!tplEls || !tplEls.length) continue;
       const attrKeys=new Set((block.attrs||[]).map(a=>a.key));
@@ -153,7 +153,7 @@ function _snipFindMatchesInNodes(nodes, ctx){
     // soft/close match (manual only use): same root tag shape, but attrs/content differ
     let close=null;
     for(const {plugin,block} of allPluginBlocks()){
-      if(!block||typeof block.expand!=="string") continue;
+      if(!block||block.kind==="c"||typeof block.expand!=="string") continue;
       const tplEls=_snipTemplateFromExpand(block.expand);
       if(!tplEls || tplEls.length!==1) continue;
       const tpl=tplEls[0];

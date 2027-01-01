@@ -19,7 +19,7 @@ function validate(){if(_valCache)return _valCache;const P=[];const qs=allQuests(
    if(d.plug){if(d.orphan)add("error",`Блок плагина «${d.plug.plugin}» / «${d.plug.block}» (${d.ru}): плагин не установлен`,q,n.id);
     else for(const x of pluginValidateNode(d,n))add(x.level,x.msg,q,n.id);return}
    for(const a of d.attrs)if(a.req&&!String(n.attrs[a.k]??"").trim())add("error",`<${n.tag}>: не заполнен обязательный атрибут «${a.k}»`,q,n.id);
-   for(const c of n.children){if(TPL_COND[n.tag]&&COND.includes(c.tag))continue;const ct=pluginBaseTag(c.tag);if(!d.allow.includes(c.tag)&&!d.allow.includes(ct))add("error",`<${c.tag}> не может быть внутри <${n.tag}> (см. allowed в реестре)`,q,c.id)}
+   for(const c of n.children){if(TPL_COND[n.tag]&&COND.includes(c.tag))continue;if(!tagAllowedIn(d.allow,c.tag))add("error",`<${c.tag}> не может быть внутри <${n.tag}> (см. allowed в реестре)`,q,c.id)}
   });
   for(const s of q.steps){const sid=s.attrs.id;const opts=s.children.filter(c=>c.tag==="option");
    const buttons=opts.filter(o=>o.attrs.auto===undefined);

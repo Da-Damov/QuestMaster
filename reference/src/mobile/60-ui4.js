@@ -449,9 +449,9 @@ function canNestPayload(ctx,parentNode,q){
  if(!parentNode) return false;
  const allow=TAGS[parentNode.tag]?.allow||[]; if(!allow.length) return false;
  const tags=[];
- if(ctx.type==="pal"){const e=PALETTE[ctx.i]; if(!e) return false; tags.push(pluginBaseTag(e.tag));}
- else{const ids=ctx.type==="multi"?ctx.uids:(ctx.uid?[ctx.uid]:[ctx.id]); for(const id of ids){if(!id) continue; const f=findBlk(q.steps,id); if(!f) return false; tags.push(pluginBaseTag(f.node.tag));}}
- return tags.length>0 && tags.every(t=>!STEP_TAGS.includes(t) && allow.includes(t));
+ if(ctx.type==="pal"){const e=PALETTE[ctx.i]; if(!e) return false; tags.push(e.tag);}
+ else{const ids=ctx.type==="multi"?ctx.uids:(ctx.uid?[ctx.uid]:[ctx.id]); for(const id of ids){if(!id) continue; const f=findBlk(q.steps,id); if(!f) return false; tags.push(f.node.tag);}}
+ return tags.length>0 && tags.every(t=>!STEP_TAGS.includes(pluginBaseTag(t)) && tagAllowedIn(allow,t));
 }
 function qfTouchDragBuildCache(q){
  const steps=q?q.steps:[]; const els=[],rects=[];
@@ -585,7 +585,7 @@ scEl.addEventListener("touchend",()=>{
  const f=findBlk(q.steps,id);if(!f)return;
  const{arr,idx,parentUid}=plan;
  if(parentUid&&(parentUid===id||isDesc(id,parentUid))){toast("Нельзя вложить блок в самого себя");return}
- if(parentUid){const pf=findBlk(q.steps,parentUid);if(!pf||!TAGS[pf.node.tag].allow.includes(pluginBaseTag(f.node.tag))){toast(`Нельзя вложить <${f.node.tag}> сюда`);return}}
+ if(parentUid){const pf=findBlk(q.steps,parentUid);if(!pf||!tagAllowedIn(TAGS[pf.node.tag].allow,f.node.tag)){toast(`Нельзя вложить <${f.node.tag}> сюда`);return}}
  else if(!STEP_TAGS.includes(f.node.tag)){toast("Этот блок — только внутрь контейнера");return}
  if(arr===f.arr&&(idx===f.idx||idx===f.idx+1))return;
  commit(()=>{f.arr.splice(f.idx,1);let ins=idx;if(f.arr===arr&&f.idx<idx)ins--;arr.splice(Math.min(ins,arr.length),0,f.node);sel={type:"block",id}});

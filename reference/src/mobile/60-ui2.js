@@ -224,6 +224,6 @@ function openMoveTree(id){const f=findTree(id);if(!f)return;const n=f.node;const
 function openMoveBlk(id){const q=activeQuest();const f=findBlk(q.steps,id);if(!f)return;const tag=f.node.tag;
  const opts=[];
  if(STEP_TAGS.includes(tag)){q.steps.forEach((s,i)=>{if(s.id!==id)opts.push({parent:"",idx:i,label:`Между шагами: позиция ${i+1} (${s.attrs.id})`})});opts.push({parent:"",idx:q.steps.length,label:"В самый конец квеста"})}
- walkSkip(q.steps,id,n=>{if(TAGS[n.tag].allow.includes(tag))opts.push({parent:n.id,label:`${TAGS[n.tag].ru} · ${(ui.syms?sum(n):stripMarkers(sum(n))).slice(0,40)}`})});
+ walkSkip(q.steps,id,n=>{if(tagAllowedIn(TAGS[n.tag].allow,tag))opts.push({parent:n.id,label:`${TAGS[n.tag].ru} · ${(ui.syms?sum(n):stripMarkers(sum(n))).slice(0,40)}`})});
  if(!opts.length){toast("Нет допустимых мест для этого блока");return}
  openModal(`<h3> Переместить «${esc(TAGS[tag].ru)}»</h3><div class="movelist">${opts.map(o=>`<button data-act="blk-move-pick" data-node="${id}" data-parent="${o.parent}" data-idx="${o.idx??""}">${esc(o.label)}</button>`).join("")}</div>`)}

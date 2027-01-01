@@ -18,6 +18,7 @@ if(!raw||typeof raw!=="object"||Array.isArray(raw)){errors.push(`${where}: до�
 const key=String(raw.key??raw.k??"").trim();
 if(!key){errors.push(`${where}: не задан key`);return null}
 if(/[\s{}]/.test(key)){errors.push(`${where} («${key}»): key не должен содержать пробелы и фигурные скобки`);return null}
+if(key==="__children"){errors.push(`${where}: key «__children» зарезервирован для контейнерных блоков`);return null}
 const typeRaw=raw.type??raw.t??"text";
 const type=normalizePluginAttrType(typeRaw);
 if(!type){errors.push(`${where} «${key}»: неизвестный тип «${String(typeRaw)}» (допустимо: ${PLUGIN_ATTR_TYPES.join(", ")})`);return null}
@@ -67,21 +68,62 @@ else{
 const keys=new Set();
 rawAttrs.forEach((ra,ai)=>{const a=parsePluginAttr(ra,bi,ai,bname,errors,warnings);if(!a)return;if(keys.has(a.key)){errors.push(`Блок «${bname}»: атрибут «${a.key}» повторяется`);return}keys.add(a.key);attrs.push(a)});
 }
+const rawAllowed=rb.allowed!==undefined?rb.allowed:(rb.allow!==undefined?rb.allow:[]);
+let rawAllowedList=[];
+if(typeof rawAllowed==="string")rawAllowedList=rawAllowed.split(/[\s,]+/).map(x=>x.trim()).filter(Boolean);
+else if(Array.isArray(rawAllowed)){
+rawAllowed.forEach((x,i)=>{if(typeof x!=="string"||!x.trim())warnings.push(`Блок «${bname}»: allowed[${i}] пропущен — ожидается непустая строка`);else rawAllowedList.push(x.trim())});
+}else if(rawAllowed!==null&&rawAllowed!==undefined)warnings.push(`Блок «${bname}»: поле allowed должно быть массивом или строкой`);
+let allowed=[],seenAllowed=new Set();
+for(const tok of rawAllowedList){
+if(seenAllowed.has(tok)){warnings.push(`Блок «${bname}»: allowed «${tok}» указан повторно`);continue}
+seenAllowed.add(tok);
+if(/[\s{}]/.test(tok)){warnings.push(`Блок «${bname}»: недопустимый тег в allowed «${tok}» пропущен`);continue}
+if(tok.charAt(0)==="@"){
+if(!/^@[^@\s/{}]+\/[^@\s/{}]+$/.test(tok)){warnings.push(`Блок «${bname}»: недопустимый тег плагина в allowed «${tok}» пропущен (ожидается @плагин/блок)`);continue}
+}else if(typeof TAGS!=="undefined"&&Object.keys(TAGS).length&&!TAGS[tok]){
+warnings.push(`Блок «${bname}»: allowed «${tok}» отсутствует в реестре`);
+}
+allowed.push(tok);
+}
+if(kind!=="c"&&allowed.length){warnings.push(`Блок «${bname}»: allowed задан, но kind не c — вложенные блоки недоступны`);allowed=[]}
+if(kind==="c"&&!allowed.length)warnings.push(`Блок «${bname}»: kind c, но allowed пуст — в блок нельзя вложить ни один тег`);
+const hasinside=rb.hasinside===true||rb.hasinside==="true";
+let base="";
+if(rb.base!==undefined&&rb.base!==null&&String(rb.base).trim()!==""){
+if(typeof rb.base!=="string")warnings.push(`Блок «${bname}»: поле base пропущено — ожидается строка`);
+else{
+const rawBase=rb.base.trim();
+if(/[\s{}]/.test(rawBase))warnings.push(`Блок «${bname}»: недопустимый base «${rawBase}» пропущен`);
+else if(typeof TAGS!=="undefined"&&Object.keys(TAGS).length){
+if(!TAGS[rawBase])warnings.push(`Блок «${bname}»: base «${rawBase}» отсутствует в реестре — используется база категории`);
+else if(TAGS[rawBase].plug)warnings.push(`Блок «${bname}»: base «${rawBase}» не может быть тегом плагина — используется база категории`);
+else if(typeof STEP_TAGS!=="undefined"&&STEP_TAGS.includes(rawBase))warnings.push(`Блок «${bname}»: base «${rawBase}» не может быть шагом — используется база категории`);
+else base=rawBase;
+}else base=rawBase;
+}
+}
 let expandKey=null;
 for(const k of["expand","expansion","template","code","output","fragment"])if(rb[k]!==undefined){expandKey=k;break}
 let expand="";
 if(!expandKey)errors.push(`Блок «${bname}»: не задано поле разворачивания (expand)`);
 else if(typeof rb[expandKey]!=="string")errors.push(`Блок «${bname}»: поле разворачивания ${expandKey} должно быть строкой`);
 else if(!rb[expandKey].trim())errors.push(`Блок «${bname}»: поле разворачивания пустое`);
-else{expand=rb[expandKey];const keys=new Set(attrs.map(a=>a.key)),seen=new Set(),re=/\{([^{}\s]+)\}/g;let m;
-while((m=re.exec(expand))){const k=m[1];if(keys.has(k)||seen.has(k))continue;seen.add(k);warnings.push(`Блок «${bname}»: плейсхолдер {${k}} не совпадает ни с одним атрибутом блока`)}}
+else{
+expand=rb[expandKey];const keys=new Set(attrs.map(a=>a.key)),seen=new Set(),re=/\{([^{}\s]+)\}/g;let m;
+while((m=re.exec(expand))){const k=m[1];
+if(k==="__children"){if(kind!=="c")warnings.push(`Блок «${bname}»: плейсхолдер {__children} допустим только для kind c`);continue}
+if(keys.has(k)||seen.has(k))continue;seen.add(k);
+warnings.push(`Блок «${bname}»: плейсхолдер {${k}} не совпадает ни с одним атрибутом блока`)}
+if(kind==="c"&&!/\{__children\}/.test(expand))warnings.push(`Блок «${bname}»: kind c, но в expand нет плейсхолдера {__children} — вложенные блоки не попадут в экспорт`);
+}
 let color="";
 const rawColor=rb.color!==undefined?rb.color:(rb.tint!==undefined?rb.tint:"");
 if(rawColor!==""&&rawColor!==null&&rawColor!==undefined){
 if(typeof rawColor!=="string"&&typeof rawColor!=="number")errors.push(`Блок «${bname}»: поле color должно быть строкой в формате #RRGGBB`);
 else{const nc=pluginNormColor(rawColor);if(!nc)errors.push(`Блок «${bname}»: недопустимый color «${rawColor}» (ожидается #RRGGBB)`);else color=nc}
 }
-blocks.push({name:bname,ru,category,kind,description:bdesc,attrs,expand,color});
+blocks.push({name:bname,ru,category,kind,description:bdesc,attrs,expand,color,allowed,hasinside,base});
 });
 }
 const rawQuests=raw.quests===undefined?[]:raw.quests;
@@ -153,15 +195,46 @@ if(typeof block.expand!=="string"||!block.expand.trim()){
 const msg=`Блок плагина «${pluginName}» / «${blockName}»: в манифесте нет поля разворачивания (expand) — экспорт невозможен`;
 note("error",msg);return pad+pluginXmlComment("ОШИБКА: "+msg)}
 const attrs=n.attrs||{},defs=new Map((block.attrs||[]).map(a=>[a.key,a])),marks=[];
+const isContainer=(block.kind||"s")==="c",kids=Array.isArray(n.children)?n.children:[];
 for(const a of block.attrs||[]){if(a.required&&!String(attrs[a.key]??"").trim()){
 const msg=`Блок плагина «${pluginName}» / «${blockName}»: не заполнен обязательный атрибут «${a.key}» — подставлено пустое значение`;
 note("warn",msg);marks.push(pad+pluginXmlComment(msg))}}
 const seenWarn=new Set(),seenEntWarn=new Set();
+let hasChildPh=false;
 let frag=pluginIndentFragment(block.expand,pad);
 frag=frag.replace(/\{([^{}\s]+)\}/g,(m,key)=>{
+if(key==="__children"){
+if(!isContainer){if(!seenWarn.has(key)){seenWarn.add(key);note("error",`Блок плагина «${pluginName}» / «${blockName}»: плейсхолдер {__children} допустим только для блоков kind: c`)}return""}
+hasChildPh=true;return m;
+}
 if(defs.has(key)){const def=defs.get(key);let v=attrs[key];if(v===undefined||v===null)v=def.default??"";if(!seenEntWarn.has(key)){const bad=pluginEntityRefBad(def.type,v);if(bad){seenEntWarn.add(key);note("warn",`Блок плагина «${pluginName}» / «${blockName}»: в поле разворачивания ссылка на сущность не существует — ${bad}`)}}return pluginEscXml(v)}
 if(!seenWarn.has(key)){seenWarn.add(key);note("warn",`Блок плагина «${pluginName}» / «${blockName}»: в поле разворачивания неизвестный плейсхолдер {${key}} — подставлено пустое значение`)}
 return""});
+if(kids.length){
+if(!isContainer){
+note("error",`Блок плагина «${pluginName}» / «${blockName}»: блок kind: s не может содержать вложенные теги — они не выведены`);
+}else if(!hasChildPh){
+note("error",`Блок плагина «${pluginName}» / «${blockName}»: в expand нет плейсхолдера {__children} — вложенные теги не выведены`);
+}else{
+const kidsStr=kids.map(c=>nodeXML(c,dep+1,diag)).filter(Boolean).join("\n");
+const outLines=[];
+for(const line of frag.split("\n")){
+if(!line.includes("{__children}")){outLines.push(line);continue}
+if(line.trim()==="{__children}"){if(kidsStr)outLines.push(kidsStr);continue}
+const indent=(line.match(/^[ \t]*/)||[""])[0];
+outLines.push(line.replace(/\{__children\}/g,kidsStr.replace(/\n/g,"\n"+indent)));
+}
+frag=outLines.join("\n");
+}
+}else if(hasChildPh){
+const outLines=[];
+for(const line of frag.split("\n")){
+if(!line.includes("{__children}")){outLines.push(line);continue}
+if(line.trim()==="{__children}")continue;
+outLines.push(line.replace(/\{__children\}/g,""));
+}
+frag=outLines.join("\n");
+}
 return(marks.length?marks.join("\n")+"\n":"")+frag;
 }
 function pluginHasQuests(){const p=proj();return !!(p&&p.tree&&allQuests(p.tree).length)}
@@ -201,8 +274,18 @@ if(a.pt){const bad=pluginEntityRefBad(a.pt,s);if(bad)out.push({level:"warn",msg:
 }
 if(typeof exp==="string"){
 const keys=new Set((d.attrs||[]).map(a=>a.k)),seen=new Set(),re=/\{([^{}\s]+)\}/g;let m;
-while((m=re.exec(exp))){const k=m[1];if(keys.has(k)||seen.has(k))continue;seen.add(k);
-out.push({level:"warn",msg:`Блок плагина «${pluginName}» / «${blockName}» (${d.ru}): плейсхолдер {${k}} не совпадает ни с одним атрибутом блока — будет подставлено пустое значение`})}
+while((m=re.exec(exp))){const k=m[1];
+if(k==="__children"){if(d.kind!=="c"&&!seen.has(k)){seen.add(k);out.push({level:"error",msg:`${where}: плейсхолдер {__children} допустим только для блоков kind: c`})}continue}
+if(keys.has(k)||seen.has(k))continue;seen.add(k);
+out.push({level:"warn",msg:`${where} (${d.ru}): плейсхолдер {${k}} не совпадает ни с одним атрибутом блока — будет подставлено пустое значение`})}
+}
+const kids=Array.isArray(n.children)?n.children:[];
+if(kids.length){
+if(d.kind!=="c")out.push({level:"error",msg:`${where} (${d.ru}): блок kind: s не допускает вложенные теги`});
+else{
+if(typeof exp==="string"&&!/\{__children\}/.test(exp))out.push({level:"error",msg:`${where} (${d.ru}): в expand нет плейсхолдера {__children} — вложенные теги не попадут в экспорт`});
+for(const c of kids)if(!tagAllowedIn(d.allow,c.tag))out.push({level:"error",msg:`${where} (${d.ru}): вложенный тег <${c.tag}> не разрешён (allowed: ${(d.allow&&d.allow.length)?d.allow.join(", "):"пусто"})`});
+}
 }
 return out}
 function pluginExportErrors(list){return(list||[]).filter(d=>d.level==="error")}
@@ -235,6 +318,7 @@ const PLUGIN_FIELD_LIST={item:"dl-item",mob:"dl-mob",npc:"dl-npc",recipe:"dl-rec
 function pluginTagName(pluginName,blockName){return "@"+pluginName+"/"+blockName}
 function pluginTagInfo(tag){const d=TAGS[tag];return d&&d.plug?d.plug:null}
 function pluginBaseTag(tag){const d=TAGS[tag];return d&&d.plug&&d.base?d.base:tag}
+function tagAllowedIn(allow,tag){if(!Array.isArray(allow)||!allow.length)return false;if(allow.includes(tag))return true;const base=pluginBaseTag(tag);return base!==tag&&allow.includes(base)}
 function pluginFieldFor(a){const t=PLUGIN_FIELD_T[a.type]||"text";return{k:a.key,ru:a.ru||a.key,t,pt:a.type,req:!!a.required,def:String(a.default??""),ph:"",list:PLUGIN_FIELD_LIST[a.type]||"",opts:t==="select"?(a.options||[]).slice():null}}
 function pluginDefaultAttrs(tag){const d=TAGS[tag],out={};if(!d)return out;for(const f of d.attrs){let v=f.def??"";if(f.t==="select"&&v===""&&f.opts&&f.opts.length)v=f.opts[0];out[f.k]=v}return out}
 function pluginNormColor(v){const s=String(v??"").trim();if(!s)return"";const m=s.match(/^#?([0-9a-fA-F]{6})$/);return m?"#"+m[1].toUpperCase():""}
@@ -246,7 +330,7 @@ for(const[tag,{plugin,block}]of live){
 const cat=block.category||plugin.name;
 if(!CATS[cat])CATS[cat]=[cat,catInfo(cat)[1]];
 const color=pluginNormColor(block.color||block.tint||"");
-TAGS[tag]={ru:block.ru||block.name,cat,fam:cat==="cond"?"cond":cat==="fx"?"param":"node",kind:"s",hasinside:false,text:false,condAttr:"",desc:block.description||plugin.description||"",attrs:(block.attrs||[]).map(pluginFieldFor),allow:[],base:PLUGIN_CAT_BASE[cat]||"spawn",orphan:false,color:color||"",plug:{plugin:plugin.name,block:block.name,version:plugin.version,expand:block.expand||"",color:color||"",origin:pluginOrigin(plugin)}};
+TAGS[tag]={ru:block.ru||block.name,cat,fam:cat==="cond"?"cond":cat==="fx"?"param":"node",kind:block.kind==="c"?"c":"s",hasinside:block.hasinside===true,text:false,condAttr:"",desc:block.description||plugin.description||"",attrs:(block.attrs||[]).map(pluginFieldFor),allow:block.kind==="c"&&Array.isArray(block.allowed)?block.allowed.slice():[],base:block.base||PLUGIN_CAT_BASE[cat]||"spawn",orphan:false,color:color||"",plug:{plugin:plugin.name,block:block.name,version:plugin.version,expand:block.expand||"",color:color||"",origin:pluginOrigin(plugin)}};
 }
 rebuildPalette();
 }
@@ -269,6 +353,7 @@ for(const bp of list){
   const label=bp?.manifest?.name||bp?.folder||"bundled";
   if(!parsed.valid){parsed.errors.forEach(m=>pluginDiag("error",label,m,"bundled:"+origin));continue}
   const man=parsed.manifest;
+  if(origin!=="builtin"&&man.registry) pluginDiag("warn",man.name,"Поле registry не применяется — реестр тегов задаётся встроенным плагином System","bundled");
   const prev=PLUGINS.find(p=>p.name===man.name);
   if(prev){
     if(pluginIsBuiltin(prev)||origin==="builtin") pluginDiag("warn",man.name,`Конфликт встроенного плагина «${man.name}»: builtin имеет приоритет`,"bundled");
@@ -285,6 +370,7 @@ if(d&&typeof d==="object"){
       const parsed=validatePluginManifest(sp&&sp.manifest,"localStorage");
       if(!parsed.valid){parsed.errors.forEach(m=>pluginDiag("error",sp?.manifest?.name||"",m,"localStorage"));continue}
       const man=parsed.manifest;
+      if(man.registry) pluginDiag("warn",man.name,"Поле registry не применяется — реестр тегов задаётся встроенным плагином System","localStorage");
       const prev=PLUGINS.find(p=>p.name===man.name);
       if(prev){
         if(pluginIsBundled(prev)) pluginDiag("warn",man.name,`Плагин «${man.name}» поставляется вместе с программой — локальная копия пропущена`,"localStorage");
@@ -312,6 +398,7 @@ const parsed=parsePluginManifest(mf.text,mfPath);
 parsed.warnings.forEach(w=>pluginDiag("warn",parsed.manifest?.name||folderName,w,mfPath));
 if(!parsed.valid){parsed.errors.forEach(m=>pluginDiag("error",parsed.manifest?.name||folderName,m,mfPath));failed++;continue}
 const man=parsed.manifest;
+if(man.registry) pluginDiag("warn",man.name,"Поле registry не применяется — реестр тегов задаётся встроенным плагином System",mfPath);
 if(seenBatch.has(man.name)){pluginDiag("error",man.name,`Плагин «${man.name}» указан несколько раз — второй экземпляр пропущен`,mfPath);failed++;continue}
 seenBatch.add(man.name);
 const questFiles={};

@@ -61,15 +61,14 @@ const qfTreeSearchDeb=qfDebounce(()=>{if(view==="editor")renderTree()},90);
 const qfHomeSearchDeb=qfDebounce(()=>{if(view==="home")renderHome()},90);
 /* PALETTE / INSPECTOR */
 function resolveTarget(tag,q=activeQuest(),sf=null){if(!q)return null;
-tag=pluginBaseTag(tag);
-if(STEP_TAGS.includes(tag)){let idx=q.steps.findIndex(s=>s.attrs.id==="#end");if(idx<0)idx=q.steps.length;
+if(STEP_TAGS.includes(pluginBaseTag(tag))){let idx=q.steps.findIndex(s=>s.attrs.id==="#end");if(idx<0)idx=q.steps.length;
 if(sel&&sel.type==="block"){const f=sf||findBlk(q.steps,sel.id);if(f&&f.parent===null&&STEP_TAGS.includes(f.node.tag))idx=f.idx+1}
 return{arr:q.steps,idx,parentUid:null}}
 if(!sel||sel.type!=="block")return null;
 const f=sf||findBlk(q.steps,sel.id);if(!f)return null;
 const d=TAGS[f.node.tag];
-if(d.allow.includes(tag))return{arr:f.node.children,idx:f.node.children.length,parentUid:f.node.id};
-if(f.parent&&f.parent.type!=="quest"&&TAGS[f.parent.tag].allow.includes(tag))return{arr:f.parent.children,idx:f.idx+1,parentUid:f.parent.id};
+if(tagAllowedIn(d.allow,tag))return{arr:f.node.children,idx:f.node.children.length,parentUid:f.node.id};
+if(f.parent&&f.parent.type!=="quest"&&tagAllowedIn(TAGS[f.parent.tag].allow,tag))return{arr:f.parent.children,idx:f.idx+1,parentUid:f.parent.id};
 return null}
 const SHAPES={
 step:'<svg width="34" height="22" viewBox="0 0 34 22"><path d="M1 2h7l3 3h8l3-3h11v13H22l-3 3h-8l-3-3H1z" fill="var(--c-step)"/></svg>',
