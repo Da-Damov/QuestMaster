@@ -525,7 +525,8 @@ const parts=f.path.split("/").filter(Boolean);parts.pop();let acc="";for(const p
 }
 if(_coll.length)console.info(pluginExportCollisionText(_coll));
 const projectMetaPath=".questforge/project.json";
-const metaStable=JSON.stringify({format:"questforge-project",version:2,project:sanitizeProjectForExport(p),bundledPlugins:(ui.exportIncludePlugins!==false)?bundledPluginsForProject(p):[]});
+const _qfTreeManifest=(arr)=>(arr||[]).map(n=>{ if(!n||typeof n!=="object") return null; if(n.type==="folder") return {type:"folder",id:n.id,name:n.name,children:_qfTreeManifest(n.children)}; return {type:"quest",id:n.id,file:n.file,title:n.title,npc:n.npc,daily:!!n.daily,gate:n.gate||"",music:n.music||""}; });
+const metaStable=JSON.stringify({format:"questforge-project",version:2,project:{id:p.id,name:p.name,plugins:Array.isArray(p.plugins)?p.plugins:[],tree:_qfTreeManifest(p.tree)},bundledPlugins:(ui.exportIncludePlugins!==false)?bundledPluginsForProject(p):[]});
 const metaText=JSON.stringify({format:"questforge-project",version:2,exportedAt:new Date().toISOString(),project:sanitizeProjectForExport(p),bundledPlugins:(ui.exportIncludePlugins!==false)?bundledPluginsForProject(p):[]},null,2);
 files.push({path:projectMetaPath,text:metaText,_stable:metaStable});
 if(!dirs.includes(".questforge")) dirs.push(".questforge");
