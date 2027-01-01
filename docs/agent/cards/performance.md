@@ -16,24 +16,11 @@
 
 ## Методика
 
-- Стенд: `docs/agent/plans/optimization/bench-snippet.js` (без сохранения состояния;
-  для `commit` — `save()` no-op, undo/redo/поля восстанавливаются; `syncFolder` — мок
-  `window.QF.saveProjectFolder` с восстановлением `localStorage`).
-- Окружение: Linux x86_64 (CachyOS, kernel 7.4.0), Chromium 159.0.8154.112,
-  `--headless=new --no-sandbox --disable-gpu --window-size=1400,900`, реальные таймеры
-  (CDP `Runtime.evaluate` с `awaitPromise`, без `--virtual-time-budget`); 3 прогона,
-  медиана; разброс медиан обычно ≤15% (мелкие <0.2 мс шумят).
-- Сценарии (0.1 = 1 мс): **S** — встроенный проект (2 квеста, 92 блока); **M** — 50 квестов,
-  активный 21 блок; **L** — 200 квестов, активный 105 блоков. `treeSearch` — полный цикл
-  «ввёл строку → `renderTree()` → очистил → `renderTree()`» (два рендера дерева).
-- Сборки: desktop `bash scripts/prepare-web.sh`, mobile `QF_TARGET=android bash scripts/prepare-web.sh`
-  (в mobile нет `renderRight`, рендерится активная вкладка/шторка; mobile-сборка
-  замерена в Chromium, не в WebKitGTK — цифры ориентировочные, сравнивать «до/после» одинаково).
-- Старт: временная копия `dist/index.html` с меткой `performance.now()` в обёртке `renderAll`
-  и `MutationObserver` на появлении карточек `#projGrid/#projList`; первый запуск — свежий
-  профиль (сид встроенных проектов), повторный — `location.reload()` в том же профиле.
-- `syncFolder`: `syncProjectFolder` в L с мок-функцией вместо записи на диск (число файлов
-  и чистое JS-время).
+- Стенд: `docs/agent/plans/optimization/bench-snippet.js` (без сохранения; `commit` с `save()` no-op, `syncFolder` — мок `window.QF.saveProjectFolder`).
+- Окружение: Linux x86_64, Chromium 159 headless (`--no-sandbox --disable-gpu`, реальные таймеры, CDP `Runtime.evaluate`), 3 прогона, медиана (разброс обычно ≤15%, мелкие <0.2 мс шумят).
+- Сценарии: **S** — встроенный (2 квеста, 92 блока); **M** — 50 квестов, активный 21 блок; **L** — 200 квестов, активный 105 блоков. `treeSearch` — ввод+очистка = 2×`renderTree()`.
+- Сборки desktop/mobile (`prepare-web.sh` / `QF_TARGET=android`); mobile замерена в Chromium (не WebKitGTK), сравнивать «до/после» одинаково.
+- Старт: временная копия `dist/index.html` с меткой `performance.now()` вокруг `renderAll` + `MutationObserver` на `#projGrid/#projList`; первый запуск — свежий профиль, повторный — `reload()`.
 
 ## Базовые метрики «до» (мс, медиана)
 
@@ -132,17 +119,27 @@ commit без opts — полный рендер для редких струк�
 бейдж и открытую вкладку XML/Проблем; `hq/tq` — дебаунс 90 мс, очистка сразу.
 `paintText` не мемоизировался (0.2 мс на длинную строку, выигрыш не подтверждён).
 
-## Наблюдения для этапов 2–4
+## Этап 2: undo/сохранение/папка — «после» (2027-01-01)
 
-- `snap`/`stringifyS` ≤0.5 мс даже в L; основной стоимостью был DOM-рендер, что
-  подтвердил этап 1 (scoped-правка ≤0.5 мс).
-- `syncProjectFolder` в L формирует 201 файл (8–9 мс без диска; реальная запись
-  всех файлов в папку дороже) — цель этапа 2 «запись только изменённого».
-- `inputTafront` на 7,5 тыс. символов — 4–8 мс на input (этап 3); разбор:
-  `applyVisibleEdit` ~1.8 мс, `paintText` ~0.2, `innerHTML` ~0.4, остальное —
-  чтение `scrollTop`/layout.
-- Шрифт (1 МБ woff2) и base64 в web-артефактах — главный вес web; release-бинарник
-  13.1 МБ без `[profile.release]` (этап 4).
+Undo-стек (L: 200 квестов, активный 105 блоков, остальные по 5): 60 полных `snap()` = 10.31 МБ (71×S, ~150 КБ/снап, S=151 КБ), CPU `snap` 0.5 мс — типизированный undo не внедрялся (CPU не проблема; память отмечена, риск/выгода не оправданы; решение можно пересмотреть при жалобах на память).
+
+Сохранение: `save()` дебаунс 250 мс → localStorage в idle (`requestIdleCallback`, timeout 500 мс, fallback setTimeout); синхронный flush `qfFlushSave()` на `beforeunload`/`pagehide` (+ `visibilitychange→hidden` на mobile). Ошибка квоты — toast один раз до успешной записи + индикатор «Не сохранено» (не молча).
+
+`syncProjectFolder` (мок `window.QF.saveProjectFolder`, L 201 файл):
+
+| Сценарий | До | После |
+|---|---:|---:|
+| первый sync | 201 файл / 8.6 мс | 201 файл / 11.3 мс |
+| без изменений | 201 файл / 8.6 мс | 0 вызовов FS / 7.6 мс |
+| 1 блок изменён | 201 файл / 8.6 мс | 2 файла (`quest.xml` + `project.json`) / 6.7 мс |
+| удалён квест | 201 файл + stale | 1 файл (`project.json`) + stale / 6.4 мс |
+
+Коалесинг записи в папку: 500 мс. `project.json` пишется только при изменении stable-содержимого (без `exportedAt`). Дублирующий `localStorage.setItem` в конце `syncProjectFolder` убран.
+
+## Наблюдения для этапов 3–4
+
+- `inputTafront` на 7,5 тыс. символов — 4–8 мс на input (этап 3): `applyVisibleEdit` ~1.8 мс, `paintText` ~0.2, `innerHTML` ~0.4, остальное — layout/`scrollTop`.
+- Шрифт (1 МБ woff2) и base64 в web-артефактах — главный вес web; release-бинарник 13.1 МБ без `[profile.release]` (этап 4).
 
 ## Связи
 

@@ -17,7 +17,7 @@
 
 ```bash
 grep -n 'const LS=\|modalStack\|modalGuard\|trashSel' reference/src/shared/31-registry-runtime.js
-grep -n 'function load\|function snap\|function commit\|function save\|function syncProjectFolder\|function seed\|function cloneIds\|qfScheduleIdle\|refreshDlQuest' reference/src/shared/39-plugin-shared.js
+grep -n 'function load\|function snap\|function commit\|function save\|function qfFlushSave\|function syncProjectFolder\|function seed\|function cloneIds\|qfScheduleIdle\|refreshDlQuest' reference/src/shared/39-plugin-shared.js
 grep -n 'function renderCommitRegions\|function refreshBlock\|function refreshTreeQuestRow\|function refreshCanvasHead' reference/src/desktop/60-ui*.js reference/src/mobile/60-ui*.js
 grep -n 'setSel\|clearSel\|syncCanvasSel\|pruneSel\|const ui=' reference/src/desktop/32-editor-state.js reference/src/mobile/32-editor-state.js
 grep -n 'defaultUiState\|normalizeUiState\|resetAllSettings\|normalizeSettings' reference/src/desktop/40-plugins.js reference/src/mobile/40-plugins.js
@@ -30,11 +30,11 @@ grep -n 'defaultUiState\|normalizeUiState\|resetAllSettings\|normalizeSettings' 
 | `reference/src/shared/31-registry-runtime.js` | `LS`, `modalStack/modalGuard/trashSel`, `captureTextFocus/restoreTextFocus` |
 | `reference/src/desktop/32-editor-state.js` | `ALL_CATS`, `S/sel/selIds/dragCtx/...`, `ui(rtab)`, `setSel/clearSel/syncCanvasSel/pruneSel` |
 | `reference/src/mobile/32-editor-state.js` | `S/touchDrag/tdTimer`, `ui(mtab/sheet)` |
-| `reference/src/shared/39-plugin-shared.js` | `sanitizeProjectForExport/normalizeImportedProject/bundledProjectsSeed/seed`, `load/snap/restore/commit/undo/redo`, `save/queueFolderSave`, `projectPaths/syncProjectFolder`, шрифты, `openProjectSettings/openSettings/openNewProjectModal`, дерево/квест helpers, `cloneIds` |
+| `reference/src/shared/39-plugin-shared.js` | `sanitizeProjectForExport/normalizeImportedProject/bundledProjectsSeed/seed`, `load/snap/restore/commit/undo/redo`, `save/_qfWriteLocal/qfFlushSave/queueFolderSave`, `projectPaths/syncProjectFolder` (инкрементальная запись), шрифты, `openProjectSettings/openSettings/openNewProjectModal`, дерево/квест helpers, `cloneIds` |
 | `reference/src/desktop/40-plugins.js` | `defaultUiState/normalizeUiState/restoreUiState/syncUiState`, `resetAllSettings/normalizeSettings`, `openEditorSettingsChoice`, `topSelected`, bundled globals |
 | `reference/src/mobile/40-plugins.js` | то же (mobile-варианты) + `openUiEditorMobile`, `syncCanvasSel/pruneSel/walkSkip` |
 | `reference/src/desktop/60-ui1.js` / `reference/src/mobile/60-ui2.js` | корзина/удаление проектов, модалки, `requestModalClose` |
-| `reference/src/desktop/60-ui4.js` / `reference/src/mobile/60-ui5.js` | `beforeunload` (persist/sync) |
+| `reference/src/desktop/60-ui4.js` / `reference/src/mobile/60-ui5.js` | `beforeunload`/`pagehide` (+ `visibilitychange` на mobile) — flush local + folder sync |
 
 ## Инварианты
 
@@ -42,9 +42,10 @@ grep -n 'defaultUiState\|normalizeUiState\|resetAllSettings\|normalizeSettings' 
 - Нет фантомного «Мой проект»: пустой `S.projects` валиден; `afterProjectRemoved` оставляет `pid/qid=null`.
 - Корзина: `trashPurge()` по `S.trashDays`; массовый выбор `trashSel` (`trashKey = deletedAt|project.id`); подтверждения через `openLayerConfirm`/стек модалок (отмена снимает только слой).
 - `commit(fn, opts?)`: снимок `snap()`, undo (лимит 60), сброс redo, `fn()`, `pruneSel()`, `modified`, `save()`, `qfSyncUndoBtns()`. Без `opts` — полный `renderAll()` (редкие структурные/проектные операции, undo/redo). С `opts` — target `renderCommitRegions(o)` точечно обновляет регионы (`block`/`canvas`/`head`/`tree`/`treeRow`/`dlQuest`/`right`/`sheet`/`badges`), затем `qfScheduleIdle()` (140 мс: бейдж проблем + открытая XML/Проблемы). Перед `fn` сбрасываются `_aqHas` и `_valCache`. Контракт регионов — этап 1 плана оптимизации.
-- `save()` дебаунс 250 мс → localStorage; при `p.dir` ставит `queueFolderSave` → `syncProjectFolder`.
-- `projectPaths` собирает XML-пути проекта; `syncProjectFolder` пишет/удаляет stale (через `window.QF.saveProjectFolder` или `__TAURI__`).
-- При `beforeunload` состояние пишется в localStorage и (при папке) синхронизируется.
+- `save()` ставит индикатор «Сохранение…», дебаунс 250 мс → запись localStorage в idle (`requestIdleCallback`, fallback timeout 500/0 мс) через `_qfWriteLocal()`; при `p.dir` после записи планирует `queueFolderSave` (debounce 500 мс, коалесинг по `folderSaveGen`) → `syncProjectFolder`. Ошибка квоты localStorage не глотается: один toast «Не удалось сохранить локально…» до успешной записи и индикатор «Не сохранено».
+- `persistSNow()`/`persistUiState()` — синхронная запись localStorage (quota-aware), отменяют pending idle-write, но не pending folder-debounce. `qfFlushSave(skipFolder)` — синхронный flush (отменяет debounce/idle, пишет localStorage, при успехе ставит folder-save или «Сохранено»).
+- `projectPaths` собирает XML-пути проекта; `syncProjectFolder` пишет только изменённые файлы и удаляет stale (кэш содержимого в `p._diskCache`, non-enumerable; `project.json` сравнивается по stable-содержимому без `exportedAt`), пропускает FS-вызов при пустом diff. Запись через `window.QF.saveProjectFolder` или `__TAURI__`; дублирующей записи localStorage в конце нет.
+- При `beforeunload`/`pagehide` (desktop+mobile) и `visibilitychange→hidden` (mobile) состояние синхронно пишется в localStorage (`qfFlushSave(true)`) и при `p.dir` выполняется best-effort `syncProjectFolder`.
 - Проект: `{id,name,tree,modified,dir?,diskFiles?,plugins?,builtin?}`; квест: `file,title,npc,daily,gate,steps`.
 - Встроенные проекты: папка-экспорт `data/projects/builtin/<имя>/.questforge/project.json` → сборка вшивает `BUNDLED_PROJECTS` (маркеры в target `40-plugins.js`); `seed()` берёт их через `normalizeImportedProject`, выдаёт новые id и ставит `builtin:true`. Создаются только при первом запуске (пустой localStorage), далее обычные редактируемые/удаляемые; `builtin` не экспортируется (`sanitizeProjectForExport`) и снимается при дублировании; на карточке — бейдж «Встроенный» (`renderHome`).
 - Настройки UI/вида в `S`/`ui`, нормализуются `normalizeSettings/normalizeUiState` (target 40) и применяются `qfApplyUiRootAttrs()` (`shared/45-ui-settings.js`).
