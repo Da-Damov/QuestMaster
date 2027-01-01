@@ -8,7 +8,7 @@
 
 - `shared/39-plugin-shared.js`: `commit(fn)` = `snap()` → `fn()` → `pruneSel()` → `save()` →
   `renderAll()`. Все мутации идут через него.
-- `desktop/60-ui1.js` / `mobile/60-ui2.js`: `renderAll()` — `_valCache=null`, `_aqHas=false`,
+- `desktop/60-ui1.js` / `mobile/60-ui1.js`: `renderAll()` — `_valCache=null`, `_aqHas=false`,
   `qfApplyUiRootAttrs()`, переключение home/editor (+ `uied`), `renderHome` либо
   `renderCanvas()+renderTree()+renderRight()` (mobile: `renderTabContent`, `renderPalette`,
   шторка `#sheetBody`), `#dl-quest`, `syncUiEditorControls`.
@@ -25,6 +25,32 @@
   (`hq`/`tq`/`pq`) вызывает `renderHome()`/`renderTree()`/`filterPalette()` на каждый символ;
   `.tafront` (инспектор текста) на `input` обновляет только подсветку, а `commit` идёт на `change`.
 - `shared/31-registry-runtime.js`: `captureTextFocus/restoreTextFocus` — поиск активного `.tafront`.
+
+## Базовые цифры этапа 0 (2027-01-01, desktop Chromium headless, медиана 3 прогонов)
+
+Полные таблицы и методика — в `cards/performance.md`; здесь только ориентиры для приоритетов:
+
+- Desktop L (200 квестов, активный 105 блоков): `renderAll` 75.1 мс = `renderTree` 37.7 +
+  `renderCanvas` 22.1 + `renderRightPal` 9.3 / `renderRightXml` 14.1; `validate` ≤1 мс,
+  `snap`/`stringifyS` ≤0.5 мс — виноваты DOM-рендеры, а не сериализация/валидатор.
+- Desktop M (50 квестов, активный 21 блок): `renderAll` 27.4, `renderTree` 9.3, `renderCanvas` 5.3;
+  `commitAttr` 26.8 / `commitText` 27.3 мс — то есть стоимость правки ≈ полный `renderAll`.
+- Поиск `tq`: замеренный цикл из двух `renderTree` — M 11.1 мс (~5.5 на нажатие),
+  L 61.8 мс (~31 на нажатие); цель <16 мс на событие в L не выполнена.
+- Mobile (android-сборка в Chromium, не WebKitGTK): L `renderAll` 12.2, `renderTree` 3.9,
+  `renderCanvas` 9.9, `commit` 12–13, поиск 6.4 (два рендера) — архитектура та же, но нет
+  `renderRight` и рендерится только активная вкладка; абсолютные цифры устройства могут отличаться,
+  сравнивать «до/после» в одном окружении.
+- Разведка вызовов: `commit/undo/redo` всегда заканчиваются полным `renderAll()`; основная масса
+  прямых вызовов — в `desktop/60-ui4.js` (~40) и `mobile/60-ui4.js` (~50): навигация/проекты,
+  настройки/UI, модалки. Горячие `change`-правки `qkey`/`fkey` уже не вызывают `renderAll`
+  напрямую (кроме `gate.quest` и невалидного id/file), но полный рендер делает сам `commit`.
+  Два document-обработчика `input` (UI-editor и контентный) — не плодить третьи.
+
+Вывод по приоритету: сначала регионы и точечный `refreshBlock`/строка дерева для `commit`-правок
+(убирают ~27–75 мс с каждой правки), затем дебаунс поиска и отложенные XML/проблемы;
+мемоизацию `paintText` делать только если этапные замеры покажут выигрыш (на этапе 0
+`paintText` строки 7,5 тыс. символов — 0.2 мс).
 
 ## Задачи
 
@@ -90,9 +116,14 @@
      `renderPalette`, `#mnav`, `selbar`; убедиться, что тапы, шторка и свайп-вкладки не теряют
      выделение/фокус;
    - общие изменения — в `shared/`, target-специфичные — в своём target.
-9. Замеры «после» по методике этапа 0 (S/M/L), сравнение с базой в `cards/performance.md`.
-   Ожидаемые цели: правка атрибута/текста в M < 16 мс, поиск < 16 мс, `renderAll` L < 50 мс
-   (если `renderAll` используется реже — отдельно отметить фактическое время горячих операций).
+9. Замеры «после» по методике этапа 0 (S/M/L), сравнение с базой в `cards/performance.md`
+   тем же стендом `bench-snippet.js` (при необходимости расширить его, не меняя методику базы).
+   Цели: правка атрибута/текста в M < 16 мс (база 26.8/27.3), поиск < 16 мс на одно событие
+   (база ~5.5 мс M и ~31 мс L на `renderTree`; в стенде `treeSearch` — два рендера, делить на 2),
+   `renderAll` L < 50 мс (база 75.1). Если `renderAll` после этапа остаётся только на редких
+   операциях — отдельно зафиксировать время горячих операций (`commitAttr/commitText`, поиск),
+   а не гнаться за временем полного рендера. Mobile-цифры сравнивать в том же Chromium-окружении;
+   реальный Android WebView — выборочный смоук перед релизом, не часть этапного замера.
 
 ## Проверки и смоук
 

@@ -59,7 +59,9 @@
    - обязательный `## Входной якорь` с уникальными строками; проверить `grep -c` по каждому якорю
      (кандидаты: `- reference/src/shared/39-plugin-shared.js — function commit(fn){`,
      `- reference/src/desktop/60-ui1.js — function renderAll(){`,
-     `- reference/src/mobile/60-ui2.js — function renderAll(){`);
+     `- reference/src/mobile/60-ui1.js — function renderAll(){`);
+     примечание: фактический `renderAll` mobile на 2027-01-01 — в `mobile/60-ui1.js`
+     (в `mobile/60-ui2.js` только вызовы из `requestModalClose`).
    - таблица базовых метрик (S/M/L), методика замера (ссылка на `bench-snippet.js`), цели,
      дата/машина/сборка; в дальнейшем сюда дописываются цифры «после» каждого этапа.
    Добавить карточку в список карточек `docs/agent/INDEX.md` (следить за лимитом 100 строк).

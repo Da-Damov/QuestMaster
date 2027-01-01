@@ -68,7 +68,7 @@
   (лимит 60) → `fn()` → `pruneSel()` → `save()` → `renderAll()`. `save()` — дебаунс 250 мс →
   `JSON.stringify(S)` в `localStorage` (`LS="questforge_v5"`) и при `p.dir` `queueFolderSave` →
   `syncProjectFolder(p)` (экспортирует ВСЕ квесты/файлы плагинов и перезаписывает все файлы).
-- `desktop/60-ui1.js` / `mobile/60-ui2.js`: `renderAll()` — `_valCache=null`, `_aqHas=false`,
+- `desktop/60-ui1.js` / `mobile/60-ui1.js`: `renderAll()` — `_valCache=null`, `_aqHas=false`,
   `qfApplyUiRootAttrs()`, переключение home/editor/uied, `renderHome` или
   `renderCanvas()+renderTree()+renderRight()`, обновление `#dl-quest`, `syncUiEditorControls`.
 - `desktop/60-ui.js` / `mobile/60-ui.js`: `renderCanvas` (весь `q.steps.map(s=>blkHTML(s))`),
