@@ -7,7 +7,7 @@
 Source of truth — `reference/src/shared/` + `reference/src/<target>/` (desktop/mobile).
 `scripts/assemble.py` детерминированно склеивает shared + target части в монолитный HTML.
 `scripts/prepare-web.sh` собирает source, подставляет YAML-реестр/словари/bundled-плагины
-в зоны `QF-*`, внедряет `bridge.js` перед `</body>`, копирует мост/шрифты в `dist/`.
+и встроенные проекты в зоны `QF-*`, внедряет `bridge.js` перед `</body>`, копирует мост/шрифты в `dist/`.
 
 ## Входной якорь
 
@@ -37,15 +37,15 @@ bash scripts/qf-build-check.sh
 | `reference/src/shared/*.js` | общий JS: `28-text-model-utils.js`, `29-qf-yaml.js`, `31-registry-runtime.js`, `35-plugin-core.js`, `39-plugin-shared.js`, `45-ui-settings.js`, `49-block-render.js`, `50-validate.js`, `50-xml-core.js` |
 | `reference/src/desktop/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` (данные/реестр-заглушка; runtime вынесен в shared) |
 | `reference/src/desktop/32-editor-state.js` | target-состояние (`S/ui/sel*` desktop) |
-| `reference/src/desktop/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` + mutable plugin globals + target UI-state/settings helpers |
+| `reference/src/desktop/40-plugins.js` | маркеры `QF-BUNDLED-PLUGINS-*`/`QF-BUNDLED-PROJECTS-*` + mutable plugin globals + target UI-state/settings helpers |
 | `reference/src/mobile/30-registry-data-state.js` | маркеры `QF-REGISTRY-*`, `QF-DATA-*` |
 | `reference/src/mobile/32-editor-state.js` | target-состояние (`S/ui/touchDrag` mobile) |
-| `reference/src/mobile/40-plugins.js` | маркер `QF-BUNDLED-PLUGINS-*` + mutable plugin globals + target UI-state/settings helpers |
+| `reference/src/mobile/40-plugins.js` | маркеры `QF-BUNDLED-PLUGINS-*`/`QF-BUNDLED-PROJECTS-*` + mutable plugin globals + target UI-state/settings helpers |
 | `reference/src/*/99-tail.html` | `</script></body></html>` (хвост для bridge-инъекции) |
 
 ## Инварианты
 
-- Зоны `QF-REGISTRY-*`, `QF-DATA-*`, `QF-BUNDLED-PLUGINS-*` заменяются целиком;
+- Зоны `QF-REGISTRY-*`, `QF-DATA-*`, `QF-BUNDLED-PLUGINS-*`, `QF-BUNDLED-PROJECTS-*` заменяются целиком;
   маркеры не двигать/не удалять/не добавлять внутрь код.
 - `</body>` — последний значимый тег собранного HTML; мост вставляется перед ним.
 - Реестр берётся из `data/registry.yaml`; отсутствие обязательных маркеров/зон — явная ошибка сборки.
@@ -55,6 +55,9 @@ bash scripts/qf-build-check.sh
   зоны `QF-DATA-*` в source JS-модулях обоих таргетов (правило 8 `AGENTS.md`).
 - Bundled-плагины читаются из `data/plugins/builtin/*/` и `data/plugins/global/*/`
   (манифест YAML + quest-файлы), вшиваются как `const BUNDLED_PLUGINS=[...]`.
+- Встроенные проекты читаются из `data/projects/builtin/*/` (папка-экспорт:
+  `.questforge/project.json` обязателен + XML), вшиваются как `const BUNDLED_PROJECTS=[...]`
+  (`[{folder,data}]`); нет папки/подпапок — пустой список, сборка не ломается.
 - `dist/` — генерируемый артефакт, не коммитится.
 - Сборка зависит от Python 3 + PyYAML (`python3 -c 'import yaml'`).
 - `60-ui.js` таргета разбит на модули `60-ui*.js` (desktop: до `60-ui5.js`, mobile: до `60-ui6.js`); ассемблер склеивает их по basename.
@@ -62,7 +65,7 @@ bash scripts/qf-build-check.sh
 ## Входы, выходы, структуры
 
 - Входы: `reference/src/<target>/*`, `data/registry.yaml`, `data/dictionaries/*.yaml`,
-  `data/plugins/*`, `web/bridge.js`, `reference/fonts/`.
+  `data/plugins/*`, `data/projects/builtin/*`, `web/bridge.js`, `reference/fonts/`.
 - Выходы: `dist/index.html`, `dist/bridge.js`, `dist/fonts/`, именованный web-артефакт
   (`dist/web-version.html` для desktop, `dist/web-mobile.html` для mobile).
 - Именованный web-артефакт самодостаточен: `prepare-web.sh` встраивает woff2 data URI;
@@ -94,6 +97,7 @@ bash scripts/qf-build-check.sh
 | Задача | Где править |
 |---|---|
 | Добавить словарь в сборку | `data/dictionaries/<имя>.yaml` + `scripts/prepare-web.sh` (маппинг) + константа в `QF-DATA-*` в обоих source-модулях |
+| Добавить встроенный проект | папка-экспорт в `data/projects/builtin/<имя>/`; сборка сама вшивает `BUNDLED_PROJECTS` |
 | Поменять теги/атрибуты | `data/registry.yaml` (не source-литерал) |
 | Изменить порядок/состав source-частей | файлы в `reference/src/<target>/` (лексикографический порядок) / `scripts/assemble.py` |
 | Изменить подключение моста | `scripts/prepare-web.sh` (блок внедрения `bridge.js`) |

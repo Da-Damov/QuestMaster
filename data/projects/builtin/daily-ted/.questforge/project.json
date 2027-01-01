@@ -1,0 +1,418 @@
+{
+  "format": "questforge-project",
+  "version": 2,
+  "exportedAt": "2027-01-01T11:06:24.659Z",
+  "project": {
+    "id": "nbnsq8pz",
+    "name": "Ежедневки Теда",
+    "modified": 1798715184659,
+    "plugins": [],
+    "tree": [
+      {
+        "id": "nbo0hcsx",
+        "type": "folder",
+        "name": "Ежедневные",
+        "children": [
+          {
+            "id": "nbhvi57d",
+            "type": "quest",
+            "file": "DailyViking.xml",
+            "title": "Ежедневный квест: Тренировка",
+            "npc": "Viking",
+            "daily": true,
+            "gate": null,
+            "music": "",
+            "steps": [
+              {
+                "id": "nalmvoza",
+                "tag": "step",
+                "attrs": {
+                  "id": "#start"
+                },
+                "children": [
+                  {
+                    "id": "nabst56v",
+                    "tag": "desc",
+                    "attrs": {},
+                    "children": [],
+                    "text": "Хочешь стать сильнее, Наездник? Возвращайся каждый день — задания будут всё сложнее!"
+                  },
+                  {
+                    "id": "naeaor79",
+                    "tag": "option",
+                    "attrs": {
+                      "auto": "dragon_lord_battle_step"
+                    },
+                    "children": [
+                      {
+                        "id": "naciavrm",
+                        "tag": "complete",
+                        "attrs": {
+                          "count": "10"
+                        },
+                        "children": [],
+                        "text": ""
+                      },
+                      {
+                        "id": "naddhhlf",
+                        "tag": "journal",
+                        "attrs": {},
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "nahbr30b",
+                    "tag": "option",
+                    "attrs": {
+                      "auto": "normal_battle_step"
+                    },
+                    "children": [
+                      {
+                        "id": "naf7jmy4",
+                        "tag": "complete",
+                        "attrs": {
+                          "count": "6"
+                        },
+                        "children": [],
+                        "text": ""
+                      },
+                      {
+                        "id": "nag5zfbk",
+                        "tag": "journal",
+                        "attrs": {},
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "naj5xipr",
+                    "tag": "option",
+                    "attrs": {
+                      "auto": "training_step"
+                    },
+                    "children": [
+                      {
+                        "id": "naiuwkaa",
+                        "tag": "journal",
+                        "attrs": {},
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "nak0fvae",
+                    "tag": "option",
+                    "attrs": {
+                      "to": "#close",
+                      "text": "Ок"
+                    },
+                    "children": [],
+                    "text": ""
+                  }
+                ],
+                "text": ""
+              },
+              {
+                "id": "natxdig6",
+                "tag": "killstep",
+                "attrs": {
+                  "id": "training_step"
+                },
+                "children": [
+                  {
+                    "id": "nammgpow",
+                    "tag": "intro",
+                    "attrs": {},
+                    "children": [],
+                    "text": "Для разминки убей 3 пауков!"
+                  },
+                  {
+                    "id": "nank5inb",
+                    "tag": "desc",
+                    "attrs": {},
+                    "children": [],
+                    "text": "Пауки ещё живы."
+                  },
+                  {
+                    "id": "naowipl5",
+                    "tag": "finish",
+                    "attrs": {},
+                    "children": [],
+                    "text": "Молодец! Приходи завтра."
+                  },
+                  {
+                    "id": "napio290",
+                    "tag": "kill",
+                    "attrs": {
+                      "enemy": "Spider",
+                      "count": "3"
+                    },
+                    "children": [],
+                    "text": ""
+                  },
+                  {
+                    "id": "narwjb0r",
+                    "tag": "rewards",
+                    "attrs": {},
+                    "children": [
+                      {
+                        "id": "naq7t2v7",
+                        "tag": "reward",
+                        "attrs": {
+                          "mode": "exp",
+                          "exp": "50"
+                        },
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "naszo4xr",
+                    "tag": "option",
+                    "attrs": {
+                      "to": "#end",
+                      "text": "Ок"
+                    },
+                    "children": [],
+                    "text": ""
+                  }
+                ],
+                "text": ""
+              },
+              {
+                "id": "nb1l83tm",
+                "tag": "killstep",
+                "attrs": {
+                  "id": "normal_battle_step"
+                },
+                "children": [
+                  {
+                    "id": "nauht48w",
+                    "tag": "intro",
+                    "attrs": {},
+                    "children": [],
+                    "text": "Ты окреп! Теперь одолей 3 Страйкеров."
+                  },
+                  {
+                    "id": "nav23a38",
+                    "tag": "desc",
+                    "attrs": {},
+                    "children": [],
+                    "text": "Страйкеры ждут."
+                  },
+                  {
+                    "id": "nawfxf2s",
+                    "tag": "finish",
+                    "attrs": {},
+                    "children": [],
+                    "text": "Вот это сила! До завтра."
+                  },
+                  {
+                    "id": "naxdg53i",
+                    "tag": "kill",
+                    "attrs": {
+                      "enemy": "Striker",
+                      "count": "3"
+                    },
+                    "children": [],
+                    "text": ""
+                  },
+                  {
+                    "id": "nazqitui",
+                    "tag": "rewards",
+                    "attrs": {},
+                    "children": [
+                      {
+                        "id": "nayxbom9",
+                        "tag": "reward",
+                        "attrs": {
+                          "mode": "exp",
+                          "exp": "150"
+                        },
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "nb058p21",
+                    "tag": "option",
+                    "attrs": {
+                      "to": "#end",
+                      "text": "Ок"
+                    },
+                    "children": [],
+                    "text": ""
+                  }
+                ],
+                "text": ""
+              },
+              {
+                "id": "nbaan6b0",
+                "tag": "killstep",
+                "attrs": {
+                  "id": "dragon_lord_battle_step"
+                },
+                "children": [
+                  {
+                    "id": "nb2a79a6",
+                    "tag": "intro",
+                    "attrs": {},
+                    "children": [],
+                    "text": "Ты готов к главному: сразись с [FF0000]Повелителем Драконов[-]!"
+                  },
+                  {
+                    "id": "nb383gsi",
+                    "tag": "desc",
+                    "attrs": {},
+                    "children": [],
+                    "text": "Тиран ещё жив."
+                  },
+                  {
+                    "id": "nb4r96dw",
+                    "tag": "finish",
+                    "attrs": {},
+                    "children": [],
+                    "text": "Невероятно! Ты легенда, Наездник Дракона."
+                  },
+                  {
+                    "id": "nb5mfvf0",
+                    "tag": "kill",
+                    "attrs": {
+                      "enemy": "DragonLord",
+                      "count": "1"
+                    },
+                    "children": [],
+                    "text": ""
+                  },
+                  {
+                    "id": "nb845met",
+                    "tag": "rewards",
+                    "attrs": {},
+                    "children": [
+                      {
+                        "id": "nb67kw91",
+                        "tag": "reward",
+                        "attrs": {
+                          "mode": "exp",
+                          "exp": "500"
+                        },
+                        "children": [],
+                        "text": ""
+                      },
+                      {
+                        "id": "nb7zxmzw",
+                        "tag": "reward",
+                        "attrs": {
+                          "mode": "item",
+                          "item": "Gold Coin",
+                          "count": "10"
+                        },
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "nb9w9oq6",
+                    "tag": "option",
+                    "attrs": {
+                      "to": "#end",
+                      "text": "Ок"
+                    },
+                    "children": [],
+                    "text": ""
+                  }
+                ],
+                "text": ""
+              },
+              {
+                "id": "nbde0b9p",
+                "tag": "step",
+                "attrs": {
+                  "id": "#end"
+                },
+                "children": [
+                  {
+                    "id": "nbbrghkh",
+                    "tag": "desc",
+                    "attrs": {},
+                    "children": [],
+                    "text": "Отдыхай. Завтра будет новое испытание!"
+                  },
+                  {
+                    "id": "nbcy4wmc",
+                    "tag": "option",
+                    "attrs": {
+                      "to": "#close",
+                      "text": "Ок"
+                    },
+                    "children": [],
+                    "text": ""
+                  }
+                ],
+                "text": ""
+              },
+              {
+                "id": "nbg48snz",
+                "tag": "step",
+                "attrs": {
+                  "id": "#end_dark_side"
+                },
+                "children": [
+                  {
+                    "id": "nbekkgaa",
+                    "tag": "desc",
+                    "attrs": {},
+                    "children": [],
+                    "text": "Пока, Наездник Дракона. Был рад повидаться!"
+                  },
+                  {
+                    "id": "nbfd3bd5",
+                    "tag": "option",
+                    "attrs": {
+                      "to": "#close",
+                      "text": "Ок"
+                    },
+                    "children": [],
+                    "text": ""
+                  }
+                ],
+                "text": ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "bundledPlugins": [
+    {
+      "name": "System",
+      "version": "1.0.0",
+      "origin": "builtin",
+      "global": true,
+      "manifest": {
+        "name": "System",
+        "version": "1.0.0",
+        "author": "QuestForge",
+        "description": "Системные встроенные блоки редактора (core-теги реестра).",
+        "blocks": [],
+        "quests": [],
+        "registry": "registry.yaml"
+      },
+      "questFiles": {}
+    }
+  ]
+}

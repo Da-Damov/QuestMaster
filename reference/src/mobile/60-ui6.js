@@ -8,7 +8,7 @@
  $("#dl-npc").innerHTML=NPC.map(([k,ru])=>`<option value="${k}">${ru}</option>`).join("");
  restoreUiState();
  renderAll();
- if(fresh)toast("Демо-проекты загружены. Всё сохраняется локально.");
+ if(fresh&&S.projects.length)toast("Встроенные проекты загружены. Всё сохраняется локально в браузере.");
   if(!NPC.length&&!MOBS.length&&!ITEMS.length&&!RECIPES.length)toast("Словари не загружены: пикеры будут пустыми");
  if(!S.settingsSeen){openSettings();}
 })();

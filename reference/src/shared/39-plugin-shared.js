@@ -125,57 +125,57 @@ renderAll();
 if(showModal){toast(`Плагины обновлены: ${res.loaded.length}${res.failed?` · ошибок: ${res.failed}`:""}`);openPlugins()}
 return true;
 }
+function sanitizeProjectForExport(p){
+  return JSON.parse(JSON.stringify(p,(k,v)=>{
+    if(k==="dir"||k==="diskFiles"||k==="builtin") return undefined;
+    return v;
+  }));
+}
+function normalizeImportedProject(p){
+  if(!p||typeof p!=="object") return null;
+  const projIn = (p.format==="questforge-project" && p.project && typeof p.project==="object") ? p.project : p;
+  if(!projIn||typeof projIn!=="object"||!Array.isArray(projIn.tree)) return null;
+  const now=Date.now();
+  const out={
+    id: typeof projIn.id==="string"?projIn.id:uid(),
+    name: typeof projIn.name==="string"&&projIn.name.trim()?projIn.name:"Импортированный проект",
+    modified: typeof projIn.modified==="number"?projIn.modified:now,
+    plugins: Array.isArray(projIn.plugins)?projIn.plugins:[],
+    tree: projIn.tree
+  };
+  // preserve known project-level settings (builtin marker is never imported)
+  for(const k of ["disabledGlobalPlugins","enabledGlobalPlugins","globalSeen"]) if(Array.isArray(projIn[k])) out[k]=projIn[k];
+  // ensure ids exist
+  (function walk(arr){
+    for(const n of arr||[]){
+      if(!n||typeof n!=="object") continue;
+      if(!n.id) n.id=uid();
+      if(n.type==="folder"){ if(!Array.isArray(n.children)) n.children=[]; walk(n.children); }
+      else if(n.type==="quest"){
+        if(!Array.isArray(n.steps)) n.steps=[];
+        (function walkNodes(nodes){ for(const bn of nodes||[]){ if(!bn||typeof bn!=="object") continue; if(!bn.id) bn.id=uid(); if(Array.isArray(bn.children)) walkNodes(bn.children); } })(n.steps);
+      }
+    }
+  })(out.tree);
+  return out;
+}
+function bundledProjectsSeed(){
+const list=(typeof BUNDLED_PROJECTS!=="undefined"&&Array.isArray(BUNDLED_PROJECTS))?BUNDLED_PROJECTS:[];
+const projects=[];
+for(const bp of list){
+const p=normalizeImportedProject(bp&&typeof bp==="object"?bp.data:null);
+if(!p)continue;
+p.id=uid(); p.builtin=true;
+if(!p.modified)p.modified=Date.now();
+projects.push(p);
+}
+return projects;
+}
 function seed(){
-const q1=Q("MyQuest.xml","Основной Квест","Wizard",[
-B("step",{id:"#start"},[B("intro",{},[],"Привет, [FFAA00]как дела[-]?"),B("desc",{},[],"[FFAA00]Рад[-] тебя снова видеть! Как дела?"),B("option",{to:"bad_mood_step",text:"[FF0000]Плохо[-]"}),B("option",{to:"good_mood_step",text:"[00FF00]Норм[-]"},[B("journal")]),B("option",{to:"#close",text:"Ок"})]),
-B("step",{id:"good_mood_step"},[B("intro",{},[],"Это хорошо, что хорошо.\nУ меня есть одно плёвое заданьеце для тебя. Готов ли его выполнить?"),B("desc",{},[],"Снова ты?\nМоё предложение всё ещё актуально. Готов приступить?"),B("option",{to:"spider_hunt_step",text:"Да"},[B("journal")]),B("option",{to:"#start",text:"Назад"})]),
-B("step",{id:"spider_hunt_step"},[
-B("desc",{},[],"Хорошо. Попробуй убить парочку пауков для разминки. Также принеси мне яблочко, а то я уж больно проголодался"),
-B("item",{name:"Apple",count:"1"}),B("option",{to:"#close",text:"Ок"}),
-B("rewards",{type:"Display"},[B("reward",{mode:"exp",exp:"300"}),B("row",{},[B("reward",{mode:"item",item:"Axe",count:"5"}),B("reward",{mode:"recipe",recipe:"Sunshard Paula",type:"Table"})])]),
-B("label",{location:"HUD"},[B("persist"),B("position",{x:"-200",y:"-300"}),B("scale",{x:"24",y:"24"})],"[FFAA00]Цель:[-] 2 паука и яблоко"),
-B("info",{},[B("kill",{enemy:"Spider",count:"2"}),B("collect",{item:"Apple",count:"1"}),B("label",{},[],"Яблоко: "),B("item",{name:"Apple",count:"1"})]),
-B("option",{auto:"after_hunt_step",check:"0.5"},[B("kill",{enemy:"Spider",count:"2"}),B("collect",{item:"Apple",count:"1"}),B("notify",{},[],"[00FF00]Задание выполнено![-]\nВернись к Волшебнику!")])]),
-B("step",{id:"after_hunt_step"},[B("desc",{},[],"Отлично! Ты справился"),B("option",{to:"spider_hunt_step",text:"Уйти"}),B("option",{to:"go_to_warrior_step",text:"Ок"},[B("remove",{item:"Apple",count:"1"}),B("reward",{mode:"exp",exp:"300"}),B("reward",{mode:"item",item:"Axe",count:"5"}),B("reward",{mode:"recipe",recipe:"Sunshard Paula",type:"Table"})]),B("info",{},[B("label",{},[],"Вернись к Волшебнику и скажи, что ты убил всех пауков")])]),
-B("step",{id:"go_to_warrior_step"},[B("desc",{},[],"На этом пока что всё. Сходи к Аарону, может быть, у него есть что-то для тебя"),B("option",{to:"#close",text:"Ок"}),B("info",{},[B("label",{},[],"Выполни поручение от Аарона")]),B("option",{auto:"return_from_warrior_step"},[B("complete",{quest:"Маленькая Проблемка",step:"after_aragog_step"})])]),
-B("step",{id:"return_from_warrior_step"},[B("desc",{},[],"Аарон сказал, ты отлично справился! Держи награду, Наездник Дракона."),B("option",{to:"#end",text:"Спасибо"},[B("reward",{mode:"exp",exp:"200"})])]),
-B("step",{id:"bad_mood_step"},[B("intro",{},[],"Очень жаль! Крепись там"),B("desc",{},[],"Понимаю, что тебе сейчас не хорошо, крепись там!"),B("option",{to:"brew_health_potion_step",text:":("},[B("journal")]),B("option",{to:"#start",text:"Назад"})]),
-B("step",{id:"brew_health_potion_step"},[B("desc",{},[],"Могу предложить тебе сварить Зелье Здоровья. Это должно помочь поднять тебе настроение."),B("label",{},[],"Вот рецепт:"),B("recipe",{name:"Health Potion",type:"Cauldron"}),B("row",{},[B("label",{},[],"Скрафти Котел"),B("item",{name:"Cauldron",count:"0"}),B("label",{},[],"и помести:")]),B("row",{},[B("item",{name:"Lilia Flower",count:"1"}),B("item",{name:"water",count:"1"}),B("item",{name:"Energy",count:"1"})]),B("info",{},[B("label",{},[],"Свари Зелье Здоровья по рецепту. После приготовления подойди к Волшебнику!")]),B("option",{auto:"drink_potion_step"},[B("collect",{item:"Health Potion",count:"1"})])]),
-B("consumestep",{id:"drink_potion_step"},[B("intro",{},[],"Теперь выпей это Зелье! Тебе сразу же полегчает"),B("desc",{},[],"Давай пей. Чего ты ждёшь?"),B("finish",{},[],"Вот видишь. Я прямо вижу, как ты стал здоровее выглядеть!"),B("consume",{target:"Player",item:"Health Potion",count:"1"}),B("rewards",{},[B("reward",{mode:"exp",exp:"50"})]),B("option",{to:"#end_dark_side",text:"Ок"})]),
-B("step",{id:"#end"},[B("desc",{},[],"Прощай, Наездник Дракона! Рад был повидаться"),B("option",{to:"#close",text:"Ок"})]),
-B("step",{id:"#end_dark_side"},[B("desc",{},[],"Пока, Наездник Дракона. Был рад повидаться!"),B("option",{to:"#close",text:"Ок"})])
-]);
-const q2=Q("WarriorFirstQuest.xml","Маленькая Проблемка","Warrior",[
-B("step",{id:"#start"},[B("desc",{},[],"Привет, Наездник Дракона. Полагаю, тебя послал Волшебник. Чтож, у меня есть для тебя небольшое заданьеце"),B("option",{to:"small_problem_step",text:"?"},[B("journal")]),B("option",{to:"#close",text:"Ок"})]),
-B("step",{id:"small_problem_step"},[B("desc",{},[],"Говорят, на дне земных провалов растут самые вкусные яблочки. Но там сидит огромный паук — [FF0000]Арагог[-]. Я даже мелких паучков страшусь! Поможешь?"),B("rewards",{type:"Display"},[B("reward",{mode:"exp",exp:"500"}),B("reward",{mode:"item",item:"Gold Coin",count:"30"})]),B("option",{to:"before_aragog_step",text:"Да"})]),
-B("step",{id:"before_aragog_step"},[B("desc",{},[]),B("label",{},[],"[FF0000]А-А-А-А! ОН УЖЕ ЗДЕСЬ![-]\nКто не спрятался — я не виноват!"),B("option",{to:"battle_aragog_step",text:"!!!"})]),
-B("step",{id:"battle_aragog_step"},[
-B("fade",{start:"3",delay:"1.5",reverse:"1"},[B("color",{name:"white"})]),
-B("info",{},[B("label",{},[],"Убей [FF0000]Арагога[-]"),B("kill",{enemy:"GiantSpider",count:"1"})]),
-B("label",{location:"HUD"},[B("persist"),B("lerp",{loop:"false",reverse:"false",speed:"2",start:"0",wait:"0"},[B("from",{},[B("scale",{x:"50",y:"50"}),B("position",{x:"-1300",y:"0"}),B("rotation",{angle:"0"})]),B("to",{},[B("scale",{x:"50",y:"50"}),B("position",{x:"1300",y:"0"}),B("rotation",{angle:"0"})])])],"[FF0000]АРАГОГ УЖЕ ЗДЕСЬ![-]"),
-B("option",{auto:"#close"},[B("clearmobs"),B("spawnmobs",{value:"false"}),B("spawn",{mob:"GiantSpider",distance:"3"})]),
-B("option",{auto:"after_battle_aragog_step"},[B("kill",{enemy:"GiantSpider",count:"1"}),B("spawn",{mob:"Warrior",distance:"5"})]),
-B("option",{auto:"battle_aragog_step",start:"3"},[B("delay",{sec:"3"}),B("existmobs",{name:"GiantSpider"},[B("inverse")])])]),
-B("step",{id:"after_battle_aragog_step"},[B("desc",{},[],"Да ты мне жизнь спас! Держи, ты заслужил"),B("rewards",{type:"Award"},[B("reward",{mode:"exp",exp:"500"}),B("reward",{mode:"item",item:"Gold Coin",count:"30"})]),B("option",{to:"after_aragog_step",text:"Ок"},[B("reward",{mode:"exp",exp:"500"}),B("reward",{mode:"item",item:"Gold Coin",count:"30"})]),B("info",{},[B("label",{},[],"Скажи Аарону, что ты убил Арагога")])]),
-B("step",{id:"after_aragog_step"},[B("desc",{},[],"Пока, и ещё раз спасибо за помощь"),B("option",{to:"#close",text:"Ок"},[B("spawnmobs",{value:"true"}),B("attention")]),B("info",{},[B("label",{},[],"Иди к Волшебнику и проверь, есть ли у него задания")])]),
-B("step",{id:"#end"},[B("desc",{},[],"Текст шага"),B("option",{to:"#close",text:"Ок"})]),
-B("step",{id:"#end_dark_side"},[B("desc",{},[],"Пока, Наездник Дракона. Был рад повидаться!"),B("option",{to:"#close",text:"Ок"})])
-],{gate:{quest:"Основной Квест",step:"go_to_warrior_step"}});
-const q3=Q("DailyViking.xml","Ежедневный квест: Тренировка","Viking",[
-B("step",{id:"#start"},[B("desc",{},[],"Хочешь стать сильнее, Наездник? Возвращайся каждый день — задания будут всё сложнее!"),
-B("option",{auto:"dragon_lord_battle_step"},[B("complete",{count:"10"}),B("journal")]),
-B("option",{auto:"normal_battle_step"},[B("complete",{count:"6"}),B("journal")]),
-B("option",{auto:"training_step"},[B("journal")]),B("option",{to:"#close",text:"Ок"})]),
-B("killstep",{id:"training_step"},[B("intro",{},[],"Для разминки убей 3 пауков!"),B("desc",{},[],"Пауки ещё живы."),B("finish",{},[],"Молодец! Приходи завтра."),B("kill",{enemy:"Spider",count:"3"}),B("rewards",{},[B("reward",{mode:"exp",exp:"50"})]),B("option",{to:"#end",text:"Ок"})]),
-B("killstep",{id:"normal_battle_step"},[B("intro",{},[],"Ты окреп! Теперь одолей 3 Страйкеров."),B("desc",{},[],"Страйкеры ждут."),B("finish",{},[],"Вот это сила! До завтра."),B("kill",{enemy:"Striker",count:"3"}),B("rewards",{},[B("reward",{mode:"exp",exp:"150"})]),B("option",{to:"#end",text:"Ок"})]),
-B("killstep",{id:"dragon_lord_battle_step"},[B("intro",{},[],"Ты готов к главному: сразись с [FF0000]Повелителем Драконов[-]!"),B("desc",{},[],"Тиран ещё жив."),B("finish",{},[],"Невероятно! Ты легенда, Наездник Дракона."),B("kill",{enemy:"DragonLord",count:"1"}),B("rewards",{},[B("reward",{mode:"exp",exp:"500"}),B("reward",{mode:"item",item:"Gold Coin",count:"10"})]),B("option",{to:"#end",text:"Ок"})]),
-B("step",{id:"#end"},[B("desc",{},[],"Отдыхай. Завтра будет новое испытание!"),B("option",{to:"#close",text:"Ок"})]),
-B("step",{id:"#end_dark_side"},[B("desc",{},[],"Пока, Наездник Дракона. Был рад повидаться!"),B("option",{to:"#close",text:"Ок"})])
-],{daily:true});
-const now=Date.now();
-const p1={id:uid(),name:"Кампания Волшебника",modified:now,plugins:[],tree:[F("Акт 1 — Знакомство",[F("Волшебник",[q1]),F("Аарон",[q2])]),F("Акт 2 — Испытания",[])]};
-const p2={id:uid(),name:"Ежедневки Теда",modified:now-86400000,plugins:[],tree:[F("Ежедневные",[q3])]};
-return {projects:[p1,p2],pid:p1.id,qid:q1.id,theme:"dark"};
+const projects=bundledProjectsSeed();
+const first=projects[0]||null;
+const q=first?allQuests(first.tree)[0]?.q:null;
+return {projects,pid:first?first.id:null,qid:q?q.id:null,theme:"dark"};
 }
 const LS_FONTS="questforge_v5_fonts";
 const BUNDLED_FONTS=[

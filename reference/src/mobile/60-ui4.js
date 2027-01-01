@@ -156,7 +156,7 @@ case"snip-apply":{if(!_snipPending)break; const pending=_snipPending; _snipPendi
   case"proj-rename":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;openPrompt("Имя проекта",p.name,"Сохранить",v=>{if(v.trim()){p.name=v.trim();p.modified=Date.now();save();renderAll()}},{setting:"confirmRenameProject",text:"Изменения в имени проекта не сохранены. Выйти без сохранения?"});break}
   case"proj-dup":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;
    askDup("Дублировать проект",`Вы точно хотите продублировать проект «${p.name}»?`,"Дублировать",()=>{
-   const c=clone(p);c.id=uid();c.name=p.name+" (копия)";c.modified=Date.now();delete c.dir;delete c.diskFiles;
+   const c=clone(p);c.id=uid();c.name=p.name+" (копия)";c.modified=Date.now();delete c.dir;delete c.diskFiles;delete c.builtin;
    (function reid(arr){for(const n of arr){n.id=uid();if(n.type==="folder")reid(n.children);else if(n.type==="quest")walkBlk(n.steps,x=>x.id=uid())}})(c.tree);
    S.projects.push(c);save();renderAll();toast("Проект продублирован")});break}
   case"open-trash":openTrash();break;

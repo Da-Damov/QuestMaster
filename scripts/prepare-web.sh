@@ -155,6 +155,33 @@ if not m:
 html = html[:m.start()] + '/*QF-BUNDLED-PLUGINS-BEGIN*/\n' + new + '\n/*QF-BUNDLED-PLUGINS-END*/' + html[m.end():]
 print('  [ok] BUNDLED_PLUGINS (маркеры): ' + str(len(bundled)))
 
+# ── встроенные проекты ──
+projects = []
+pbase = D/'projects'/'builtin'
+if pbase.exists():
+    for pdir in sorted([p for p in pbase.iterdir() if p.is_dir()]):
+        meta = pdir/'.questforge'/'project.json'
+        if not meta.exists():
+            print(f'  [!] builtin project {pdir.name}: нет .questforge/project.json')
+            continue
+        try:
+            raw = json.loads(meta.read_text(encoding='utf-8'))
+        except Exception as e:
+            raise SystemExit(f'  [!] builtin project {pdir.name}: некорректный JSON ({e})')
+        proj = raw.get('project') if isinstance(raw, dict) and raw.get('format')=='questforge-project' and isinstance(raw.get('project'), dict) else raw
+        if not isinstance(proj, dict) or not isinstance(proj.get('tree'), list):
+            raise SystemExit(f'  [!] builtin project {pdir.name}: project.json без дерева проекта')
+        projects.append({'folder': pdir.name, 'data': raw})
+        print(f'  [ok] builtin project: {pdir.name}')
+
+safe = json.dumps(projects, ensure_ascii=False).replace('<', '\\u003c')
+new = 'const BUNDLED_PROJECTS=' + safe + ';'
+m = re.search(r'/\*QF-BUNDLED-PROJECTS-BEGIN\*/[\s\S]*?/\*QF-BUNDLED-PROJECTS-END\*/', html)
+if not m:
+    raise SystemExit('  [!] BUNDLED_PROJECTS: маркеры /*QF-BUNDLED-PROJECTS-BEGIN*/…/*QF-BUNDLED-PROJECTS-END*/ не найдены в собранном HTML')
+html = html[:m.start()] + '/*QF-BUNDLED-PROJECTS-BEGIN*/\n' + new + '\n/*QF-BUNDLED-PROJECTS-END*/' + html[m.end():]
+print('  [ok] BUNDLED_PROJECTS (маркеры): ' + str(len(projects)))
+
 html = html.replace('</body>', '<script src="./bridge.js"></script>\n</body>')
 pathlib.Path('dist/index.html').write_text(html, encoding='utf-8')
 print('dist/index.html <-', target, '(assembled)')

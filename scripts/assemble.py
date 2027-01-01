@@ -58,6 +58,8 @@ def verify(html: str, target: str) -> None:
         "/*QF-DATA-END*/",
         "/*QF-BUNDLED-PLUGINS-BEGIN*/",
         "/*QF-BUNDLED-PLUGINS-END*/",
+        "/*QF-BUNDLED-PROJECTS-BEGIN*/",
+        "/*QF-BUNDLED-PROJECTS-END*/",
     ]
     for m in required_markers:
         if m not in html:

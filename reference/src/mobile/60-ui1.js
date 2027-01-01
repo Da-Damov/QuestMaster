@@ -17,7 +17,7 @@ function renderHome(){const g=$("#projList");const hq=ui.hq.trim().toLowerCase()
    else lines.push(`<div class="trow" style="padding-left:${dep*10}px">· ${paintText(n.title)}</div>`)}})(p.tree,0);
   return`<div class="pcardP">
    <div class="pthumb">${lines.join("")||'<div class="trow">Пустой проект</div>'}</div>
-   <div class="pbodyP"><h3>${esc(p.name)}</h3>
+   <div class="pbodyP"><h3>${esc(p.name)}${p.builtin?' <span class="plgtag">Встроенный</span>':""}</h3>
     <div class="pmeta">${qcount} ${plural(qcount,"квест","квеста","квестов")} · ${fc} ${plural(fc,"папка","папки","папок")} · ${fmtDate(p.modified)}</div>
     <div class="pacts"><button class="btn primary" data-act="proj-open" data-id="${p.id}">Открыть</button>
      <button class="ibtn" data-act="proj-settings" data-id="${p.id}" title="Настройки проекта"></button>

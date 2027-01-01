@@ -1,0 +1,1525 @@
+{
+  "format": "questforge-project",
+  "version": 2,
+  "exportedAt": "2027-01-01T11:06:24.659Z",
+  "project": {
+    "id": "nbibn8ef",
+    "name": "Кампания Волшебника",
+    "modified": 1798801584659,
+    "plugins": [],
+    "tree": [
+      {
+        "id": "nbllcvnj",
+        "type": "folder",
+        "name": "Акт 1 — Знакомство",
+        "children": [
+          {
+            "id": "nbjc3yzx",
+            "type": "folder",
+            "name": "Волшебник",
+            "children": [
+              {
+                "id": "n8fv4ee3",
+                "type": "quest",
+                "file": "MyQuest.xml",
+                "title": "Основной Квест",
+                "npc": "Wizard",
+                "daily": false,
+                "gate": null,
+                "music": "",
+                "steps": [
+                  {
+                    "id": "n61nss6e",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "#start"
+                    },
+                    "children": [
+                      {
+                        "id": "n5vtj5ir",
+                        "tag": "intro",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Привет, [FFAA00]как дела[-]?"
+                      },
+                      {
+                        "id": "n5wunjqr",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "[FFAA00]Рад[-] тебя снова видеть! Как дела?"
+                      },
+                      {
+                        "id": "n5xrhdxb",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "bad_mood_step",
+                          "text": "[FF0000]Плохо[-]"
+                        },
+                        "children": [],
+                        "text": ""
+                      },
+                      {
+                        "id": "n5z5dozl",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "good_mood_step",
+                          "text": "[00FF00]Норм[-]"
+                        },
+                        "children": [
+                          {
+                            "id": "n5ylne5i",
+                            "tag": "journal",
+                            "attrs": {},
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n60csn8t",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "#close",
+                          "text": "Ок"
+                        },
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "n676tvgv",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "good_mood_step"
+                    },
+                    "children": [
+                      {
+                        "id": "n627fki7",
+                        "tag": "intro",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Это хорошо, что хорошо.\nУ меня есть одно плёвое заданьеце для тебя. Готов ли его выполнить?"
+                      },
+                      {
+                        "id": "n63kx77f",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Снова ты?\nМоё предложение всё ещё актуально. Готов приступить?"
+                      },
+                      {
+                        "id": "n658bb0h",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "spider_hunt_step",
+                          "text": "Да"
+                        },
+                        "children": [
+                          {
+                            "id": "n64vx2up",
+                            "tag": "journal",
+                            "attrs": {},
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n66h7m0x",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "#start",
+                          "text": "Назад"
+                        },
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "n6td39vt",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "spider_hunt_step"
+                    },
+                    "children": [
+                      {
+                        "id": "n68wc7y5",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Хорошо. Попробуй убить парочку пауков для разминки. Также принеси мне яблочко, а то я уж больно проголодался"
+                      },
+                      {
+                        "id": "n69d8qd2",
+                        "tag": "item",
+                        "attrs": {
+                          "name": "Apple",
+                          "count": "1"
+                        },
+                        "children": [],
+                        "text": ""
+                      },
+                      {
+                        "id": "n6asbeie",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "#close",
+                          "text": "Ок"
+                        },
+                        "children": [],
+                        "text": ""
+                      },
+                      {
+                        "id": "n6feb9gy",
+                        "tag": "rewards",
+                        "attrs": {
+                          "type": "Display"
+                        },
+                        "children": [
+                          {
+                            "id": "n6ba4j0b",
+                            "tag": "reward",
+                            "attrs": {
+                              "mode": "exp",
+                              "exp": "300"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n6esvhyw",
+                            "tag": "row",
+                            "attrs": {},
+                            "children": [
+                              {
+                                "id": "n6cx5fkg",
+                                "tag": "reward",
+                                "attrs": {
+                                  "mode": "item",
+                                  "item": "Axe",
+                                  "count": "5"
+                                },
+                                "children": [],
+                                "text": ""
+                              },
+                              {
+                                "id": "n6djdu45",
+                                "tag": "reward",
+                                "attrs": {
+                                  "mode": "recipe",
+                                  "recipe": "Sunshard Paula",
+                                  "type": "Table"
+                                },
+                                "children": [],
+                                "text": ""
+                              }
+                            ],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n6jssd77",
+                        "tag": "label",
+                        "attrs": {
+                          "location": "HUD"
+                        },
+                        "children": [
+                          {
+                            "id": "n6gcfcqe",
+                            "tag": "persist",
+                            "attrs": {},
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n6hu1ilc",
+                            "tag": "position",
+                            "attrs": {
+                              "x": "-200",
+                              "y": "-300"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n6ixa5zs",
+                            "tag": "scale",
+                            "attrs": {
+                              "x": "24",
+                              "y": "24"
+                            },
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": "[FFAA00]Цель:[-] 2 паука и яблоко"
+                      },
+                      {
+                        "id": "n6okedk9",
+                        "tag": "info",
+                        "attrs": {},
+                        "children": [
+                          {
+                            "id": "n6kh9oy1",
+                            "tag": "kill",
+                            "attrs": {
+                              "enemy": "Spider",
+                              "count": "2"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n6l39wa1",
+                            "tag": "collect",
+                            "attrs": {
+                              "item": "Apple",
+                              "count": "1"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n6m44fli",
+                            "tag": "label",
+                            "attrs": {},
+                            "children": [],
+                            "text": "Яблоко: "
+                          },
+                          {
+                            "id": "n6ng2fn8",
+                            "tag": "item",
+                            "attrs": {
+                              "name": "Apple",
+                              "count": "1"
+                            },
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n6s8oqsb",
+                        "tag": "option",
+                        "attrs": {
+                          "auto": "after_hunt_step",
+                          "check": "0.5"
+                        },
+                        "children": [
+                          {
+                            "id": "n6p8yeg6",
+                            "tag": "kill",
+                            "attrs": {
+                              "enemy": "Spider",
+                              "count": "2"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n6qpjtij",
+                            "tag": "collect",
+                            "attrs": {
+                              "item": "Apple",
+                              "count": "1"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n6r0p53d",
+                            "tag": "notify",
+                            "attrs": {},
+                            "children": [],
+                            "text": "[00FF00]Задание выполнено![-]\nВернись к Волшебнику!"
+                          }
+                        ],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "n730u3iu",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "after_hunt_step"
+                    },
+                    "children": [
+                      {
+                        "id": "n6uxlmxy",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Отлично! Ты справился"
+                      },
+                      {
+                        "id": "n6vafelk",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "spider_hunt_step",
+                          "text": "Уйти"
+                        },
+                        "children": [],
+                        "text": ""
+                      },
+                      {
+                        "id": "n7037xnd",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "go_to_warrior_step",
+                          "text": "Ок"
+                        },
+                        "children": [
+                          {
+                            "id": "n6wgadvu",
+                            "tag": "remove",
+                            "attrs": {
+                              "item": "Apple",
+                              "count": "1"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n6xb6o19",
+                            "tag": "reward",
+                            "attrs": {
+                              "mode": "exp",
+                              "exp": "300"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n6yd6y1v",
+                            "tag": "reward",
+                            "attrs": {
+                              "mode": "item",
+                              "item": "Axe",
+                              "count": "5"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n6zf10uq",
+                            "tag": "reward",
+                            "attrs": {
+                              "mode": "recipe",
+                              "recipe": "Sunshard Paula",
+                              "type": "Table"
+                            },
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n72ih13q",
+                        "tag": "info",
+                        "attrs": {},
+                        "children": [
+                          {
+                            "id": "n715mlwg",
+                            "tag": "label",
+                            "attrs": {},
+                            "children": [],
+                            "text": "Вернись к Волшебнику и скажи, что ты убил всех пауков"
+                          }
+                        ],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "n7aaa2uc",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "go_to_warrior_step"
+                    },
+                    "children": [
+                      {
+                        "id": "n7484k79",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "На этом пока что всё. Сходи к Аарону, может быть, у него есть что-то для тебя"
+                      },
+                      {
+                        "id": "n75w1rdh",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "#close",
+                          "text": "Ок"
+                        },
+                        "children": [],
+                        "text": ""
+                      },
+                      {
+                        "id": "n779bp2h",
+                        "tag": "info",
+                        "attrs": {},
+                        "children": [
+                          {
+                            "id": "n76tpoqo",
+                            "tag": "label",
+                            "attrs": {},
+                            "children": [],
+                            "text": "Выполни поручение от Аарона"
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n79wk8qb",
+                        "tag": "option",
+                        "attrs": {
+                          "auto": "return_from_warrior_step"
+                        },
+                        "children": [
+                          {
+                            "id": "n78196pf",
+                            "tag": "complete",
+                            "attrs": {
+                              "quest": "Маленькая Проблемка",
+                              "step": "after_aragog_step"
+                            },
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "n7e035bq",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "return_from_warrior_step"
+                    },
+                    "children": [
+                      {
+                        "id": "n7batpvt",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Аарон сказал, ты отлично справился! Держи награду, Наездник Дракона."
+                      },
+                      {
+                        "id": "n7d31wf1",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "#end",
+                          "text": "Спасибо"
+                        },
+                        "children": [
+                          {
+                            "id": "n7c1s42w",
+                            "tag": "reward",
+                            "attrs": {
+                              "mode": "exp",
+                              "exp": "200"
+                            },
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "n7k6eua7",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "bad_mood_step"
+                    },
+                    "children": [
+                      {
+                        "id": "n7fyrzj2",
+                        "tag": "intro",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Очень жаль! Крепись там"
+                      },
+                      {
+                        "id": "n7ga5fhb",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Понимаю, что тебе сейчас не хорошо, крепись там!"
+                      },
+                      {
+                        "id": "n7ildg5s",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "brew_health_potion_step",
+                          "text": ":("
+                        },
+                        "children": [
+                          {
+                            "id": "n7hamo0c",
+                            "tag": "journal",
+                            "attrs": {},
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n7jd26zv",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "#start",
+                          "text": "Назад"
+                        },
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "n80lvju4",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "brew_health_potion_step"
+                    },
+                    "children": [
+                      {
+                        "id": "n7lohlo1",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Могу предложить тебе сварить Зелье Здоровья. Это должно помочь поднять тебе настроение."
+                      },
+                      {
+                        "id": "n7md407g",
+                        "tag": "label",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Вот рецепт:"
+                      },
+                      {
+                        "id": "n7nlefgq",
+                        "tag": "recipe",
+                        "attrs": {
+                          "name": "Health Potion",
+                          "type": "Cauldron"
+                        },
+                        "children": [],
+                        "text": ""
+                      },
+                      {
+                        "id": "n7rjhfe9",
+                        "tag": "row",
+                        "attrs": {},
+                        "children": [
+                          {
+                            "id": "n7ox95xj",
+                            "tag": "label",
+                            "attrs": {},
+                            "children": [],
+                            "text": "Скрафти Котел"
+                          },
+                          {
+                            "id": "n7p989rs",
+                            "tag": "item",
+                            "attrs": {
+                              "name": "Cauldron",
+                              "count": "0"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n7qbvwsj",
+                            "tag": "label",
+                            "attrs": {},
+                            "children": [],
+                            "text": "и помести:"
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n7vymb4h",
+                        "tag": "row",
+                        "attrs": {},
+                        "children": [
+                          {
+                            "id": "n7sy9iy6",
+                            "tag": "item",
+                            "attrs": {
+                              "name": "Lilia Flower",
+                              "count": "1"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n7trvwy4",
+                            "tag": "item",
+                            "attrs": {
+                              "name": "water",
+                              "count": "1"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n7udj96l",
+                            "tag": "item",
+                            "attrs": {
+                              "name": "Energy",
+                              "count": "1"
+                            },
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n7xl1sas",
+                        "tag": "info",
+                        "attrs": {},
+                        "children": [
+                          {
+                            "id": "n7wvz79x",
+                            "tag": "label",
+                            "attrs": {},
+                            "children": [],
+                            "text": "Свари Зелье Здоровья по рецепту. После приготовления подойди к Волшебнику!"
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n7z6ng9z",
+                        "tag": "option",
+                        "attrs": {
+                          "auto": "drink_potion_step"
+                        },
+                        "children": [
+                          {
+                            "id": "n7ym6mw6",
+                            "tag": "collect",
+                            "attrs": {
+                              "item": "Health Potion",
+                              "count": "1"
+                            },
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "n8891b0d",
+                    "tag": "consumestep",
+                    "attrs": {
+                      "id": "drink_potion_step"
+                    },
+                    "children": [
+                      {
+                        "id": "n81b2gsr",
+                        "tag": "intro",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Теперь выпей это Зелье! Тебе сразу же полегчает"
+                      },
+                      {
+                        "id": "n821nmuf",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Давай пей. Чего ты ждёшь?"
+                      },
+                      {
+                        "id": "n834i887",
+                        "tag": "finish",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Вот видишь. Я прямо вижу, как ты стал здоровее выглядеть!"
+                      },
+                      {
+                        "id": "n84hkalq",
+                        "tag": "consume",
+                        "attrs": {
+                          "target": "Player",
+                          "item": "Health Potion",
+                          "count": "1"
+                        },
+                        "children": [],
+                        "text": ""
+                      },
+                      {
+                        "id": "n86xzdms",
+                        "tag": "rewards",
+                        "attrs": {},
+                        "children": [
+                          {
+                            "id": "n85yjpaq",
+                            "tag": "reward",
+                            "attrs": {
+                              "mode": "exp",
+                              "exp": "50"
+                            },
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n87xp8a8",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "#end_dark_side",
+                          "text": "Ок"
+                        },
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "n8bnvehl",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "#end"
+                    },
+                    "children": [
+                      {
+                        "id": "n89ndh1v",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Прощай, Наездник Дракона! Рад был повидаться"
+                      },
+                      {
+                        "id": "n8ap8ju4",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "#close",
+                          "text": "Ок"
+                        },
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "n8e3i7fs",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "#end_dark_side"
+                    },
+                    "children": [
+                      {
+                        "id": "n8c8qkp8",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Пока, Наездник Дракона. Был рад повидаться!"
+                      },
+                      {
+                        "id": "n8djkda4",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "#close",
+                          "text": "Ок"
+                        },
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "nbknvte3",
+            "type": "folder",
+            "name": "Аарон",
+            "children": [
+              {
+                "id": "naaehbi9",
+                "type": "quest",
+                "file": "WarriorFirstQuest.xml",
+                "title": "Маленькая Проблемка",
+                "npc": "Warrior",
+                "daily": false,
+                "gate": {
+                  "quest": "Основной Квест",
+                  "step": "go_to_warrior_step"
+                },
+                "music": "",
+                "steps": [
+                  {
+                    "id": "n8kschoq",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "#start"
+                    },
+                    "children": [
+                      {
+                        "id": "n8g9ewrz",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Привет, Наездник Дракона. Полагаю, тебя послал Волшебник. Чтож, у меня есть для тебя небольшое заданьеце"
+                      },
+                      {
+                        "id": "n8i89zz1",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "small_problem_step",
+                          "text": "?"
+                        },
+                        "children": [
+                          {
+                            "id": "n8hf96ir",
+                            "tag": "journal",
+                            "attrs": {},
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n8jtdg0p",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "#close",
+                          "text": "Ок"
+                        },
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "n8q1hsfd",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "small_problem_step"
+                    },
+                    "children": [
+                      {
+                        "id": "n8lyfjiq",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Говорят, на дне земных провалов растут самые вкусные яблочки. Но там сидит огромный паук — [FF0000]Арагог[-]. Я даже мелких паучков страшусь! Поможешь?"
+                      },
+                      {
+                        "id": "n8oyi2z8",
+                        "tag": "rewards",
+                        "attrs": {
+                          "type": "Display"
+                        },
+                        "children": [
+                          {
+                            "id": "n8mvb8ql",
+                            "tag": "reward",
+                            "attrs": {
+                              "mode": "exp",
+                              "exp": "500"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n8nag7di",
+                            "tag": "reward",
+                            "attrs": {
+                              "mode": "item",
+                              "item": "Gold Coin",
+                              "count": "30"
+                            },
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n8prlz03",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "before_aragog_step",
+                          "text": "Да"
+                        },
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "n8ut04p5",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "before_aragog_step"
+                    },
+                    "children": [
+                      {
+                        "id": "n8redjx7",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": ""
+                      },
+                      {
+                        "id": "n8say614",
+                        "tag": "label",
+                        "attrs": {},
+                        "children": [],
+                        "text": "[FF0000]А-А-А-А! ОН УЖЕ ЗДЕСЬ![-]\nКто не спрятался — я не виноват!"
+                      },
+                      {
+                        "id": "n8tepat9",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "battle_aragog_step",
+                          "text": "!!!"
+                        },
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "n9md9xn5",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "battle_aragog_step"
+                    },
+                    "children": [
+                      {
+                        "id": "n8wmcb8o",
+                        "tag": "fade",
+                        "attrs": {
+                          "start": "3",
+                          "delay": "1.5",
+                          "reverse": "1"
+                        },
+                        "children": [
+                          {
+                            "id": "n8v0t1md",
+                            "tag": "color",
+                            "attrs": {
+                              "name": "white"
+                            },
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n8z5ssra",
+                        "tag": "info",
+                        "attrs": {},
+                        "children": [
+                          {
+                            "id": "n8x8496t",
+                            "tag": "label",
+                            "attrs": {},
+                            "children": [],
+                            "text": "Убей [FF0000]Арагога[-]"
+                          },
+                          {
+                            "id": "n8ylyxal",
+                            "tag": "kill",
+                            "attrs": {
+                              "enemy": "GiantSpider",
+                              "count": "1"
+                            },
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n9af6caw",
+                        "tag": "label",
+                        "attrs": {
+                          "location": "HUD"
+                        },
+                        "children": [
+                          {
+                            "id": "n90g3f29",
+                            "tag": "persist",
+                            "attrs": {},
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n99gqan2",
+                            "tag": "lerp",
+                            "attrs": {
+                              "loop": "false",
+                              "reverse": "false",
+                              "speed": "2",
+                              "start": "0",
+                              "wait": "0"
+                            },
+                            "children": [
+                              {
+                                "id": "n947pwrf",
+                                "tag": "from",
+                                "attrs": {},
+                                "children": [
+                                  {
+                                    "id": "n91mwnj8",
+                                    "tag": "scale",
+                                    "attrs": {
+                                      "x": "50",
+                                      "y": "50"
+                                    },
+                                    "children": [],
+                                    "text": ""
+                                  },
+                                  {
+                                    "id": "n92pmu62",
+                                    "tag": "position",
+                                    "attrs": {
+                                      "x": "-1300",
+                                      "y": "0"
+                                    },
+                                    "children": [],
+                                    "text": ""
+                                  },
+                                  {
+                                    "id": "n93k8wfw",
+                                    "tag": "rotation",
+                                    "attrs": {
+                                      "angle": "0"
+                                    },
+                                    "children": [],
+                                    "text": ""
+                                  }
+                                ],
+                                "text": ""
+                              },
+                              {
+                                "id": "n98zn0gl",
+                                "tag": "to",
+                                "attrs": {},
+                                "children": [
+                                  {
+                                    "id": "n95aea2r",
+                                    "tag": "scale",
+                                    "attrs": {
+                                      "x": "50",
+                                      "y": "50"
+                                    },
+                                    "children": [],
+                                    "text": ""
+                                  },
+                                  {
+                                    "id": "n965jj99",
+                                    "tag": "position",
+                                    "attrs": {
+                                      "x": "1300",
+                                      "y": "0"
+                                    },
+                                    "children": [],
+                                    "text": ""
+                                  },
+                                  {
+                                    "id": "n978mwjx",
+                                    "tag": "rotation",
+                                    "attrs": {
+                                      "angle": "0"
+                                    },
+                                    "children": [],
+                                    "text": ""
+                                  }
+                                ],
+                                "text": ""
+                              }
+                            ],
+                            "text": ""
+                          }
+                        ],
+                        "text": "[FF0000]АРАГОГ УЖЕ ЗДЕСЬ![-]"
+                      },
+                      {
+                        "id": "n9ed936h",
+                        "tag": "option",
+                        "attrs": {
+                          "auto": "#close"
+                        },
+                        "children": [
+                          {
+                            "id": "n9bf11u1",
+                            "tag": "clearmobs",
+                            "attrs": {},
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n9cit0rt",
+                            "tag": "spawnmobs",
+                            "attrs": {
+                              "value": "false"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n9d74vk5",
+                            "tag": "spawn",
+                            "attrs": {
+                              "mob": "GiantSpider",
+                              "distance": "3"
+                            },
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n9h4yxzv",
+                        "tag": "option",
+                        "attrs": {
+                          "auto": "after_battle_aragog_step"
+                        },
+                        "children": [
+                          {
+                            "id": "n9f2hqgy",
+                            "tag": "kill",
+                            "attrs": {
+                              "enemy": "GiantSpider",
+                              "count": "1"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n9g7gc2l",
+                            "tag": "spawn",
+                            "attrs": {
+                              "mob": "Warrior",
+                              "distance": "5"
+                            },
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n9lr4vk9",
+                        "tag": "option",
+                        "attrs": {
+                          "auto": "battle_aragog_step",
+                          "start": "3"
+                        },
+                        "children": [
+                          {
+                            "id": "n9icbqrr",
+                            "tag": "delay",
+                            "attrs": {
+                              "sec": "3"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n9k3rk9b",
+                            "tag": "existmobs",
+                            "attrs": {
+                              "name": "GiantSpider"
+                            },
+                            "children": [
+                              {
+                                "id": "n9jt8dml",
+                                "tag": "inverse",
+                                "attrs": {},
+                                "children": [],
+                                "text": ""
+                              }
+                            ],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "n9wurany",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "after_battle_aragog_step"
+                    },
+                    "children": [
+                      {
+                        "id": "n9nvisbj",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Да ты мне жизнь спас! Держи, ты заслужил"
+                      },
+                      {
+                        "id": "n9qbhbqm",
+                        "tag": "rewards",
+                        "attrs": {
+                          "type": "Award"
+                        },
+                        "children": [
+                          {
+                            "id": "n9oqd0rw",
+                            "tag": "reward",
+                            "attrs": {
+                              "mode": "exp",
+                              "exp": "500"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n9pjl98h",
+                            "tag": "reward",
+                            "attrs": {
+                              "mode": "item",
+                              "item": "Gold Coin",
+                              "count": "30"
+                            },
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n9tdkkm8",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "after_aragog_step",
+                          "text": "Ок"
+                        },
+                        "children": [
+                          {
+                            "id": "n9rqcnwl",
+                            "tag": "reward",
+                            "attrs": {
+                              "mode": "exp",
+                              "exp": "500"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n9slkp07",
+                            "tag": "reward",
+                            "attrs": {
+                              "mode": "item",
+                              "item": "Gold Coin",
+                              "count": "30"
+                            },
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "n9v02kiv",
+                        "tag": "info",
+                        "attrs": {},
+                        "children": [
+                          {
+                            "id": "n9uaucjc",
+                            "tag": "label",
+                            "attrs": {},
+                            "children": [],
+                            "text": "Скажи Аарону, что ты убил Арагога"
+                          }
+                        ],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "na3ho684",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "after_aragog_step"
+                    },
+                    "children": [
+                      {
+                        "id": "n9xh8e20",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Пока, и ещё раз спасибо за помощь"
+                      },
+                      {
+                        "id": "na0lhaz0",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "#close",
+                          "text": "Ок"
+                        },
+                        "children": [
+                          {
+                            "id": "n9ynpg6l",
+                            "tag": "spawnmobs",
+                            "attrs": {
+                              "value": "true"
+                            },
+                            "children": [],
+                            "text": ""
+                          },
+                          {
+                            "id": "n9zsf4gh",
+                            "tag": "attention",
+                            "attrs": {},
+                            "children": [],
+                            "text": ""
+                          }
+                        ],
+                        "text": ""
+                      },
+                      {
+                        "id": "na2a947l",
+                        "tag": "info",
+                        "attrs": {},
+                        "children": [
+                          {
+                            "id": "na1nnjgc",
+                            "tag": "label",
+                            "attrs": {},
+                            "children": [],
+                            "text": "Иди к Волшебнику и проверь, есть ли у него задания"
+                          }
+                        ],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "na6ro6l2",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "#end"
+                    },
+                    "children": [
+                      {
+                        "id": "na4y3c5j",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Текст шага"
+                      },
+                      {
+                        "id": "na5fjwi4",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "#close",
+                          "text": "Ок"
+                        },
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  },
+                  {
+                    "id": "na93ng88",
+                    "tag": "step",
+                    "attrs": {
+                      "id": "#end_dark_side"
+                    },
+                    "children": [
+                      {
+                        "id": "na7rs1z6",
+                        "tag": "desc",
+                        "attrs": {},
+                        "children": [],
+                        "text": "Пока, Наездник Дракона. Был рад повидаться!"
+                      },
+                      {
+                        "id": "na83e65h",
+                        "tag": "option",
+                        "attrs": {
+                          "to": "#close",
+                          "text": "Ок"
+                        },
+                        "children": [],
+                        "text": ""
+                      }
+                    ],
+                    "text": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "nbml24vc",
+        "type": "folder",
+        "name": "Акт 2 — Испытания",
+        "children": []
+      }
+    ]
+  },
+  "bundledPlugins": [
+    {
+      "name": "System",
+      "version": "1.0.0",
+      "origin": "builtin",
+      "global": true,
+      "manifest": {
+        "name": "System",
+        "version": "1.0.0",
+        "author": "QuestForge",
+        "description": "Системные встроенные блоки редактора (core-теги реестра).",
+        "blocks": [],
+        "quests": [],
+        "registry": "registry.yaml"
+      },
+      "questFiles": {}
+    }
+  ]
+}

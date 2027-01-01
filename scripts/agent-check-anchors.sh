@@ -66,6 +66,7 @@ marker_pairs = [
     ("/*QF-REGISTRY-BEGIN*/", "/*QF-REGISTRY-END*/"),
     ("/*QF-DATA-BEGIN*/", "/*QF-DATA-END*/"),
     ("/*QF-BUNDLED-PLUGINS-BEGIN*/", "/*QF-BUNDLED-PLUGINS-END*/"),
+    ("/*QF-BUNDLED-PROJECTS-BEGIN*/", "/*QF-BUNDLED-PROJECTS-END*/"),
 ]
 for target in ("desktop", "mobile"):
     src_dir = root / "reference/src" / target

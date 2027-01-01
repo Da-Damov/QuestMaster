@@ -19,10 +19,11 @@ Source of truth — `reference/src/shared/` (общий код) и `reference/sr
   Не читай большие `60-ui*.js`/`40-plugins.js` целиком: сначала найди символ, потом срез.
 
 ЖЁСТКИЙ КОНТРАКТ (нарушение ломает сборку или игру):
-1. Зоны между /*QF-REGISTRY-BEGIN*/…/*QF-REGISTRY-END*/, /*QF-DATA-BEGIN*/…/*QF-DATA-END*/ и
-   /*QF-BUNDLED-PLUGINS-BEGIN*/…/*QF-BUNDLED-PLUGINS-END*/ в source JS-модулях на сборке
+1. Зоны между /*QF-REGISTRY-BEGIN*/…/*QF-REGISTRY-END*/, /*QF-DATA-BEGIN*/…/*QF-DATA-END*/,
+   /*QF-BUNDLED-PLUGINS-BEGIN*/…/*QF-BUNDLED-PLUGINS-END*/ и
+   /*QF-BUNDLED-PROJECTS-BEGIN*/…/*QF-BUNDLED-PROJECTS-END*/ в source JS-модулях на сборке
    ЗАМЕНЯЮТСЯ содержимым `data/plugins/builtin/System/registry.yaml` (или fallback `data/registry.yaml`),
-   `data/dictionaries/*.yaml` и `data/plugins/*`.
+   `data/dictionaries/*.yaml`, `data/plugins/*` и `data/projects/builtin/*`.
    Не меняй их содержимое, не двигай и не удаляй маркеры, не добавляй внутрь код.
    Если задача требует правки реестра/словарей/встроенных плагинов — остановись и скажи об этом:
    реестр живёт в `data/plugins/builtin/System/registry.yaml`, списки — в `data/dictionaries/*.yaml`, bundled — в `data/plugins/`.

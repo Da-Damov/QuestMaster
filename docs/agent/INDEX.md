@@ -7,7 +7,7 @@
 
 | Область / симптом | Карточка | Стартовая grep-команда |
 |---|---|---|
-| Сборка `dist/`, ассемблер, зоны QF, маппинг словарей, bundled-плагины | `cards/build-pipeline.md` | `grep -n 'QF-REGISTRY-BEGIN\|QF-DATA-BEGIN\|QF-BUNDLED-PLUGINS-BEGIN' reference/src/desktop/30-registry-data-state.js reference/src/desktop/40-plugins.js scripts/prepare-web.sh` |
+| Сборка `dist/`, ассемблер, зоны QF, маппинг словарей, bundled-плагины и встроенные проекты | `cards/build-pipeline.md` | `grep -n 'QF-REGISTRY-BEGIN\|QF-DATA-BEGIN\|QF-BUNDLED-PLUGINS-BEGIN\|QF-BUNDLED-PROJECTS-BEGIN' reference/src/desktop/30-registry-data-state.js reference/src/desktop/40-plugins.js scripts/prepare-web.sh` |
 | Реестр тегов, `attributes`, справочники, палитра | `cards/registry-dicts.md` | `grep -n 'const TAGS={}\|buildPalette\|CATS\|TINT\|SYS_STEPS' reference/src/shared/31-registry-runtime.js; grep -n 'QF-REGISTRY-BEGIN\|QF-DATA-BEGIN' reference/src/desktop/30-registry-data-state.js` |
 | Плагины: манифест YAML, установка, builtin/global bundled, экспорт expand | `cards/plugins.md` | `grep -n 'parsePluginManifest\|syncPluginTags\|pluginExpandNode\|pluginValidateNode' reference/src/shared/35-plugin-core.js; grep -n 'function openPlugins\|function removePlugin' reference/src/shared/39-plugin-shared.js; grep -n 'BUNDLED_PLUGINS\|PLUGIN_STORE_KEY' reference/src/desktop/40-plugins.js` |
 | Экспорт квеста, `questXML/nodeXML/attrStr`, пустые строки | `cards/xml-export.md` | `grep -n 'function attrStr\|function nodeXML\|function questXML\|function zipStore\|function download' reference/src/shared/50-xml-core.js` |

@@ -28,12 +28,6 @@ out.push({name:pl.name,version:pl.version||"0.0.0",installed:true,questCount:qfs
 }
 return out;
 }
-function sanitizeProjectForExport(p){
-  return JSON.parse(JSON.stringify(p,(k,v)=>{
-    if(k==="dir"||k==="diskFiles") return undefined;
-    return v;
-  }));
-}
 function bundledPluginsForProject(p){
   const out=[]; const seen=new Set();
   const add=(pl)=>{ if(!pl||seen.has(pl.name)) return; seen.add(pl.name);
@@ -61,32 +55,6 @@ function exportProjectJSON(){
     bundledPlugins: includePlugins ? bundledPluginsForProject(p) : []
   };
   download(safeName(p.name||"project")+".qfproject.json", new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
-}
-function normalizeImportedProject(p){
-  if(!p||typeof p!=="object") return null;
-  const projIn = (p.format==="questforge-project" && p.project && typeof p.project==="object") ? p.project : p;
-  if(!projIn||typeof projIn!=="object"||!Array.isArray(projIn.tree)) return null;
-  const now=Date.now();
-  const out={
-    id: typeof projIn.id==="string"?projIn.id:uid(),
-    name: typeof projIn.name==="string"&&projIn.name.trim()?projIn.name:"Импортированный проект",
-    modified: typeof projIn.modified==="number"?projIn.modified:now,
-    plugins: Array.isArray(projIn.plugins)?projIn.plugins:[],
-    tree: projIn.tree
-  };
-  for(const k of ["disabledGlobalPlugins","enabledGlobalPlugins","globalSeen"]) if(Array.isArray(projIn[k])) out[k]=projIn[k];
-  (function walk(arr){
-    for(const n of arr||[]){
-      if(!n||typeof n!=="object") continue;
-      if(!n.id) n.id=uid();
-      if(n.type==="folder"){ if(!Array.isArray(n.children)) n.children=[]; walk(n.children); }
-      else if(n.type==="quest"){
-        if(!Array.isArray(n.steps)) n.steps=[];
-        (function walkNodes(nodes){ for(const bn of nodes||[]){ if(!bn||typeof bn!=="object") continue; if(!bn.id) bn.id=uid(); if(Array.isArray(bn.children)) walkNodes(bn.children); } })(n.steps);
-      }
-    }
-  })(out.tree);
-  return out;
 }
 function _snipNorm(s){return String(s??"").replace(/\r\n?/g,"\n").trim();}
 function _snipIsPlaceholder(v){const m=/^\{([^{}\s]+)\}$/.exec(String(v??"").trim()); return m?m[1]:null;}

@@ -5,7 +5,7 @@
 ## Назначение
 
 Хранение проектов в браузере и (при открытии папки проекта) на диске:
-модель данных, демо-данные, загрузка/сохранение через `localStorage`,
+модель данных, встроенные проекты (`data/projects/builtin/`), загрузка/сохранение через `localStorage`,
 отмена/повтор действий, сохранение в выбранную папку, синхронизация.
 
 ## Входной якорь
@@ -29,7 +29,7 @@ grep -n 'defaultUiState\|normalizeUiState\|resetAllSettings\|normalizeSettings' 
 | `reference/src/shared/31-registry-runtime.js` | `LS`, `modalStack/modalGuard/trashSel`, `captureTextFocus/restoreTextFocus` |
 | `reference/src/desktop/32-editor-state.js` | `ALL_CATS`, `S/sel/selIds/dragCtx/...`, `ui(rtab)`, `setSel/clearSel/syncCanvasSel/pruneSel` |
 | `reference/src/mobile/32-editor-state.js` | `S/touchDrag/tdTimer`, `ui(mtab/sheet)` |
-| `reference/src/shared/39-plugin-shared.js` | `seed`, `load/snap/restore/commit/undo/redo`, `save/queueFolderSave`, `projectPaths/syncProjectFolder`, шрифты, `openProjectSettings/openSettings/openNewProjectModal`, дерево/квест helpers, `cloneIds` |
+| `reference/src/shared/39-plugin-shared.js` | `sanitizeProjectForExport/normalizeImportedProject/bundledProjectsSeed/seed`, `load/snap/restore/commit/undo/redo`, `save/queueFolderSave`, `projectPaths/syncProjectFolder`, шрифты, `openProjectSettings/openSettings/openNewProjectModal`, дерево/квест helpers, `cloneIds` |
 | `reference/src/desktop/40-plugins.js` | `defaultUiState/normalizeUiState/restoreUiState/syncUiState`, `resetAllSettings/normalizeSettings`, `openEditorSettingsChoice`, `topSelected`, bundled globals |
 | `reference/src/mobile/40-plugins.js` | то же (mobile-варианты) + `openUiEditorMobile`, `syncCanvasSel/pruneSel/walkSkip` |
 | `reference/src/desktop/60-ui1.js` / `reference/src/mobile/60-ui2.js` | корзина/удаление проектов, модалки, `requestModalClose` |
@@ -44,7 +44,8 @@ grep -n 'defaultUiState\|normalizeUiState\|resetAllSettings\|normalizeSettings' 
 - `save()` дебаунс 250 мс → localStorage; при `p.dir` ставит `queueFolderSave` → `syncProjectFolder`.
 - `projectPaths` собирает XML-пути проекта; `syncProjectFolder` пишет/удаляет stale (через `window.QF.saveProjectFolder` или `__TAURI__`).
 - При `beforeunload` состояние пишется в localStorage и (при папке) синхронизируется.
-- Проект: `{id,name,tree,modified,dir?,diskFiles?,plugins?}`; квест: `file,title,npc,daily,gate,steps`.
+- Проект: `{id,name,tree,modified,dir?,diskFiles?,plugins?,builtin?}`; квест: `file,title,npc,daily,gate,steps`.
+- Встроенные проекты: папка-экспорт `data/projects/builtin/<имя>/.questforge/project.json` → сборка вшивает `BUNDLED_PROJECTS` (маркеры в target `40-plugins.js`); `seed()` берёт их через `normalizeImportedProject`, выдаёт новые id и ставит `builtin:true`. Создаются только при первом запуске (пустой localStorage), далее обычные редактируемые/удаляемые; `builtin` не экспортируется (`sanitizeProjectForExport`) и снимается при дублировании; на карточке — бейдж «Встроенный» (`renderHome`).
 - Настройки UI/вида в `S`/`ui`, нормализуются `normalizeSettings/normalizeUiState` (target 40) и применяются `qfApplyUiRootAttrs()` (`shared/45-ui-settings.js`).
 - Переименования/удаления id обновляют ссылки через `renameQuestRefs`/`uniqStepId`/`cloneIds`.
 
@@ -64,6 +65,7 @@ grep -n 'defaultUiState\|normalizeUiState\|resetAllSettings\|normalizeSettings' 
 | Запись XML в папку | `projectPaths`, `syncProjectFolder` в `shared/39-plugin-shared.js` |
 | Нормализация настроек/UI-state | `normalizeSettings/resetAllSettings/normalizeUiState` в `desktop|mobile/40-plugins.js` |
 | Выбор/очистка выделения | `setSel/clearSel/syncCanvasSel/pruneSel` в `desktop/32-editor-state.js`; mobile — `syncCanvasSel/pruneSel` в `mobile/40-plugins.js` |
+| Добавить встроенный проект | папка-экспорт в `data/projects/builtin/<имя>/` (`.questforge/project.json` + XML); сборка — `scripts/prepare-web.sh` |
 
 ## Отличия desktop / mobile
 
