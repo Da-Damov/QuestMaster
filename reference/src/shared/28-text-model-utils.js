@@ -9,6 +9,27 @@ if(m[1]==="-")colors.pop();else colors.push(m[1].toUpperCase());last=re.lastInde
 const tail=raw.slice(last);if(tail){const c=colors[colors.length-1];out+=c?`<span style="color:#${c}">${esc(tail)}</span>`:esc(tail)}
 return out}
 const stripMarkers=s=>String(s??"").replace(/\\n|\[([0-9a-fA-F]{6}|-)\]/g,m=>m==="\\n"?"\n":"");
+/* Подсветка .tafront: коалесцинг через rAF (этап 3 perf). */
+const _taPaintMap=new Map(); let _taPaintRaf=0;
+function qfFlushTaPaint(key){
+ const paintOne=k=>{
+  const p=_taPaintMap.get(k); if(!p) return; _taPaintMap.delete(k);
+  const back=document.querySelector(`[data-taback="${CSS.escape(String(k))}"]`);
+  if(!back||!back.isConnected) return;
+  if(back._qfRaw===p.raw && !!back._qfTitle===!!p.title){ if(back.scrollTop!==p.st) back.scrollTop=p.st; return; }
+  back.innerHTML=paintText(p.raw)+(p.title?"":"\n");
+  back._qfRaw=p.raw; back._qfTitle=p.title;
+  back.scrollTop=p.st;
+ };
+ if(key!=null){ paintOne(String(key)); return; }
+ if(_taPaintRaf){cancelAnimationFrame(_taPaintRaf);_taPaintRaf=0}
+ const keys=[..._taPaintMap.keys()]; for(const k of keys) paintOne(k);
+}
+function qfScheduleTaPaint(key,raw,st,title){
+ if(key==null) return;
+ _taPaintMap.set(String(key),{raw:String(raw??""),st:st|0,title:!!title});
+ if(!_taPaintRaf) _taPaintRaf=requestAnimationFrame(()=>{_taPaintRaf=0;qfFlushTaPaint()});
+}
 function textTokens(raw){const s=String(raw??""),tokens=[],re=/\\n|\[([0-9a-fA-F]{6}|-)\]/g;let last=0,vi=0,m;
 while((m=re.exec(s))){for(let i=last;i<m.index;i++)tokens.push({t:"c",ch:s[i],vi:vi++});if(m[0]==="\\n")tokens.push({t:"n",raw:"\\n",ch:"\n",vi:vi++});else tokens.push({t:"m",raw:m[0],col:m[1]==="-"?"-":m[1].toUpperCase()});last=re.lastIndex}
 for(let i=last;i<s.length;i++)tokens.push({t:"c",ch:s[i],vi:vi++});
@@ -25,6 +46,8 @@ return tokensRaw(f(tokens.slice(0,ins)))+String(insert)+tokensRaw(f(tokens.slice
 function applyVisibleEdit(raw,oldVis,newVis){if(oldVis===newVis)return raw;
 let p=0;const lim=Math.min(oldVis.length,newVis.length);while(p<lim&&oldVis[p]===newVis[p])p++;
 let suf=0;while(suf<oldVis.length-p&&suf<newVis.length-p&&oldVis[oldVis.length-1-suf]===newVis[newVis.length-1-suf])suf++;
+// Fast path: no markers in raw => visible positions map 1:1 to raw chars.
+if(raw===oldVis)return raw.slice(0,p)+newVis.slice(p,newVis.length-suf)+raw.slice(oldVis.length-suf);
 return replaceVisible(raw,p,oldVis.length-suf,newVis.slice(p,newVis.length-suf))}
 function visibleUnits(raw){const s=String(raw??""),units=[],re=/\\n|\[([0-9a-fA-F]{6}|-)\]/g,stack=[];let last=0,m;
 const top=()=>stack.length?stack[stack.length-1]:null;

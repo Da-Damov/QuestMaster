@@ -315,12 +315,13 @@ commit(()=>{n.attrs[k]=v;if(n.tag==="image"&&k==="atlas")n.attrs.sprite=(SPRITES
 document.addEventListener("input",e=>{const t=e.target;
 if(t.dataset.tafront){let raw=t.dataset.raw??t.value;
 if(ui.syms){raw=t.value;t.dataset.raw=raw}
-else{raw=applyVisibleEdit(raw,stripMarkers(raw),t.value);t.dataset.raw=raw;const shown=stripMarkers(raw);if(shown!==t.value){const pos=Math.min(t.selectionStart,shown.length);t.value=shown;t.setSelectionRange(pos,pos)}}
-const back=document.querySelector(`[data-taback="${t.dataset.tafront}"]`);if(back){back.innerHTML=paintText(raw)+(back.closest(".tawrap-title")?"":"\n");back.scrollTop=t.scrollTop}return}
+else{const shown=stripMarkers(raw);if(shown!==t.value){raw=applyVisibleEdit(raw,shown,t.value);t.dataset.raw=raw;const shown2=stripMarkers(raw);if(shown2!==t.value){const pos=Math.min(t.selectionStart,shown2.length);t.value=shown2;t.setSelectionRange(pos,pos)}}else{t.dataset.raw=raw}}
+qfScheduleTaPaint(t.dataset.tafront,raw,t.scrollTop,!!t.closest(".tawrap-title"));return}
 if(t.dataset.inp==="hq"){ui.hq=t.value;if(!t.value){qfHomeSearchDeb.cancel();renderHome()}else qfHomeSearchDeb()}
 if(t.dataset.inp==="tq"){ui.tq=t.value;if(!t.value){qfTreeSearchDeb.cancel();renderTree()}else qfTreeSearchDeb()}
 if(t.dataset.inp==="pq"){ui.pq=t.value;filterPalette()}
 });
+document.addEventListener("focusout",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.tafront)qfFlushTaPaint(t.dataset.tafront)},true);
 document.addEventListener("scroll",e=>{const t=e.target;
 if(t.dataset&&t.dataset.tafront){const back=document.querySelector(`[data-taback="${t.dataset.tafront}"]`);if(back){back.scrollTop=t.scrollTop;back.scrollLeft=t.scrollLeft}}
 },true);
@@ -415,7 +416,10 @@ dropLine.style.left=(left-r.left+scEl.scrollLeft)+"px";
 dropLine.style.width=width+"px";
 dropLine.style.top=(y-r.top+scEl.scrollTop-1.5)+"px";
 dropLine.hidden=false}
-function clearHints(){$$(".drop-inside,.dragging,.drop-hint").forEach(x=>x.classList.remove("drop-inside","dragging","drop-hint"));hideLine()}
+let _dropInsideEl=null;
+function clearDropInside(){if(_dropInsideEl){_dropInsideEl.classList.remove("drop-inside");_dropInsideEl=null}}
+function setDropInside(el){if(_dropInsideEl===el)return;clearDropInside();if(el){el.classList.add("drop-inside");_dropInsideEl=el}}
+function clearHints(){clearDropInside();document.querySelectorAll(".drop-inside").forEach(x=>x.classList.remove("drop-inside"));$$(".dragging,.drop-hint").forEach(x=>x.classList.remove("dragging","drop-hint"));hideLine()}
 function payloadSteps(ctx){const q=activeQuest();if(!q)return false;
 if(ctx.type==="pal"){const e=PALETTE[ctx.i];return STEP_TAGS.includes(e.tag)}
 const ids=ctx.type==="multi"?ctx.uids:[ctx.uid];
@@ -428,18 +432,36 @@ function canNestPayload(ctx,parentNode,q){
  else{const ids=ctx.type==="multi"?ctx.uids:[ctx.uid]; for(const id of ids){const f=findBlk(q.steps,id); if(!f) return false; tags.push(pluginBaseTag(f.node.tag));}}
  return tags.length>0 && tags.every(t=>!STEP_TAGS.includes(t) && allow.includes(t));
 }
+function qfDragBuildCache(q){
+ const steps=q?q.steps:[];
+ const els=[],rects=[];
+ for(let i=0;i<steps.length;i++){const el=document.querySelector(`#canvas [data-uid="${steps[i].id}"]`);if(el){els.push(el);rects.push(null)}}
+ return {q,steps,els,rects,dirty:true,cvRect:null};
+}
+function qfDragEnsureRects(cache){
+ if(!cache||!cache.dirty) return;
+ for(let i=0;i<cache.els.length;i++) cache.rects[i]=cache.els[i].getBoundingClientRect();
+ cache.cvRect=$("#canvas").getBoundingClientRect();
+ cache.dirty=false;
+}
+function invalidateDragCache(){if(dragCtx&&dragCtx._cache)dragCtx._cache.dirty=true}
+scEl.addEventListener("scroll",()=>{if(dragCtx)invalidateDragCache()},{passive:true});
+window.addEventListener("resize",()=>{if(dragCtx)invalidateDragCache()});
 /* единый расчёт цели: шаги (включая #end/#end_dark_side) ставятся между шагами в любом месте */
 function updateDrop(x,y){
 const q=activeQuest();if(!q||!dragCtx)return;
-$$(".drop-inside").forEach(z=>z.classList.remove("drop-inside"));
+clearDropInside();
 if(payloadSteps(dragCtx)){
-const els=q.steps.map(s=>document.querySelector(`#canvas [data-uid="${s.id}"]`)).filter(Boolean);
+const cache=dragCtx._cache&&dragCtx._cache.q===q?dragCtx._cache:(dragCtx._cache=qfDragBuildCache(q));
+qfDragEnsureRects(cache);
+const els=cache.els, rects=cache.rects;
 let idx=els.length;
-for(let i=0;i<els.length;i++){const r=els[i].getBoundingClientRect();if(y<r.top+r.height/2){idx=i;break}}
+for(let i=0;i<els.length;i++){const r=rects[i];if(r&&y<r.top+r.height/2){idx=i;break}}
 dragCtx.plan={arr:q.steps,idx,parentUid:null};
-const cvR=$("#canvas").getBoundingClientRect();
-if(idx<els.length){const r=els[idx].getBoundingClientRect();showLineAt(r.top-4,cvR.left,cvR.width)}
-else if(els.length){const r=els[els.length-1].getBoundingClientRect();showLineAt(r.bottom+6,cvR.left,cvR.width)}
+clearDropInside();
+const cvR=cache.cvRect||$("#canvas").getBoundingClientRect();
+if(idx<els.length){const r=rects[idx];if(r)showLineAt(r.top-4,cvR.left,cvR.width);else hideLine()}
+else if(els.length){const r=rects[els.length-1];if(r)showLineAt(r.bottom+6,cvR.left,cvR.width);else hideLine()}
 else showLineAt(cvR.top+10,cvR.left,cvR.width);
 return}
 const el=document.elementFromPoint(x,y);
@@ -457,9 +479,10 @@ const indentOk=x>(mr.left+32);
 if(canNestPayload(dragCtx,pf.node,q) && !nearEdge && indentOk){
  dragCtx.plan={arr:pf.node.children,idx:pf.node.children.length,parentUid:pf.node.id};
  const emp=zone.children.length===1&&zone.firstElementChild.classList.contains("empty")?zone.firstElementChild:zone;
- emp.classList.add("drop-inside");hideLine();return;
+ setDropInside(emp);hideLine();return;
 }
 /* не внутрь: трактуем как до/после самого контейнера */
+clearDropInside();
 const tf=pf;
 const r2=(blkEl||zone).getBoundingClientRect();const boundary=r2.top+r2.height/2;
 let after;
@@ -481,15 +504,27 @@ dragCtx.lastKey=tf.node.id;dragCtx.lastAfter=after;
 const idx=tf.idx+(after?1:0);
 const parentUid=tf.parent&&tf.parent.type!=="quest"?tf.parent.id:null;
 dragCtx.plan={arr:tf.arr,idx,parentUid};
+clearDropInside();
 if(idx<tf.arr.length){const nxt=document.querySelector(`#canvas [data-uid="${tf.arr[idx].id}"]`);if(nxt){const nr=nxt.getBoundingClientRect();showLineAt(nr.top-3,nr.left,nr.width)}}
 else{const lastEl=document.querySelector(`#canvas [data-uid="${tf.arr[tf.arr.length-1].id}"]`);if(lastEl){const lr=lastEl.getBoundingClientRect();showLineAt(lr.bottom+4,lr.left,lr.width)}}}
+let _dragOverRaf=0,_dragOverXY=null;
+function flushDragOver(){
+ if(_dragOverRaf){cancelAnimationFrame(_dragOverRaf);_dragOverRaf=0}
+ if(!_dragOverXY||!dragCtx) return;
+ const p=_dragOverXY; _dragOverXY=null;
+ updateDrop(p.x,p.y);
+}
+function scheduleDragOver(x,y){
+ _dragOverXY={x,y};
+ if(!_dragOverRaf) _dragOverRaf=requestAnimationFrame(()=>{_dragOverRaf=0;flushDragOver()});
+}
 /* автопрокрутка холста при перетаскивании (ПК и тач) */
 const AS={on:false,x:0,y:0};
 function asTick(){if(!AS.on)return;
 const r=scEl.getBoundingClientRect();let dy=0;
 if(AS.y<r.top+56)dy=-Math.min(16,(r.top+56-AS.y)*.3);
 else if(AS.y>r.bottom-56)dy=Math.min(16,(AS.y-(r.bottom-56))*.3);
-if(dy){scEl.scrollTop+=dy;updateDrop(AS.x,AS.y)}
+if(dy){scEl.scrollTop+=dy;invalidateDragCache();_dragOverXY={x:AS.x,y:AS.y};flushDragOver()}
 requestAnimationFrame(asTick)}
 function asStart(x,y){AS.x=x;AS.y=y;if(!AS.on){AS.on=true;requestAnimationFrame(asTick)}}
 function asStop(){AS.on=false}
@@ -502,20 +537,29 @@ else{dragCtx={type:"blk",uid:id};requestAnimationFrame(()=>blk.closest(".blk")?.
 e.dataTransfer.effectAllowed="move"}
 else if(node){dragCtx={type:"node",id:node.dataset.dragNode};e.dataTransfer.effectAllowed="move"}
 else return;
-if(dragCtx.type!=="node")asStart(e.clientX,e.clientY);
+if(dragCtx.type!=="node"){
+ const q=activeQuest();
+ if(q&&payloadSteps(dragCtx)) dragCtx._cache=qfDragBuildCache(q);
+ asStart(e.clientX,e.clientY);
+}
 e.dataTransfer.setData("text/plain","qf");
 });
-document.addEventListener("dragend",()=>{dragCtx=null;asStop();clearHints()});
+document.addEventListener("dragend",()=>{if(_dragOverRaf){cancelAnimationFrame(_dragOverRaf);_dragOverRaf=0}_dragOverXY=null;dragCtx=null;asStop();clearHints()});
 document.addEventListener("dragover",e=>{
 if(!dragCtx)return;
 if(dragCtx.type==="node"){const n=e.target.closest('[data-drop="node"],[data-drop="root"]');if(!n)return;e.preventDefault();$$(".drop-hint").forEach(x=>x.classList.remove("drop-hint"));n.classList.add("drop-hint");return}
 if(!activeQuest())return;
 e.preventDefault();
 AS.x=e.clientX;AS.y=e.clientY;
-updateDrop(e.clientX,e.clientY);
+scheduleDragOver(e.clientX,e.clientY);
 });
 document.addEventListener("drop",e=>{
-if(!dragCtx)return;e.preventDefault();const ctx=dragCtx;dragCtx=null;asStop();
+if(!dragCtx)return;e.preventDefault();
+if(_dragOverRaf){cancelAnimationFrame(_dragOverRaf);_dragOverRaf=0}
+_dragOverXY=null;
+AS.x=e.clientX;AS.y=e.clientY;
+if(dragCtx.type!=="node") updateDrop(e.clientX,e.clientY);
+const ctx=dragCtx;dragCtx=null;asStop();
 if(ctx.type==="node"){const n=e.target.closest('[data-drop="node"],[data-drop="root"]');clearHints();if(!n)return;
 const f=findTree(ctx.id);if(!f)return;const moving=f.node;
 if(n.dataset.drop==="root"){commit(()=>{f.arr.splice(f.idx,1);proj().tree.push(moving)});toast("Перемещено в корень");return}
