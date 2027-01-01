@@ -48,7 +48,7 @@ case"sel-clear":clearSel();syncCanvasSel();renderRight();break;
 case"b-col":{const q=activeQuest(),n=q&&findBlk(q.steps,d.id)?.node;
 if(n&&n.tag==="option"&&n.attrs.auto===undefined){const i=ui.expB.indexOf(d.id);i<0?ui.expB.push(d.id):ui.expB.splice(i,1)}
 else{const i=ui.colB.indexOf(d.id);i<0?ui.colB.push(d.id):ui.colB.splice(i,1)}
-renderCanvas();break}
+if(!refreshBlock(d.id))renderCanvas();break}
 case"cp-toggle":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)lastTa=ta;ui.cpick=!ui.cpick;renderRight();break;}
 case"toggle-syms":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)lastTa=ta;ui.syms=!!el.checked;renderCanvas();renderRight();break;}
 case"cp-pre":setPick(d.hex);break;
@@ -87,17 +87,17 @@ case"node-move":openMoveTree(d.id);break;
 case"move-pick":{const f=findTree(d.node);if(!f)break;const n=f.node;
 commit(()=>{f.arr.splice(f.idx,1);if(d.target==="root")proj().tree.push(n);else{const t=findTree(d.target);if(t&&t.node.type==="folder")t.node.children.push(n);else proj().tree.push(n)}});closeModal();toast("Перемещено");break}
 case"opt-mode":{const q=activeQuest();const f=findBlk(q.steps,sel.id);if(!f)break;const n=f.node;const toAuto=d.mode==="auto";
-commit(()=>{if(toAuto){delete n.attrs.to;delete n.attrs.text;n.attrs.auto=n.attrs.auto||"";n.attrs.check=n.attrs.check||"0.5"}else{delete n.attrs.auto;delete n.attrs.check;delete n.attrs.start;n.attrs.to="#close";n.attrs.text=n.attrs.text||"Ок"}});break}
+commit(()=>{if(toAuto){delete n.attrs.to;delete n.attrs.text;n.attrs.auto=n.attrs.auto||"";n.attrs.check=n.attrs.check||"0.5"}else{delete n.attrs.auto;delete n.attrs.check;delete n.attrs.start;n.attrs.to="#close";n.attrs.text=n.attrs.text||"Ок"}},{block:n.id,right:true});break}
 case"rew-mode":{const q=activeQuest();const f=findBlk(q.steps,sel.id);if(!f)break;
-commit(()=>{f.node.attrs.mode=d.mode;if(d.mode==="exp"&&!f.node.attrs.exp)f.node.attrs.exp="100"});break}
+commit(()=>{f.node.attrs.mode=d.mode;if(d.mode==="exp"&&!f.node.attrs.exp)f.node.attrs.exp="100"},{block:f.node.id,right:true});break}
 case"ins-color":{const wrap=el.closest(".insp");const ta=wrap?.querySelector(".tafront");if(!ta)break;
 const hex=ui.pick.slice(1).toUpperCase();const s=ta.selectionStart,e2=ta.selectionEnd;const raw=ta.dataset.raw??ta.value;
 const nv=ui.syms?raw.slice(0,s)+`[${hex}]`+(raw.slice(s,e2)||"текст")+`[-]`+raw.slice(e2):wrapVisibleColor(raw,s,e2,hex);
-if(ta.dataset.qkey==="title"){const q=activeQuest();if(!q)break;const old=q.title;commit(()=>{q.title=nv;renameQuestRefs(old,nv)});break}
-const f=findBlk(activeQuest().steps,d.id);commit(()=>{f.node.text=nv});break}
+if(ta.dataset.qkey==="title"){const q=activeQuest();if(!q)break;const old=q.title;commit(()=>{q.title=nv;renameQuestRefs(old,nv)},{canvas:true,right:true,treeRow:q.id,dlQuest:true});break}
+const f=findBlk(activeQuest().steps,d.id);commit(()=>{f.node.text=nv},{block:f.node.id,right:true});break}
 case"ins-nl":{const wrap=el.closest(".insp");const ta=wrap.querySelector(".tafront");if(!ta)break;const s=ta.selectionStart,e2=ta.selectionEnd;
 const raw=ta.dataset.raw??ta.value;const nv=ui.syms?raw.slice(0,s)+"\n"+raw.slice(e2):replaceVisible(raw,s,e2,"\n");
-const f=findBlk(activeQuest().steps,d.id);commit(()=>{f.node.text=nv});break}
+const f=findBlk(activeQuest().steps,d.id);commit(()=>{f.node.text=nv},{block:f.node.id,right:true});break}
 case"copy-xml":{const q=activeQuest();if(!q)break;const x=questXML(q);
 (navigator.clipboard?navigator.clipboard.writeText(x):Promise.reject()).then(()=>toast("XML скопирован")).catch(()=>{const t=document.createElement("textarea");t.value=x;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();toast("XML скопирован")});break}
 case"export":openExport();break;
@@ -295,27 +295,29 @@ if(/^#[0-9a-fA-F]{6}$/.test(v)){setPick(v.toUpperCase())}else{t.value=ui.pick;to
 if(t.dataset.inp==="hsort"){ui.hsort=t.value;renderHome();return}
 if(t.dataset.inp==="tsort"){ui.tsort=t.value;renderTree();return}
 if(t.dataset.qkey){const q=activeQuest();if(!q)return;const k=t.dataset.qkey;const v=t.type==="checkbox"?t.checked:(k==="title"&&t.dataset.raw!==undefined?t.dataset.raw:t.value);
-if(k==="title"){const old=q.title;if(old===v)return;commit(()=>{q.title=v;renameQuestRefs(old,v)});return}
+if(k==="title"){const old=q.title;if(old===v)return;commit(()=>{q.title=v;renameQuestRefs(old,v)},{canvas:true,treeRow:q.id,dlQuest:true});return}
 if(k==="file"){let f=v.trim();if(f&&!f.endsWith(".xml"))f+=".xml";
 if(!f||/[\\/:*?"<>|]/.test(f)){toast("Недопустимое имя файла");renderAll();return}
 if(allQuests(proj().tree).some(x=>x.q!==q&&x.q.file===f)){toast("Файл с таким именем уже есть");renderAll();return}
-commit(()=>{q.file=f});return}
-commit(()=>{if(k.startsWith("gate.")){q.gate=q.gate||{quest:"",step:""};q.gate[k.split(".")[1]]=v;if(!q.gate.quest&&!q.gate.step)q.gate=null}else q[k]=v});if(k==="gate.quest")renderAll();return}
+commit(()=>{q.file=f},{head:true,treeRow:q.id});return}
+const isGateQuest=k==="gate.quest";
+commit(()=>{if(k.startsWith("gate.")){q.gate=q.gate||{quest:"",step:""};q.gate[k.split(".")[1]]=v;if(!q.gate.quest&&!q.gate.step)q.gate=null}else q[k]=v},{head:true,right:isGateQuest});return}
 if(t.dataset.fkey){const q=activeQuest();if(!q)return;const f=findBlk(q.steps,t.dataset.fuid);if(!f)return;const n=f.node,k=t.dataset.fkey,v=t.value;
-if(k==="__text"){commit(()=>{n.text=t.dataset.raw??v});return}
+if(k==="__text"){commit(()=>{n.text=t.dataset.raw??v},{block:n.id});return}
 if(n.tag==="step"&&k==="id"){const old=n.attrs.id;
 if(!v.trim()||(SYS_STEPS.includes(v)&&!SYS_STEPS.includes(old))){toast("Недопустимый id");renderAll();return}
 if(q.steps.some(s=>s!==n&&s.attrs.id===v)){toast("Такой id уже есть в квесте");renderAll();return}
-commit(()=>{n.attrs.id=v;walkBlk(q.steps,x=>{if(x.tag==="option"){if(x.attrs.to===old)x.attrs.to=v;if(x.attrs.auto===old)x.attrs.auto=v}})});toast("id обновлён, ссылки переписаны");return}
-commit(()=>{n.attrs[k]=v;if(n.tag==="image"&&k==="atlas")n.attrs.sprite=(SPRITES[v]||[""])[0]});return}
+commit(()=>{n.attrs.id=v;walkBlk(q.steps,x=>{if(x.tag==="option"){if(x.attrs.to===old)x.attrs.to=v;if(x.attrs.auto===old)x.attrs.auto=v}})},{canvas:true,right:true});toast("id обновлён, ссылки переписаны");return}
+const needInsp=(n.tag==="image"&&k==="atlas");
+commit(()=>{n.attrs[k]=v;if(n.tag==="image"&&k==="atlas")n.attrs.sprite=(SPRITES[v]||[""])[0]},{block:n.id,right:needInsp});return}
 });
 document.addEventListener("input",e=>{const t=e.target;
 if(t.dataset.tafront){let raw=t.dataset.raw??t.value;
 if(ui.syms){raw=t.value;t.dataset.raw=raw}
 else{raw=applyVisibleEdit(raw,stripMarkers(raw),t.value);t.dataset.raw=raw;const shown=stripMarkers(raw);if(shown!==t.value){const pos=Math.min(t.selectionStart,shown.length);t.value=shown;t.setSelectionRange(pos,pos)}}
 const back=document.querySelector(`[data-taback="${t.dataset.tafront}"]`);if(back){back.innerHTML=paintText(raw)+(back.closest(".tawrap-title")?"":"\n");back.scrollTop=t.scrollTop}return}
-if(t.dataset.inp==="hq"){ui.hq=t.value;renderHome()}
-if(t.dataset.inp==="tq"){ui.tq=t.value;renderTree()}
+if(t.dataset.inp==="hq"){ui.hq=t.value;if(!t.value){qfHomeSearchDeb.cancel();renderHome()}else qfHomeSearchDeb()}
+if(t.dataset.inp==="tq"){ui.tq=t.value;if(!t.value){qfTreeSearchDeb.cancel();renderTree()}else qfTreeSearchDeb()}
 if(t.dataset.inp==="pq"){ui.pq=t.value;filterPalette()}
 });
 document.addEventListener("scroll",e=>{const t=e.target;

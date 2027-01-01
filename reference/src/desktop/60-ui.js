@@ -1,21 +1,23 @@
+function questCrumbHTML(q){const path=questPath(q.id);
+return`<span>${esc(proj().name)}</span> ▸ ${path.map(esc).join(" ▸ ")}${path.length?" ▸":""} <b class="mono">${esc(q.file)}</b>`}
+function questHatHTML(q){const chips=[`<span class="chip">${esc(npcRu(q.npc))}</span>`,`<span class="chip mono">${esc(q.file)}</span>`,`<span class="chip">${q.steps.length} шагов</span>`];
+if(q.daily)chips.push(`<span class="chip hot">daily</span>`);
+if(q.gate&&q.gate.quest)chips.push(`<span class="chip hot">после «${paintText(q.gate.quest)}»</span>`);
+return`<div class="hat${sel&&sel.type==="quest"?" selected":""}" data-act="quest-props"><h2>${paintText(q.title)}</h2><div class="meta">${chips.join("")}</div></div>`}
+/* Точечное обновление крошек и шапки квеста (title/file/gate/daily/npc). */
+function refreshCanvasHead(){const q=activeQuest();if(!q)return;
+const cr=$("#crumb");if(cr)cr.innerHTML=questCrumbHTML(q);
+const hat=$("#canvas .hat");if(hat)hat.outerHTML=questHatHTML(q)}
 function renderCanvas(){const sc=$("#canvasScroll"),st=sc.scrollTop;const q=activeQuest();const cv=$("#canvas");
 cv.style.setProperty("--zoom",ui.zoom);$("#zoomLbl").textContent=Math.round(ui.zoom*100)+"%";
 if(!q){$("#crumb").innerHTML="";cv.innerHTML=`<div class="emptyBig"><h3>Квест не выбран</h3><button class="btn primary" data-act="new-quest">+ Новый квест</button></div>`;return}
-const path=questPath(q.id);
-$("#crumb").innerHTML=`<span>${esc(proj().name)}</span> ▸ ${path.map(esc).join(" ▸ ")}${path.length?" ▸":""} <b class="mono">${esc(q.file)}</b>`;
-const chips=[`<span class="chip">${esc(npcRu(q.npc))}</span>`,`<span class="chip mono">${esc(q.file)}</span>`,`<span class="chip">${q.steps.length} шагов</span>`];
-if(q.daily)chips.push(`<span class="chip hot">daily</span>`);
-if(q.gate&&q.gate.quest)chips.push(`<span class="chip hot">после «${paintText(q.gate.quest)}»</span>`);
-cv.innerHTML=`<div class="hat${sel&&sel.type==="quest"?" selected":""}" data-act="quest-props"><h2>${paintText(q.title)}</h2><div class="meta">${chips.join("")}</div></div>`
+$("#crumb").innerHTML=questCrumbHTML(q);
+cv.innerHTML=questHatHTML(q)
 +q.steps.map(s=>blkHTML(s)).join("")
 +`<div class="canvas-tail"></div>`;
 sc.scrollTop=st;hovEl=null}
 /* TREE */
-function renderTree(){const body=$("#treeBody"),st=body.scrollTop;const p=proj();const qs=allQuests(p.tree);
-const foot=$("#treeFoot"); if(foot) foot.hidden=!S.showBottomTreeButtons;
-$("#treeCount").textContent=qs.length+" "+plural(qs.length,"квест","квеста","квестов");
-const tq=ui.tq.trim().toLowerCase();
-const sideBtns=(n,kind)=>{
+function treeSideBtns(n,kind){
 if(!S.showSideTreeButtons) return {html:"",count:0};
 const id=n.id,items=[];
 if(S.sideTreeRename) items.push(`<button data-act="node-rename" data-id="${id}" title="Переименовать"></button>`);
@@ -23,19 +25,37 @@ if(kind==="folder"&&S.sideTreeAdd) items.push(`<button data-act="node-add" data-
 if(S.showMoveButtons) items.push(`<button data-act="node-move" data-id="${id}" title="Переместить"></button>`);
 if(S.sideTreeDelete) items.push(`<button data-act="node-del" data-id="${id}" title="Удалить"></button>`);
 return items.length?{html:`<span class="acts">${items.join("")}</span>`,count:items.length}:{html:"",count:0};
-};
-const questRow=(q,path)=>{const picked=sel&&sel.type==="treeQuest"&&sel.id===q.id;const folderSel=sel&&sel.type==="folder";const acts=sideBtns(q,"quest");const actCls=acts.count?" has-acts":"",actStyle=acts.count?` style="--acts-n:${acts.count}"`:"";return`<div class="tnode${actCls}${(q.id===S.qid&&!folderSel)?" on":""}${picked?" picked":""}"${actStyle} draggable="true" data-drag-node="${q.id}" data-node="${q.id}" data-drop="node" data-act="open-quest" data-id="${q.id}"><span class="caret">${fileIco}</span><span class="nm">${paintText(q.title)}<span class="sub mono">${path?esc(path)+" · ":""}${esc(q.file)}</span></span>${acts.html}</div>`};
+}
+function treeQuestRowHTML(q,path){const picked=sel&&sel.type==="treeQuest"&&sel.id===q.id;const folderSel=sel&&sel.type==="folder";const acts=treeSideBtns(q,"quest");const actCls=acts.count?" has-acts":"",actStyle=acts.count?` style="--acts-n:${acts.count}"`:"";return`<div class="tnode${actCls}${(q.id===S.qid&&!folderSel)?" on":""}${picked?" picked":""}"${actStyle} draggable="true" data-drag-node="${q.id}" data-node="${q.id}" data-drop="node" data-act="open-quest" data-id="${q.id}"><span class="caret">${fileIco}</span><span class="nm">${paintText(q.title)}<span class="sub mono">${path?esc(path)+" · ":""}${esc(q.file)}</span></span>${acts.html}</div>`}
+/* Точечная замена одной строки квеста после правки title/file.
+   В режиме поиска или при неожиданной структуре возвращает false → полный renderTree.
+   Свёрнутый предок = строки нет в DOM, это не ошибка: обновится при развороте. */
+function refreshTreeQuestRow(qid){const body=$("#treeBody");if(!body)return false;
+if(ui.tq&&ui.tq.trim())return false;
+const old=body.querySelector('.tnode[data-node="'+qid+'"]');
+if(!old)return true;
+const f=findTree(qid);if(!f||f.node.type!=="quest")return false;
+/* В обычном дереве путь не показывается (вложенность дают папки); path — только для плоского поиска. */
+old.outerHTML=treeQuestRowHTML(f.node);
+return true}
+function renderTree(){const body=$("#treeBody"),st=body.scrollTop;const p=proj();const qs=allQuests(p.tree);
+const foot=$("#treeFoot"); if(foot) foot.hidden=!S.showBottomTreeButtons;
+$("#treeCount").textContent=qs.length+" "+plural(qs.length,"квест","квеста","квестов");
+const tq=ui.tq.trim().toLowerCase();
 if(tq){const hits=qs.filter(x=>(x.q.title+" "+x.q.file).toLowerCase().includes(tq));
-body.innerHTML=hits.length?hits.map(x=>questRow(x.q,x.path.join(" / "))).join(""):`<div class="rootdrop">Ничего не найдено по «${esc(ui.tq)}»</div>`;body.scrollTop=st;return}
+body.innerHTML=hits.length?hits.map(x=>treeQuestRowHTML(x.q,x.path.join(" / "))).join(""):`<div class="rootdrop">Ничего не найдено по «${esc(ui.tq)}»</div>`;body.scrollTop=st;return}
 const counts=new Map();
 const countQ=n=>{if(n.type==="quest")return 1;if(n.type!=="folder")return 0;let c=0;for(const x of n.children)c+=countQ(x);counts.set(n.id,c);return c};
 p.tree.forEach(countQ);
 const folderRow=f=>{const folded=ui.folded.includes(f.id);const cnt=counts.get(f.id)||0;const selOn=sel&&sel.type==="folder"&&sel.id===f.id;
-const acts=sideBtns(f,"folder");const actCls=acts.count?" has-acts":"",actStyle=acts.count?` style="--acts-n:${acts.count}"`:"";return`<div class="tnode${actCls}${selOn?" picked":""}"${actStyle} draggable="true" data-drag-node="${f.id}" data-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span>${acts.html}</div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
+const acts=treeSideBtns(f,"folder");const actCls=acts.count?" has-acts":"",actStyle=acts.count?` style="--acts-n:${acts.count}"`:"";return`<div class="tnode${actCls}${selOn?" picked":""}"${actStyle} draggable="true" data-drag-node="${f.id}" data-node="${f.id}" data-drop="node" data-act="node-sel" data-id="${f.id}"><span class="caret" data-act="fold" data-id="${f.id}">${folded?"▸":"▾"}</span>${folderIco}<span class="nm">${esc(f.name)}</span><span class="qbadge">${cnt}</span>${acts.html}</div>${folded?"":`<div class="tkids">${renderNodes(f.children)}</div>`}`};
 const renderNodes=arr=>{let a=[...arr];if(ui.tsort==="name")a.sort((x,y)=>(x.name||x.title||"").localeCompare(y.name||y.title||"","ru"));
-return a.map(n=>n.type==="folder"?folderRow(n):questRow(n)).join("")};
+return a.map(n=>n.type==="folder"?folderRow(n):treeQuestRowHTML(n)).join("")};
 body.innerHTML=p.tree.length?renderNodes(p.tree):`<div class="emptyBig" style="margin:30px auto"><h3>Пустой проект</h3></div>`;
 body.scrollTop=st}
+/* Коалесцинг поиска: на каждый символ не перерисовываем список; очистка — сразу. */
+const qfTreeSearchDeb=qfDebounce(()=>{if(view==="editor")renderTree()},90);
+const qfHomeSearchDeb=qfDebounce(()=>{if(view==="home")renderHome()},90);
 /* PALETTE / INSPECTOR */
 function resolveTarget(tag,q=activeQuest(),sf=null){if(!q)return null;
 tag=pluginBaseTag(tag);

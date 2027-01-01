@@ -82,6 +82,10 @@ function hsvToHex(o){const{h,s,v}=o;const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v
 if(h<60)[r,g,b]=[c,x,0];else if(h<120)[r,g,b]=[x,c,0];else if(h<180)[r,g,b]=[0,c,x];else if(h<240)[r,g,b]=[0,x,c];else if(h<300)[r,g,b]=[x,0,c];else[r,g,b]=[c,0,x];
 const to=n=>Math.round((n+m)*255).toString(16).padStart(2,"0");return("#"+to(r)+to(g)+to(b)).toUpperCase()}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+/* Дебаунс с отменой: qfDebounce(fn, ms) возвращает функцию с .cancel(). */
+function qfDebounce(fn,ms){let t=0;const d=function(...a){if(t)clearTimeout(t);t=setTimeout(()=>{t=0;fn.apply(this,a)},ms)};d.cancel=()=>{if(t){clearTimeout(t);t=0}};return d}
+/* Точечный поиск textarea редактора по ключу data-tafront (без перебора всех .tafront). */
+function qfTafrontEl(key){if(key==null)return null;try{return document.querySelector('.tafront[data-tafront="'+String(key).replace(/\\/g,"\\\\").replace(/"/g,'\\"')+'"]')}catch(e){return $$(".tafront").find(x=>x.dataset.tafront===key)||null}}
 let qfKeyBuf="";
 const LS="questforge_v5";
 let modalStack=[],modalGuard=null,trashSel=new Set();
@@ -90,6 +94,6 @@ let lastTa=null;
 document.addEventListener("focusin",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("tafront"))lastTa=t;else if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))lastTa=null});
 function captureTextFocus(){const el=lastTa&&document.body.contains(lastTa)?lastTa:(document.activeElement&&document.activeElement.classList.contains("tafront")?document.activeElement:null);
 if(!el)return null;return{tafront:el.dataset.tafront,raw:el.dataset.raw??"",value:el.value,s:el.selectionStart,e:el.selectionEnd,st:el.scrollTop,sl:el.scrollLeft}}
-function restoreTextFocus(snap){if(!snap)return;const el=$$(".tafront").find(x=>x.dataset.tafront===snap.tafront);if(!el)return;
+function restoreTextFocus(snap){if(!snap)return;const el=qfTafrontEl(snap.tafront);if(!el)return;
 if((el.dataset.raw??"")!==snap.raw||el.value!==snap.value)return;
 el.focus({preventScroll:true});const max=el.value.length;el.setSelectionRange(Math.min(snap.s,max),Math.min(snap.e,max));el.scrollTop=snap.st;el.scrollLeft=snap.sl}

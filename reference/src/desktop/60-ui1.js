@@ -26,7 +26,25 @@ return`<div class="pcardP">
 </div></div>`}).join("");
 g.innerHTML=`<button class="newCard" data-act="proj-new-choice"><span class="plus">+</span>Добавить проект</button>`+cards;
 if(!list.length&&hq)g.innerHTML=`<button class="newCard" data-act="proj-new-choice"><span class="plus">+</span>Добавить проект</button><div class="rootdrop" style="grid-column:1/-1">Ничего не найдено по «${esc(ui.hq)}»</div>`}
-function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();
+/* Бейджи числа проблем (desktop: в двух местах шапки). */
+function renderProbBadges(){const P=validate();
+["probBadge","probBadge2"].forEach(id=>{const el=$("#"+id);if(el){el.textContent=P.length;el.classList.toggle("zero",!P.length)}})}
+/* Отложенное обновление после точечного коммита: бейджи + открытая read-only вкладка. */
+function renderIdleUpdates(){if(view!=="editor"&&view!=="uied")return;
+renderProbBadges();
+if(ui.rtab==="xml"||ui.rtab==="prob")renderRight()}
+/* Точечные регионы после commit(fn, opts). Неизвестные/сложные случаи → полный renderAll. */
+function renderCommitRegions(o){
+if(o.block){if(!refreshBlock(o.block))renderCanvas()}
+else if(o.canvas)renderCanvas();
+else if(o.head)refreshCanvasHead();
+if(o.tree)renderTree();
+else if(o.treeRow&&!refreshTreeQuestRow(o.treeRow))renderTree();
+if(o.dlQuest)refreshDlQuest();
+if(o.right)renderRight();
+if(o.badges)renderProbBadges();
+}
+function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();qfCancelIdle();
 if(view!=="home"&&!proj()) view="home";
 const uiedPage=$("#uiEdPage");
 if(uiedPage) uiedPage.hidden=view!=="uied";
@@ -37,14 +55,13 @@ const tpBtn=$("#toggleParamsBtn"); if(tpBtn){ tpBtn.hidden=view!=="uied"; tpBtn.
 const topPanel=$("#uiEdTop"); if(topPanel) topPanel.hidden = !(view==="uied" && ui.uiedParamsOpen!==false);
 if(view==="home"){renderHome();return}
 $("#projLabel").textContent=proj()?.name||"—";
-$("#undoBtn").disabled=!undoStack.length;$("#redoBtn").disabled=!redoStack.length;
+qfSyncUndoBtns();
 const showXml=!!S.showXmlTab;
 const xmlTabBtn=$('#rtabs [data-tab="xml"]'); if(xmlTabBtn) xmlTabBtn.hidden=!showXml;
 if(!showXml && ui.rtab==="xml") ui.rtab="pal";
-const P=validate();
-["probBadge","probBadge2"].forEach(id=>{const el=$("#"+id);el.textContent=P.length;el.classList.toggle("zero",!P.length)});
+renderProbBadges();
 $("#treeQ").value=ui.tq;$('[data-inp="tsort"]').value=ui.tsort;
-$("#dl-quest").innerHTML=allQuests(proj().tree).map(x=>`<option value="${escA(x.q.title)}">`).join("");
+refreshDlQuest();
 renderTree();renderCanvas();renderRight()
 if(view==="uied"&&typeof syncUiEditorControls==="function") syncUiEditorControls();
 }

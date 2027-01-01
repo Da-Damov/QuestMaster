@@ -77,3 +77,17 @@ return`<div class="blk s soft${cat}${fam}${nt}${s}" data-uid="${id}"${tint}>${sh
 return`<div class="blk s${cat}${fam}${auto}${nt}${s}" data-uid="${id}"${tint} data-drop="block">${shape}
 <div class="ct"><div class="hd">${hb}${chev}${label(n)}</div>
 ${d.text&&n.text?`<div class="btext">${paintText(n.text)}</div>`:""}</div></div>`}
+/* Точечная замена одного блока на холсте после правки его данных. */
+function refreshBlock(uid){
+ const q=activeQuest();if(!q)return false;
+ const f=findBlk(q.steps,uid);if(!f)return false;
+ const old=document.querySelector('#canvas .blk[data-uid="'+uid+'"]');
+ if(!old)return false;
+ const flat=!!f.parent&&f.idx===0;
+ let html;try{html=blkHTML(f.node,flat)}catch(e){return false}
+ const wrap=document.createElement("div");wrap.innerHTML=String(html||"").trim();
+ const neu=wrap.firstElementChild;
+ if(!neu||neu.dataset.uid!==uid)return false;
+ old.replaceWith(neu);
+ return true;
+}

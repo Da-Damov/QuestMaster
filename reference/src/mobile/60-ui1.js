@@ -41,7 +41,33 @@ function renderTabContent(tab){
  else if(tab==="xml"){const el=$("#xmlBody"),st=el.scrollTop;el.innerHTML=xmlTabHTML();el.scrollTop=st}
  else if(tab==="check"){const el=$("#checkBody"),st=el.scrollTop;el.innerHTML=problemsHTML();el.scrollTop=st}
 }
-function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();
+/* Бейдж числа проблем в нижней навигации. */
+function renderProbBadges(){const pb=$("#probBadge");if(!pb)return;const P=validate();pb.textContent=P.length;pb.classList.toggle("zero",!P.length)}
+/* Пересборка шторки инспектора с сохранением фокуса/прокрутки. */
+function renderSheet(){if(!ui.sheet)return;
+ const t=sel?(sel.type==="quest"?"Квест":(()=>{const f=findBlk(activeQuest()?.steps||[],sel.id);return f?TAGS[f.node.tag].ru:"Свойства"})()):"Свойства";
+ const sb=$("#sheetBody");if(!sb)return;
+ const st=sb.scrollTop,snap=captureTextFocus();
+ $("#sheetTitle").textContent=t;sb.innerHTML=inspectorHTML();sb.scrollTop=st;
+ if(ui.cpick)refreshPicker();
+ restoreTextFocus(snap)}
+/* Отложенные вторичные обновления: бейдж + открытая вкладка XML/Проблемы. */
+function renderIdleUpdates(){if(view!=="editor")return;
+ renderProbBadges();
+ if(ui.mtab==="xml")renderTabContent("xml");
+ else if(ui.mtab==="check")renderTabContent("check")}
+/* Точечные регионы после commit(fn, opts) (mobile: sheet вместо right). */
+function renderCommitRegions(o){
+ if(o.block){if(!refreshBlock(o.block))renderCanvas()}
+ else if(o.canvas)renderCanvas();
+ else if(o.head)refreshCanvasHead();
+ if(o.tree)renderTree();
+ else if(o.treeRow&&!refreshTreeQuestRow(o.treeRow))renderTree();
+ if(o.dlQuest)refreshDlQuest();
+ if(o.sheet)renderSheet();
+ if(o.badges)renderProbBadges();
+}
+function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();qfCancelIdle();
  if(tabFx) cancelTabFx();
  if(view!=="home"&&!proj()) view="home";
  $("#home").hidden=view!=="home";
@@ -49,18 +75,15 @@ function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();
  $("#sheet").hidden=!(view==="editor"&&ui.sheet);
  if(view==="home"){renderHome();return}
  $("#projLabel").textContent=proj()?.name||"—";
- $("#undoBtn").disabled=!undoStack.length;$("#redoBtn").disabled=!redoStack.length;
+ qfSyncUndoBtns();
  const showXml=!!S.showXmlTab;
  const xmlNavBtn=$('#mnav [data-tab="xml"]'); if(xmlNavBtn) xmlNavBtn.hidden=!showXml;
  ui.mtab=tabEffective(ui.mtab);
- const P=validate();const pb=$("#probBadge");pb.textContent=P.length;pb.classList.toggle("zero",!P.length);
+ renderProbBadges();
  showTabPanes(ui.mtab);
- $("#dl-quest").innerHTML=allQuests(proj().tree).map(x=>`<option value="${escA(x.q.title)}">`).join("");
+ refreshDlQuest();
  renderTabContent(ui.mtab);
- if(ui.sheet){const t=sel?(sel.type==="quest"?"Квест":(()=>{const f=findBlk(activeQuest()?.steps||[],sel.id);return f?TAGS[f.node.tag].ru:"Свойства"})()):"Свойства";
-  const sb=$("#sheetBody"),st=sb.scrollTop,snap=captureTextFocus();$("#sheetTitle").textContent=t;sb.innerHTML=inspectorHTML();sb.scrollTop=st;
-  if(ui.cpick)refreshPicker();
-  restoreTextFocus(snap)}
+ if(ui.sheet)renderSheet();
 }
 function closeSheet(){ui.sheet=false}
 function goTab(t){ui.mtab=t;closeSheet();persistUiState();renderAll()}

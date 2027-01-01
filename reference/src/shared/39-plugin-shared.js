@@ -436,7 +436,22 @@ function pickCustomFont(){
 function load(){try{const d=JSON.parse(localStorage.getItem(LS));if(d&&Array.isArray(d.projects))return d}catch(e){}return null}
 function snap(){return JSON.stringify({projects:S.projects,pid:S.pid,qid:S.qid})}
 function restore(s){_aqHas=false;const d=JSON.parse(s);S.projects=d.projects;S.pid=d.pid;S.qid=d.qid;pruneSel()}
-function commit(fn){_aqHas=false;undoStack.push(snap());if(undoStack.length>60)undoStack.shift();redoStack=[];fn();pruneSel();const p=proj();if(p)p.modified=Date.now();save();renderAll()}
+/* Кнопки undo/redo есть в обоих таргетах с теми же id. */
+function qfSyncUndoBtns(){const u=document.querySelector("#undoBtn"),r=document.querySelector("#redoBtn");if(u)u.disabled=!undoStack.length;if(r)r.disabled=!redoStack.length}
+/* Список названий квестов для datalist гейта (#dl-quest). */
+function refreshDlQuest(){const dl=document.querySelector("#dl-quest");if(!dl)return;const p=proj();if(!p)return;try{dl.innerHTML=allQuests(p.tree).map(x=>`<option value="${escA(x.q.title)}">`).join("")}catch(e){}}
+/* Отложенные вторичные обновления после точечного коммита: бейдж проблем и
+   активная read-only вкладка (XML/Проблемы). Сами инспектор/палитра не трогаются,
+   чтобы не красть фокус у редактируемого поля. Target определяет renderIdleUpdates. */
+let _qfIdleT=0;
+function qfCancelIdle(){if(_qfIdleT){clearTimeout(_qfIdleT);_qfIdleT=0}}
+function qfScheduleIdle(){qfCancelIdle();_qfIdleT=setTimeout(()=>{_qfIdleT=0;if(typeof renderIdleUpdates==="function"){try{renderIdleUpdates()}catch(e){console.error("renderIdleUpdates error",e)}}},140)}
+/* commit(fn, opts): без opts — полный renderAll (поведение по умолчанию для редких
+   структурных/проектных операций). С opts — target-функция renderCommitRegions(o)
+   точечно обновляет регионы: block/canvas/head/tree/treeRow/dlQuest/right/sheet/... */
+function commit(fn,opts){_aqHas=false;_valCache=null;undoStack.push(snap());if(undoStack.length>60)undoStack.shift();redoStack=[];fn();pruneSel();const p=proj();if(p)p.modified=Date.now();save();qfSyncUndoBtns();
+if(opts&&typeof renderCommitRegions==="function"){try{renderCommitRegions(opts)}catch(e){console.error("renderCommitRegions error",e);renderAll()}qfScheduleIdle()}
+else renderAll()}
 function undo(){if(!undoStack.length)return;redoStack.push(snap());restore(undoStack.pop());save();renderAll();toast("Отменено")}
 function redo(){if(!redoStack.length)return;undoStack.push(snap());restore(redoStack.pop());save();renderAll();toast("Повторено")}
 function save(skipFolder){
