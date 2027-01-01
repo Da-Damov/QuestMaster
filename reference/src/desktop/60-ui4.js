@@ -36,6 +36,7 @@ case"open-quest":{
   }
   break;
 }
+case"tree-more":{ui.tqLimit=(ui.tqLimit||200)+200;renderTree();break}
 case"fold":{const now=Date.now(); if(ui._lastFolderTapId===d.id&&(now-(ui._folderTapGuard||0))<450){ui._folderTapGuard=now;break;} ui._folderTapGuard=now; ui._lastFolderTapId=d.id; const i=ui.folded.indexOf(d.id);i<0?ui.folded.push(d.id):ui.folded.splice(i,1);persistUiState();renderTree();break}
 case"node-sel":{const now=Date.now(); if(ui._lastFolderTapId===d.id&&(now-(ui._folderTapGuard||0))<450){ui._folderTapGuard=now;break;} ui._folderTapGuard=now; ui._lastFolderTapId=d.id; sel={type:"folder",id:d.id};selIds.clear();renderTree();break}
 case"quest-props":sel={type:"quest"};selIds.clear();ui.rtab="ins";persistUiState();syncCanvasSel();renderRight();break;

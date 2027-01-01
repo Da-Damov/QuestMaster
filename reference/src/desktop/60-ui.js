@@ -42,8 +42,11 @@ function renderTree(){const body=$("#treeBody"),st=body.scrollTop;const p=proj()
 const foot=$("#treeFoot"); if(foot) foot.hidden=!S.showBottomTreeButtons;
 $("#treeCount").textContent=qs.length+" "+plural(qs.length,"квест","квеста","квестов");
 const tq=ui.tq.trim().toLowerCase();
-if(tq){const hits=qs.filter(x=>(x.q.title+" "+x.q.file).toLowerCase().includes(tq));
-body.innerHTML=hits.length?hits.map(x=>treeQuestRowHTML(x.q,x.path.join(" / "))).join(""):`<div class="rootdrop">Ничего не найдено по «${esc(ui.tq)}»</div>`;body.scrollTop=st;return}
+if(tq){if(ui._tqLast!==tq){ui._tqLast=tq;ui.tqLimit=200}
+const hits=qs.filter(x=>(x.q.title+" "+x.q.file).toLowerCase().includes(tq));
+const lim=ui.tqLimit||200;const show=hits.slice(0,lim);
+const more=hits.length>show.length?`<button class="btn small" data-act="tree-more" style="margin:8px">Показать ещё (${hits.length-show.length})</button>`:"";
+body.innerHTML=hits.length?show.map(x=>treeQuestRowHTML(x.q,x.path.join(" / "))).join("")+more:`<div class="rootdrop">Ничего не найдено по «${esc(ui.tq)}»</div>`;body.scrollTop=st;return}
 const counts=new Map();
 const countQ=n=>{if(n.type==="quest")return 1;if(n.type!=="folder")return 0;let c=0;for(const x of n.children)c+=countQ(x);counts.set(n.id,c);return c};
 p.tree.forEach(countQ);
