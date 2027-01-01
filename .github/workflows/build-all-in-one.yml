@@ -237,13 +237,15 @@ jobs:
           echo "NDK: $ndk"
 
           # gen/android (AGP 9.x) требует compileSdk 37; на раннере платформы может не быть.
+          # В репозитории SDK платформа API 37 называется с минорной версией: platforms;android-37.0.
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$sdkmanager" ]; then
             sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -1 || true)
           fi
           [ -n "$sdkmanager" ] || { echo "::error::sdkmanager не найден в $ANDROID_HOME"; exit 1; }
           yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
-          "$sdkmanager" --install "platforms;android-37" "build-tools;35.0.0"
+          "$sdkmanager" --install "platforms;android-37.0" "build-tools;36.0.0"
+          [ -f "$ANDROID_HOME/platforms/android-37.0/android.jar" ] || { echo "::error::платформа android-37.0 не установилась"; exit 1; }
 
       - uses: actions/setup-node@v4
         with:
