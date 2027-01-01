@@ -51,7 +51,7 @@ Mobile (android-сборка, Chromium-эмуляция): `renderAll` 11.2/4.2/1
 | Шрифты в `dist/fonts/` (woff2) | 1 046 148 (1 файл) | 604 528 (2 файла: base 81 836 + icons 522 692) |
 | `dist/web-version.html` | 1 767 568 | 1 191 842 |
 | `dist/web-mobile.html` | 1 775 518 | 1 198 487 |
-| `src-tauri/target/release/app` (Linux) | 13 125 080 | не пересобран (нет webkit2gtk dev libs в окружении) |
+| `src-tauri/target/release/app` (Linux) | 13 125 080 | 7 208 264 (−45%, пересборка 2027-01-02 с `[profile.release]`) |
 
 `reference/fonts/JetBrainsMonoNerdFont-Regular.woff2` (1 046 148, официальный Nerd Font, OFL) сохранён как source для `scripts/subset-font.py`; в `dist/fonts/` не копируется.
 
@@ -65,7 +65,7 @@ Mobile (android-сборка, Chromium-эмуляция): `renderAll` 11.2/4.2/1
 | Ввод `.tafront` (7,5 тыс.) < 4 мс | 4.8–6.3 d / 4.2–5.6 m | не менялось | 2.0–3.1 d / 0.8–2.7 m | без изменений |
 | Кадр DnD < 8 мс | 0.0–0.1 мс (логика) | ок | `dropFrameFull` 0.0–0.1 мс | без изменений |
 | Старт повт. < 500, первый < 1000 мс | 42.8 / 126.3 | ок | без изменений | ок (не оптимизировался, уже в цели) |
-| Вес: шрифт ≤ 300 КБ, бинарник −30% | 1 046 КБ / 13.1 МБ | этап 4 | этап 4 | шрифт 605 КБ (−42%, цель 300 КБ не достигнута); бинарник не измерен |
+| Вес: шрифт ≤ 300 КБ, бинарник −30% | 1 046 КБ / 13.1 МБ | этап 4 | этап 4 | шрифт 605 КБ (−42%, цель 300 КБ не достигнута); бинарник 7.21 МБ (−45%, цель достигнута) |
 
 ## Этап 1 — точечные перерисовки (2027-01-01)
 
@@ -83,7 +83,7 @@ Mobile (android-сборка, Chromium-эмуляция): `renderAll` 11.2/4.2/1
 
 Шрифт: `scripts/subset-font.py` (fonttools/brotli, dev-only) режет официальный `JetBrainsMonoNerdFont-Regular.woff2` на `JetBrainsMonoNF-base.woff2` (non-PUA, 1616 glyphs) и `JetBrainsMonoNF-icons.woff2` (BMP PUA U+E000-F8FF, 3714 glyphs); SMP MDI PUA (U+F0001-U+F1AF0, 6896 glyphs) отброшен (не используется в source/data). Оба `@font-face` с `unicode-range` в `desktop|mobile/10-styles.css`; `prepare-web.sh` копирует только подключаемые шрифты и встраивает data URI для всех `./fonts/*.woff2` URL в именованные web-артефакты. Вес: 604 528 Б (−42%) вместо 1 046 148 Б; web self-contained −575/−577 КБ. Цель ≤300 КБ не достигнута: полный BMP PUA нужен для совместимости Nerd-глифов (Codicons/FA/Devicons/Octicons/Powerline/Seti/Weather и др.); агрессивный сабсет (только 18 используемых PUA) давал 84 КБ, но ломал произвольные PUA в тексте/плагинах.
 
-Cargo release: в `src-tauri/Cargo.toml` добавлен `[profile.release]` (`opt-level="s"`, `lto="thin"`, `codegen-units=1`, `strip=true`, `panic="abort"`). Сборка release не проверена: в окружении нет `javascriptcoregtk-4.1`/webkit2gtk dev libs (`cargo build --release` падает на `javascriptcore-rs-sys` pkg-config). `tauri-plugin-log` оставлен в deps (init уже только под `debug_assertions`; условная компиляция потребует feature-gating без измеримого эффекта здесь).
+Cargo release: в `src-tauri/Cargo.toml` добавлен `[profile.release]` (`opt-level="s"`, `lto="thin"`, `codegen-units=1`, `strip=true`, `panic="abort"`). Release пересобран после установки `webkit2gtk-4.1`: `app` 13 125 080 → 7 208 264 Б (−45.1%). `tauri-plugin-log` оставлен в deps (init уже только под `debug_assertions`; условная компиляция потребует feature-gating без измеримого эффекта здесь).
 
 Старт: этап 0 уже в цели (повторный 42.8/37.4 мс, первый 126.3/119.3 мс; первый `renderAll` 17.7–23.8 мс). Профилированного регресса нет; `qfYamlParse`/datalists/шрифты не оптимизировались (не усложняли).
 
@@ -91,7 +91,7 @@ Cargo release: в `src-tauri/Cargo.toml` добавлен `[profile.release]` (`
 
 - PUA-иконки есть на первом экране (хедер/табы), поэтому icons-шрифт всё равно запрашивается при старте; выигрыш unicode-range — в корректном разбиении и меньшем суммарном весе, не в отложенной загрузке.
 - Для web-артефактов base64 overhead сохраняется; основной выигрыш дал сабсет (−442 КБ raw).
-- Бинарник Tauri нужно пересобрать в среде с webkit2gtk dev libs и сравнить размер до/после (`13 125 080` Б, артефакт 2026-12-17).
+- Бинарник Tauri пересобран локально (2027-01-02, webkit2gtk-4.1 2.54.6): 13 125 080 → 7 208 264 Б (−45%). Сравнение не идеально контролируемое (другая дата/окружение), но основной эффект даёт `[profile.release]`.
 
 ## Связи
 
