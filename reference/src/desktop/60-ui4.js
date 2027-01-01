@@ -548,5 +548,6 @@ let ins=Math.min(Math.max(0,idx-before),arr.length);for(const n of nodes){arr.sp
 selIds=new Set(nodes.map(n=>n.id));sel={type:"block",id:nodes[nodes.length-1].id}});
 if(nodes.length>1)toast(`Перемещено блоков: ${nodes.length}`);
 });
-window.addEventListener("beforeunload",()=>{if(ui&&ui._uiedPreview){ if(typeof closeUiEditor==="function") closeUiEditor(); } syncUiState(); if(ui&&ui._uiedPreview){return;} persistSNow()
-const p=proj();if(p&&p.dir)syncProjectFolder(p).catch(()=>{});});
+function _qfUnloadFlush(){if(ui&&ui._uiedPreview){if(typeof closeUiEditor==="function")closeUiEditor();}syncUiState();if(ui&&ui._uiedPreview)return;if(typeof qfFlushSave==="function")qfFlushSave(true);else persistSNow();const p=proj();if(p&&p.dir&&typeof syncProjectFolder==="function"){try{const r=syncProjectFolder(p);if(r&&typeof r.catch==="function")r.catch(()=>{})}catch(e){}}}
+window.addEventListener("beforeunload",_qfUnloadFlush);
+window.addEventListener("pagehide",_qfUnloadFlush);

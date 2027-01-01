@@ -225,8 +225,10 @@ stageEl.addEventListener("touchend",e=>{
  settleTabFx(fx,true);
 },{passive:true});
 stageEl.addEventListener("touchcancel",()=>{if(tabSwipe){const fx=tabSwipe.fx;tabSwipe=null;if(fx)settleTabFx(fx,false);}},{passive:true});
-window.addEventListener("beforeunload",()=>{syncUiState();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
-const p=proj();if(p&&p.dir)syncProjectFolder(p).catch(()=>{});});
+function _qfUnloadFlush(){if(typeof qfFlushSave==="function")qfFlushSave(true);else{syncUiState();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}const p=proj();if(p&&p.dir&&typeof syncProjectFolder==="function"){try{const r=syncProjectFolder(p);if(r&&typeof r.catch==="function")r.catch(()=>{})}catch(e){}}}
+window.addEventListener("beforeunload",_qfUnloadFlush);
+window.addEventListener("pagehide",_qfUnloadFlush);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")_qfUnloadFlush()});
 /* Android back button (Tauri WebView) */
 function handleAndroidBack(){
   if(!$("#modalRoot").hidden){if(modalStack.length)cancelModalLayer();else requestModalClose();return true}

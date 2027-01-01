@@ -127,7 +127,7 @@ return true;
 }
 function sanitizeProjectForExport(p){
   return JSON.parse(JSON.stringify(p,(k,v)=>{
-    if(k==="dir"||k==="diskFiles"||k==="builtin") return undefined;
+    if(k==="dir"||k==="diskFiles"||k==="builtin"||k==="_diskCache") return undefined;
     return v;
   }));
 }
@@ -199,22 +199,12 @@ async function applyFont(id,persist){
   if(persist){ if(typeof persistSNow==="function") persistSNow(); else try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){} }
 }
 function persistSNow(){
-  if(ui&&ui._uiedPreview){ persistUiState(); return; }
-  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  _qfCancelSaveIdle();
+  _qfWriteLocal();
 }
 function persistUiState(){
-  syncUiState();
-  if(ui&&ui._uiedPreview){
-    try{
-      const raw=localStorage.getItem(LS); const d=raw?JSON.parse(raw):{};
-      d.uiState=S.uiState;
-      for(const k of (typeof QF_PROGRAM_SETTING_KEYS!=="undefined"?QF_PROGRAM_SETTING_KEYS:[])){ if(S[k]!==undefined) d[k]=S[k]; }
-      d.settingsSeen=S.settingsSeen; d.theme=S.theme; d.font=S.font;
-      localStorage.setItem(LS,JSON.stringify(d));
-    }catch(e){}
-    return;
-  }
-  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  _qfCancelSaveIdle();
+  _qfWriteLocal();
 }
 function normalizeUiEditorSettings(){
   if(typeof S.uiPanelLeft!=="number"||!isFinite(S.uiPanelLeft)) S.uiPanelLeft=264;
@@ -446,6 +436,44 @@ function refreshDlQuest(){const dl=document.querySelector("#dl-quest");if(!dl)re
 let _qfIdleT=0;
 function qfCancelIdle(){if(_qfIdleT){clearTimeout(_qfIdleT);_qfIdleT=0}}
 function qfScheduleIdle(){qfCancelIdle();_qfIdleT=setTimeout(()=>{_qfIdleT=0;if(typeof renderIdleUpdates==="function"){try{renderIdleUpdates()}catch(e){console.error("renderIdleUpdates error",e)}}},140)}
+
+let _saveIdle=0,_saveQuotaWarned=false,_folderT=0;
+function _qfCancelSaveIdle(){if(_saveIdle){if(typeof cancelIdleCallback==="function")cancelIdleCallback(_saveIdle);else clearTimeout(_saveIdle);_saveIdle=0}}
+function _qfSaveIndicator(state,title){const ind=$("#saveInd");if(!ind)return ind;if(state==="busy"){ind.textContent="Сохранение…";ind.classList.add("busy");ind.title=""}else if(state==="ok"){ind.textContent="Сохранено";ind.classList.remove("busy");ind.title=title||""}else if(state==="local"){ind.textContent="Сохранено локально";ind.classList.remove("busy");ind.title=title||""}else if(state==="err"){ind.textContent="Не сохранено";ind.classList.remove("busy");ind.title=title||""}return ind}
+function _qfWriteLocal(){
+  syncUiState();
+  if(ui&&ui._uiedPreview){
+    try{
+      const raw=localStorage.getItem(LS); const d=raw?JSON.parse(raw):{};
+      d.uiState=S.uiState;
+      for(const k of (typeof QF_PROGRAM_SETTING_KEYS!=="undefined"?QF_PROGRAM_SETTING_KEYS:[])){ if(S[k]!==undefined) d[k]=S[k]; }
+      d.settingsSeen=S.settingsSeen; d.theme=S.theme; d.font=S.font;
+      localStorage.setItem(LS,JSON.stringify(d));
+      _saveQuotaWarned=false;return true;
+    }catch(e){
+      if(!_saveQuotaWarned){_saveQuotaWarned=true;toast("Не удалось сохранить настройки локально: хранилище переполнено")}
+      _qfSaveIndicator("err","localStorage переполнен");return false;
+    }
+  }
+  try{localStorage.setItem(LS,JSON.stringify(S));_saveQuotaWarned=false;return true}
+  catch(e){
+    if(!_saveQuotaWarned){_saveQuotaWarned=true;toast("Не удалось сохранить локально: хранилище переполнено")}
+    _qfSaveIndicator("err","localStorage переполнен");return false;
+  }
+}
+function _qfAfterLocalWrite(skipFolder){
+  if(ui&&ui._uiedPreview){_qfSaveIndicator("ok");return}
+  const p=proj();
+  if(p&&p.dir&&!skipFolder){queueFolderSave(p.id,$("#saveInd"));return}
+  _qfSaveIndicator("ok");
+}
+function qfFlushSave(skipFolder){
+  clearTimeout(saveT);saveT=0;_qfCancelSaveIdle();
+  const ok=_qfWriteLocal();
+  if(ok)_qfAfterLocalWrite(skipFolder);
+  return ok;
+}
+
 /* commit(fn, opts): без opts — полный renderAll (поведение по умолчанию для редких
    структурных/проектных операций). С opts — target-функция renderCommitRegions(o)
    точечно обновляет регионы: block/canvas/head/tree/treeRow/dlQuest/right/sheet/... */
@@ -455,37 +483,34 @@ else renderAll()}
 function undo(){if(!undoStack.length)return;redoStack.push(snap());restore(undoStack.pop());save();renderAll();toast("Отменено")}
 function redo(){if(!redoStack.length)return;undoStack.push(snap());restore(redoStack.pop());save();renderAll();toast("Повторено")}
 function save(skipFolder){
-const ind=$("#saveInd");if(ind){ind.textContent="Сохранение…";ind.classList.add("busy");ind.title=""}
-clearTimeout(saveT);saveT=setTimeout(()=>{
-syncUiState();
-if(ui&&ui._uiedPreview){
-  try{
-    const raw=localStorage.getItem(LS); const d=raw?JSON.parse(raw):{};
-    d.uiState=S.uiState;
-    for(const k of (typeof QF_PROGRAM_SETTING_KEYS!=="undefined"?QF_PROGRAM_SETTING_KEYS:[])){ if(S[k]!==undefined) d[k]=S[k]; }
-    d.settingsSeen=S.settingsSeen; d.theme=S.theme; d.font=S.font;
-    localStorage.setItem(LS,JSON.stringify(d));
-  }catch(e){}
-  if(ind){ind.textContent="Сохранено";ind.classList.remove("busy")}
-  return;
+_qfSaveIndicator("busy");
+clearTimeout(saveT);_qfCancelSaveIdle();
+const delay=skipFolder?0:250;
+const schedule=()=>{
+  saveT=0;
+  const run=()=>{ _saveIdle=0; const ok=_qfWriteLocal(); if(ok) _qfAfterLocalWrite(skipFolder); };
+  if(typeof requestIdleCallback==="function") _saveIdle=requestIdleCallback(run,{timeout:500});
+  else _saveIdle=setTimeout(run,0);
+};
+if(delay<=0) schedule(); else saveT=setTimeout(schedule,delay);
 }
-try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
-const p=proj();
-if(p&&p.dir&&!skipFolder){queueFolderSave(p.id,ind);return}
-if(ind){ind.textContent="Сохранено";ind.classList.remove("busy")}
-},250)}
 function queueFolderSave(pid,ind){
 const gen=++folderSaveGen;
-folderSaveChain=folderSaveChain.then(async()=>{
-if(gen!==folderSaveGen)return true;
-const p=S.projects.find(x=>x.id===pid);if(!p||!p.dir)return true;
-try{await syncProjectFolder(p);return true}catch(e){return false}
-}).catch(()=>false);
-folderSaveChain.then(ok=>{
-if(gen!==folderSaveGen)return;
-if(ind){ind.textContent=ok?"Сохранено":"Сохранено локально";ind.title=ok?"":"Не удалось записать файлы в папку проекта — изменения сохранены в браузере";ind.classList.remove("busy")}
-if(!ok)toast("Не удалось записать в папку проекта — сохранено локально");
-});
+clearTimeout(_folderT);
+_folderT=setTimeout(()=>{
+  _folderT=0;
+  if(gen!==folderSaveGen)return;
+  folderSaveChain=folderSaveChain.then(async()=>{
+    if(gen!==folderSaveGen)return true;
+    const p=S.projects.find(x=>x.id===pid);if(!p||!p.dir)return true;
+    try{await syncProjectFolder(p);return true}catch(e){return false}
+  }).catch(()=>false);
+  folderSaveChain.then(ok=>{
+    if(gen!==folderSaveGen)return;
+    if(ind){ind.textContent=ok?"Сохранено":"Сохранено локально";ind.title=ok?"":"Не удалось записать файлы в папку проекта — изменения сохранены в браузере";ind.classList.remove("busy")}
+    if(!ok)toast("Не удалось записать в папку проекта — сохранено локально");
+  });
+},500);
 }
 function projectPaths(tree){const dirs=[],quests=[];(function walk(arr,segs){for(const n of arr){if(n.type==="folder"){const ns=[...segs,n.name];dirs.push(ns.join("/"));walk(n.children,ns)}else quests.push({path:[...segs,n.file].join("/"),node:n})}})(tree,[]);return{dirs,quests}}
 async function syncProjectFolder(p){
@@ -501,12 +526,18 @@ const parts=f.path.split("/").filter(Boolean);parts.pop();let acc="";for(const p
 }
 if(_coll.length)console.info(pluginExportCollisionText(_coll));
 const projectMetaPath=".questforge/project.json";
-files.push({path:projectMetaPath,text:JSON.stringify({format:"questforge-project",version:2,exportedAt:new Date().toISOString(),project:sanitizeProjectForExport(p),bundledPlugins:(ui.exportIncludePlugins!==false)?bundledPluginsForProject(p):[]},null,2)});
+const metaStable=JSON.stringify({format:"questforge-project",version:2,project:sanitizeProjectForExport(p),bundledPlugins:(ui.exportIncludePlugins!==false)?bundledPluginsForProject(p):[]});
+const metaText=JSON.stringify({format:"questforge-project",version:2,exportedAt:new Date().toISOString(),project:sanitizeProjectForExport(p),bundledPlugins:(ui.exportIncludePlugins!==false)?bundledPluginsForProject(p):[]},null,2);
+files.push({path:projectMetaPath,text:metaText,_stable:metaStable});
 if(!dirs.includes(".questforge")) dirs.push(".questforge");
 const desired=new Set(files.map(f=>f.path));
 const stale=(p.diskFiles||[]).filter(x=>!desired.has(x));
+const cache=(p._diskCache&&typeof p._diskCache==="object")?p._diskCache:{};
+const changed=files.filter(f=>cache[f.path]!==(f._stable||f.text));
+const writeFiles=changed.map(f=>({path:f.path,text:f.text}));
+if(writeFiles.length||stale.length){
 if(window.QF&&typeof window.QF.saveProjectFolder==="function"){
-await window.QF.saveProjectFolder(p.dir,files,dirs,stale);
+await window.QF.saveProjectFolder(p.dir,writeFiles,dirs,stale);
 }else{
 const T=window.__TAURI__;
 if(!T?.fs?.writeFile)throw new Error("fs unavailable");
@@ -515,11 +546,13 @@ const base=p.dir.replace(/[\\/]+$/,"");
 const abs=rel=>base+sep+String(rel).split("/").filter(Boolean).join(sep);
 if(T.fs.mkdir)for(const d of dirs)await T.fs.mkdir(abs(d),{recursive:true});
 const enc=new TextEncoder();
-for(const f of files)await T.fs.writeFile(abs(f.path),enc.encode(f.text));
+for(const f of writeFiles)await T.fs.writeFile(abs(f.path),enc.encode(f.text));
 if(T.fs.remove)for(const s of stale){try{await T.fs.remove(abs(s))}catch(e){}}
 }
+}
 p.diskFiles=files.map(f=>f.path);
-try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+const nextCache={}; for(const f of files) nextCache[f.path]=f._stable||f.text;
+Object.defineProperty(p,"_diskCache",{value:nextCache,configurable:true,writable:true,enumerable:false});
 }
 const proj=()=>S.projects.find(p=>p.id===S.pid)||S.projects[0];
 const kidsOf=n=>n.type==="folder"?n.children:n.type==="quest"?n.steps:(n.children||[]);
