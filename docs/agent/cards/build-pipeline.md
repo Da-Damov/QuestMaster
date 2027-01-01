@@ -68,7 +68,10 @@ bash scripts/qf-build-check.sh
   `data/plugins/*`, `data/projects/builtin/*`, `web/bridge.js`, `reference/fonts/`.
 - Выходы: `dist/index.html`, `dist/bridge.js`, `dist/fonts/`, именованный web-артефакт
   (`dist/web-version.html` для desktop, `dist/web-mobile.html` для mobile).
-- Именованный web-артефакт самодостаточен: `prepare-web.sh` встраивает woff2 data URI;
+- Шрифты: `reference/fonts/JetBrainsMonoNF-base.woff2` (non-PUA) + `JetBrainsMonoNF-icons.woff2` (BMP PUA, U+E000-F8FF)
+  — производные сабсеты официального `JetBrainsMonoNerdFont-Regular.woff2` (source, OFL; лежит рядом, в `dist/` не копируется).
+  Пересборка сабсетов (dev-only): `scripts/subset-font.py` (fonttools+brotli).
+- Именованный web-артефакт самодостаточен: `prepare-web.sh` встраивает data URI для всех `./fonts/*.woff2` из CSS;
   `dist/index.html` (Tauri) оставляет `./fonts/...` и использует `dist/fonts/`.
 - Поведение web-артефактов `dist/`:
   - `dist/index.html` — результат последней сборки (таргет зависит от `QF_TARGET`);
@@ -103,7 +106,8 @@ bash scripts/qf-build-check.sh
 | Изменить подключение моста | `scripts/prepare-web.sh` (блок внедрения `bridge.js`) |
 | Проверить mobile-сборку | `QF_TARGET=android bash scripts/prepare-web.sh` или `bash scripts/qf-build-check.sh` |
 | Найти/прочитать один JS-символ | `python3 scripts/qf-sym.py <file>` → `python3 scripts/qf-slice.py <file> <symbol>` |
-| Поменять Tauri-сборку | `src-tauri/tauri.conf.json` |
+| Пересобрать шрифты (сабсеты) | `scripts/subset-font.py` (dev: fonttools+brotli) → `reference/fonts/*-base/icons.woff2`; обновить `@font-face` в `10-styles.css` обоих таргетов при смене имён/диапазонов |
+| Поменять Tauri-сборку | `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` |
 
 ## Отличия desktop / mobile
 

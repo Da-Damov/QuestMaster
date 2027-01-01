@@ -30,6 +30,7 @@ sed -n '1,170p' web/bridge.js
 | `reference/src/desktop/50-xml-io.js` / `reference/src/mobile/50-xml-io.js` | `openImportInput` (браузерный fallback) |
 | `reference/src/shared/39-plugin-shared.js` | `syncProjectFolder` (запись проекта в папку) |
 | `src-tauri/tauri.conf.json` | `withGlobalTauri`, `frontendDist`, dev/build команды |
+| `src-tauri/Cargo.toml` | зависимости Tauri/плагинов; `[profile.release]` (size: `opt-level=s`, `lto=thin`, `codegen-units=1`, `strip=true`, `panic=abort`) |
 | `src-tauri/capabilities/default.json` | разрешения dialog/fs |
 
 ## Инварианты
@@ -84,6 +85,7 @@ sed -n '1,170p' web/bridge.js
 | Изменить фолбэк drag-and-drop | `updateDrop` / `startTouchDrag` (в UI-карточках) |
 | Изменить разрешения Tauri | `src-tauri/capabilities/default.json` |
 | Изменить конфиг Tauri | `src-tauri/tauri.conf.json` |
+| Изменить размер/профиль release | `src-tauri/Cargo.toml` (`[profile.release]`) |
 
 ## Отличия desktop / mobile
 
