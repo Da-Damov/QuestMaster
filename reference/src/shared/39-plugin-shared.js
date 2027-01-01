@@ -485,14 +485,13 @@ function redo(){if(!redoStack.length)return;undoStack.push(snap());restore(redoS
 function save(skipFolder){
 _qfSaveIndicator("busy");
 clearTimeout(saveT);_qfCancelSaveIdle();
-const delay=skipFolder?0:250;
-const schedule=()=>{
+if(skipFolder){ const ok=_qfWriteLocal(); if(ok) _qfAfterLocalWrite(true); return; }
+saveT=setTimeout(()=>{
   saveT=0;
-  const run=()=>{ _saveIdle=0; const ok=_qfWriteLocal(); if(ok) _qfAfterLocalWrite(skipFolder); };
+  const run=()=>{ _saveIdle=0; const ok=_qfWriteLocal(); if(ok) _qfAfterLocalWrite(false); };
   if(typeof requestIdleCallback==="function") _saveIdle=requestIdleCallback(run,{timeout:500});
   else _saveIdle=setTimeout(run,0);
-};
-if(delay<=0) schedule(); else saveT=setTimeout(schedule,delay);
+},250);
 }
 function queueFolderSave(pid,ind){
 const gen=++folderSaveGen;
