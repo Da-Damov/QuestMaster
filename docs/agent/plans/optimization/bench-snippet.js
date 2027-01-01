@@ -249,14 +249,38 @@
           const oldDrag = typeof dragCtx !== "undefined" ? dragCtx : undefined;
           const oldTouch = typeof touchDrag !== "undefined" ? touchDrag : undefined;
           try {
-            if (dragFn.name === "updateDrop" && typeof dragCtx !== "undefined") dragCtx = { type: "blk", uid: first.id };
+            if (dragFn.name === "updateDrop" && typeof dragCtx !== "undefined") {
+              dragCtx = { type: "blk", uid: first.id };
+              if (typeof qfDragBuildCache === "function") dragCtx._cache = qfDragBuildCache(activeQuest());
+            }
             if (dragFn.name === "updateTouchDrop" && typeof touchDrag !== "undefined") {
               touchDrag = { id: first.id, src: el, x0: x, y0: y, cx: x, cy: y, active: true, ghost: null, plan: null, lastKey: null, lastAfter: false };
+              if (typeof qfTouchDragBuildCache === "function") touchDrag._cache = qfTouchDragBuildCache(activeQuest());
             }
             ops.dropFrame = measure(() => dragFn(x, y), 7);
+            /* Этап 3: полный кадр DnD (код, без ожидания vsync). Desktop — реальный dragover + flush;
+               Mobile — schedule + flush (TouchEvent синтетически хрупок в headless). */
+            if (typeof updateDrop === "function" && typeof dragCtx !== "undefined" && typeof DragEvent !== "undefined") {
+              dragCtx = { type: "blk", uid: first.id };
+              if (typeof qfDragBuildCache === "function") dragCtx._cache = qfDragBuildCache(activeQuest());
+              const target = el || cv || document.body;
+              ops.dropFrameFull = measure(() => {
+                target.dispatchEvent(new DragEvent("dragover", { clientX: x, clientY: y, bubbles: true, cancelable: true, dataTransfer: new DataTransfer() }));
+                if (typeof flushDragOver === "function") flushDragOver();
+              }, 7);
+            } else if (typeof updateTouchDrop === "function" && typeof touchDrag !== "undefined") {
+              touchDrag = { id: first.id, src: el, x0: x, y0: y, cx: x, cy: y, active: true, ghost: null, plan: null, lastKey: null, lastAfter: false };
+              if (typeof qfTouchDragBuildCache === "function") touchDrag._cache = qfTouchDragBuildCache(activeQuest());
+              ops.dropFrameFull = measure(() => {
+                if (typeof scheduleTouchDragMove === "function") { scheduleTouchDragMove(x, y); if (typeof flushTouchDragMove === "function") flushTouchDragMove(); }
+                else updateTouchDrop(x, y);
+              }, 7);
+            }
           } finally {
             if (typeof dragCtx !== "undefined") dragCtx = oldDrag;
             if (typeof touchDrag !== "undefined") touchDrag = oldTouch;
+            if (typeof _dragOverRaf !== "undefined" && _dragOverRaf) { cancelAnimationFrame(_dragOverRaf); _dragOverRaf = 0; }
+            if (typeof _dragOverXY !== "undefined") _dragOverXY = null;
             if (typeof dropLine !== "undefined" && dropLine) dropLine.hidden = true;
             document.querySelectorAll(".drop-inside").forEach(z => z.classList.remove("drop-inside"));
             if (typeof clearHints === "function") clearHints();

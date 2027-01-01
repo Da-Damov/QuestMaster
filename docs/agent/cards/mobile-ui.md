@@ -87,3 +87,6 @@ grep -n 'data-act="sheet-open"\|data-act="blk-move"' reference/src/mobile/60-ui.
 grep -n 'data-act="sheet-open"\|data-act="blk-move"\|data-act="mtab"' reference/src/mobile/60-ui.js reference/src/mobile/60-ui4.js | head -10
 # в браузере/mobile: тап по блоку -> selbar; «Свойства» -> шторка; long-press drag работает.
 ```
+
+## Touch DnD perf (этап 3)
+- `60-ui4.js`: `qfTouchDragBuildCache/qfTouchDragEnsureRects` кэшируют шаги/rect-ы; `invalidateTouchDragCache` на scroll/resize; `.drop-inside` точечно. `touchmove` двигает ghost синхронно, но `updateTouchDrop` коалесцится через rAF (`scheduleTouchDragMove/flushTouchDragMove`); перед `touchend` план пересчитывается синхронно.

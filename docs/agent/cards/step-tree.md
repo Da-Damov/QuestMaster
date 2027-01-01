@@ -122,3 +122,6 @@ grep -n 'dragstart\|dragover\|drop' reference/src/desktop/60-ui4.js | head -10
 grep -n 'data-act="pal-ins"\|data-act="b-up"\|data-act="b-del"\|data-pal=' reference/src/desktop/60-ui4.js reference/src/mobile/60-ui4.js | head
 # в браузере: вставить блок, перетащить шаг, повтор #start -> «уже есть в квесте», dup шага уникален, undo работает.
 ```
+
+## DnD perf (этап 3)
+- Desktop (`60-ui4.js`): `qfDragBuildCache/qfDragEnsureRects` кэшируют шаги/rect-ы на dragstart; `invalidateDragCache` на scroll/resize; `.drop-inside` снимается точечно. `dragover` коалесцится через rAF (`scheduleDragOver/flushDragOver`), `drop` делает синхронный `updateDrop` для актуального плана.

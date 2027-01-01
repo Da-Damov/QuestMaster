@@ -16,7 +16,7 @@
 | 0. Замеры и цели | [stage-0-baseline.md](stage-0-baseline.md) | — | база «до», воспроизводимые метрики, карточка `performance` | [x] |
 | 1. Точечные перерисовки | [stage-1-scoped-render.md](stage-1-scoped-render.md) | 0 | правка блока/поиск/валидация перестают перебирать весь проект | [x] |
 | 2. Undo, сохранение, папка | [stage-2-undo-save-folder.md](stage-2-undo-save-folder.md) | 0, 1 | меньше `JSON.stringify`/`JSON.parse`, запись только изменённого, защита от потери данных | [x] |
-| 3. DOM, ввод, DnD | [stage-3-dom-input-dnd.md](stage-3-dom-input-dnd.md) | 1 | быстрый ввод текста и перетаскивание, меньше layout thrash | [ ] |
+| 3. DOM, ввод, DnD | [stage-3-dom-input-dnd.md](stage-3-dom-input-dnd.md) | 1 | быстрый ввод текста и перетаскивание, меньше layout thrash | [x] |
 | 4. Вес и запуск | [stage-4-weight-startup.md](stage-4-weight-startup.md) | 0 | меньше шрифт/бинарник, быстрый старт (если нужен по замерам) | [ ] |
 
 Этап 4 не зависит от 1–3 и может идти параллельно, если этап 0 уже завершён.

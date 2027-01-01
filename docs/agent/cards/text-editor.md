@@ -100,3 +100,7 @@ grep -n 'ui.syms' reference/src/desktop/32-editor-state.js
 grep -n 'ins-color\|ins-nl\|toggle-syms' reference/src/desktop/60-ui4.js | head -10
 # в браузере: вставить цвет, скрыть/показать служебные символы, проверить фокус и экспорт XML.
 ```
+
+## Производительность (этап 3)
+- `applyVisibleEdit`: fast-path без маркеров (`raw===oldVis`) — слайс строки вместо токенизации.
+- Подсветка `.tafront`: `qfScheduleTaPaint/qfFlushTaPaint` (shared `28-text-model-utils.js`) коалесцят `back.innerHTML=paintText(...)` через rAF; raw/каретка синхронны, flush на `focusout`.

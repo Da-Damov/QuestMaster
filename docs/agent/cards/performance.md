@@ -83,15 +83,15 @@ Mobile (android-сборка):
 
 ## Цели плана и статус базы
 
-| Цель | Baseline | После этапа 1 |
-|---|---|---|
-| `renderAll` L < 50 мс | 75.1 мс (renderTree 37.7 + renderCanvas 22.1) | 73.0 desktop / 17.5 mobile; полный рендер оставлен только редким операциям (см. ниже) |
-| Правка атрибута/текста в M < 16 мс | `commitAttr` 26.8 / `commitText` 27.3 мс | scoped: 0.2 / 0.2 мс (M), 0.4 / 0.5 (L); цель выполнена |
-| Ввод в поиск < 16 мс | M 11.1 мс (5.5/нажатие), L 61.8 мс (~31/нажатие) | обработчик input 0.0–0.1 мс (дебаунс 90 мс); отложенный renderTree прежней цены, но не на каждый символ |
-| Ввод в `.tafront` (7,5 тыс. симв.) < 4 мс/событие | 4.8–6.3 мс desktop, 4.2–5.6 mobile | не менялось (этап 3) |
-| Кадр DnD < 8 мс | 0.0–0.1 мс на вызов `updateDrop` | выполнено (замер только логики) |
-| Старт повторный < 500 мс, первый < 1000 мс | 42.8 / 126.3 мс | выполнено |
-| Вес: шрифт ≤ 300 КБ, бинарник −30% | шрифт 1 046 КБ, бинарник 13.1 МБ | этап 4 |
+| Цель | Baseline | После этапа 1 | После этапа 3 |
+|---|---|---|---|
+| `renderAll` L < 50 мс | 75.1 мс (renderTree 37.7 + renderCanvas 22.1) | 73.0 desktop / 17.5 mobile; полный рендер оставлен только редким операциям | без изменений (этап 3 DOM не трогал полный рендер) |
+| Правка атрибута/текста в M < 16 мс | `commitAttr` 26.8 / `commitText` 27.3 мс | scoped: 0.2 / 0.2 мс (M), 0.4 / 0.5 (L); цель выполнена | 0.2 / 0.1 мс (M), 0.6 / 0.6 (L) — без регрессии |
+| Ввод в поиск < 16 мс | M 11.1 мс (5.5/нажатие), L 61.8 мс (~31/нажатие) | обработчик input 0.0–0.1 мс (дебаунс 90 мс) | без изменений |
+| Ввод в `.tafront` (7,5 тыс. симв.) < 4 мс/событие | 4.8–6.3 мс desktop, 4.2–5.6 mobile | не менялось | 2.0–3.1 мс desktop, 0.8–2.7 мс mobile; цель выполнена |
+| Кадр DnD < 8 мс | 0.0–0.1 мс на вызов `updateDrop` | выполнено (замер только логики) | `dropFrame` 0.0 мс, `dropFrameFull` (dragover+flush/schedule+flush) 0.0–0.1 мс; цель выполнена |
+| Старт повторный < 500 мс, первый < 1000 мс | 42.8 / 126.3 мс | выполнено | без изменений |
+| Вес: шрифт ≤ 300 КБ, бинарник −30% | шрифт 1 046 КБ, бинарник 13.1 МБ | этап 4 | этап 4 |
 
 ## Этап 1: точечные перерисовки — «после» (2027-01-01)
 
@@ -138,9 +138,15 @@ Undo-стек (L: 200 квестов, активный 105 блоков, ост�
 
 ## Наблюдения для этапов 3–4
 
-- `inputTafront` на 7,5 тыс. символов — 4–8 мс на input (этап 3): `applyVisibleEdit` ~1.8 мс, `paintText` ~0.2, `innerHTML` ~0.4, остальное — layout/`scrollTop`.
+- `inputTafront` после этапа 3: 2.0–3.1 мс desktop / 0.8–2.7 мс mobile (цель <4 мс). Сработали fast-path `applyVisibleEdit` (без токенизации при отсутствии маркеров) и rAF-коалесцинг `back.innerHTML=paintText(...)` (`qfScheduleTaPaint/qfFlushTaPaint` в `shared/28-text-model-utils.js`, flush на `focusout`).
 - Шрифт (1 МБ woff2) и base64 в web-артефактах — главный вес web; release-бинарник 13.1 МБ без `[profile.release]` (этап 4).
+
+## Этап 3: DOM/ввод/DnD — «после» (2027-01-01)
+
+Desktop (`dist/index.html`, Chromium 159 headless, медиана): `inputTafront` 3.1/2.0/2.2 мс (S/M/L), `dropFrame` 0.0/0.0/0.0, `dropFrameFull` 0.1/0.0/0.0. Mobile (android-сборка): `inputTafront` 2.7/2.2/0.8, `dropFrame` 0.0/0.0/0.0, `dropFrameFull` 0.0/0.0/0.0. Регрессий по `commitAttrScoped/commitTextScoped/renderAll` нет.
+
+Механика: `applyVisibleEdit` получил fast-path для текста без маркеров (raw===oldVis); подсветка `.tafront` коалесцится через rAF (`qfScheduleTaPaint`/`qfFlushTaPaint`, `shared/28-text-model-utils.js`), flush на `focusout`; raw/каретка/`applyVisibleEdit` остаются синхронными. Desktop DnD: кэш шагов/rect-ов (`qfDragBuildCache/qfDragEnsureRects`), `invalidateDragCache` на scroll/resize, точечная очистка `.drop-inside`, rAF-коалесцинг `dragover` (`scheduleDragOver/flushDragOver`) с синхронным пересчётом на `drop`. Mobile touch DnD: аналогичный кэш/flush (`qfTouchDragBuildCache`, `scheduleTouchDragMove/flushTouchDragMove`), ghost двигается синхронно, `updateTouchDrop` коалесцится по rAF, перед `touchend` план пересчитывается синхронно.
 
 ## Связи
 
-- План и статусы: [plans/optimization/README.md](../plans/optimization/README.md); горячие пути: [project-storage.md](project-storage.md), [ui-core.md](ui-core.md), [text-editor.md](text-editor.md), [build-pipeline.md](build-pipeline.md).
+- План и статусы: [plans/optimization/README.md](../plans/optimization/README.md); горячие пути: [project-storage.md](project-storage.md), [ui-core.md](ui-core.md), [text-editor.md](text-editor.md), [step-tree.md](step-tree.md), [mobile-ui.md](mobile-ui.md), [build-pipeline.md](build-pipeline.md).
