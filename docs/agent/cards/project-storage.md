@@ -17,7 +17,8 @@
 
 ```bash
 grep -n 'const LS=\|modalStack\|modalGuard\|trashSel' reference/src/shared/31-registry-runtime.js
-grep -n 'function load\|function snap\|function commit\|function save\|function syncProjectFolder\|function seed\|function cloneIds' reference/src/shared/39-plugin-shared.js
+grep -n 'function load\|function snap\|function commit\|function save\|function syncProjectFolder\|function seed\|function cloneIds\|qfScheduleIdle\|refreshDlQuest' reference/src/shared/39-plugin-shared.js
+grep -n 'function renderCommitRegions\|function refreshBlock\|function refreshTreeQuestRow\|function refreshCanvasHead' reference/src/desktop/60-ui*.js reference/src/mobile/60-ui*.js
 grep -n 'setSel\|clearSel\|syncCanvasSel\|pruneSel\|const ui=' reference/src/desktop/32-editor-state.js reference/src/mobile/32-editor-state.js
 grep -n 'defaultUiState\|normalizeUiState\|resetAllSettings\|normalizeSettings' reference/src/desktop/40-plugins.js reference/src/mobile/40-plugins.js
 ```
@@ -40,7 +41,7 @@ grep -n 'defaultUiState\|normalizeUiState\|resetAllSettings\|normalizeSettings' 
 - Ключ localStorage — `questforge_v5` (`LS`); `load()` принимает `projects: []`; при ошибке `null`.
 - Нет фантомного «Мой проект»: пустой `S.projects` валиден; `afterProjectRemoved` оставляет `pid/qid=null`.
 - Корзина: `trashPurge()` по `S.trashDays`; массовый выбор `trashSel` (`trashKey = deletedAt|project.id`); подтверждения через `openLayerConfirm`/стек модалок (отмена снимает только слой).
-- `commit(fn)`: снимок `snap()`, undo (лимит 60), сброс redo, `fn()`, `pruneSel()`, `modified`, `save()`, `renderAll()`.
+- `commit(fn, opts?)`: снимок `snap()`, undo (лимит 60), сброс redo, `fn()`, `pruneSel()`, `modified`, `save()`, `qfSyncUndoBtns()`. Без `opts` — полный `renderAll()` (редкие структурные/проектные операции, undo/redo). С `opts` — target `renderCommitRegions(o)` точечно обновляет регионы (`block`/`canvas`/`head`/`tree`/`treeRow`/`dlQuest`/`right`/`sheet`/`badges`), затем `qfScheduleIdle()` (140 мс: бейдж проблем + открытая XML/Проблемы). Перед `fn` сбрасываются `_aqHas` и `_valCache`. Контракт регионов — этап 1 плана оптимизации.
 - `save()` дебаунс 250 мс → localStorage; при `p.dir` ставит `queueFolderSave` → `syncProjectFolder`.
 - `projectPaths` собирает XML-пути проекта; `syncProjectFolder` пишет/удаляет stale (через `window.QF.saveProjectFolder` или `__TAURI__`).
 - При `beforeunload` состояние пишется в localStorage и (при папке) синхронизируется.

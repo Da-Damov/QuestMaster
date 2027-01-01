@@ -1,6 +1,6 @@
 # Карточка: UI-ядро, делегация и модалки
 
-Актуально на 2026-12-30 (ветка `slop`). Назад: [INDEX](../INDEX.md).
+Актуально на 2027-01-01 (ветка `slop`, этап 1 оптимизации). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -27,8 +27,8 @@ grep -n 'document.addEventListener("click"\|document.addEventListener("change"\|
 |---|---|
 | `reference/src/desktop/10-styles.css` / `mobile/10-styles.css` | тема/переменные/`.btn`/clip-path/селекторы |
 | `reference/src/desktop/20-body.html` / `mobile/20-body.html` | `#modalRoot`, `#toasts`, `#sheet/#mnav/#selbar` (mobile) |
-| desktop `60-ui.js` | `renderCanvas/renderTree/renderPalette/inspectorHTML/problemsHTML/xmlTabHTML/renderRight` |
-| desktop `60-ui1.js` | `renderHome/renderAll`, trash/modals/prompt/toast/registry, мутации блоков |
+| desktop `60-ui.js` | `renderCanvas/renderTree/renderPalette/inspectorHTML/problemsHTML/xmlTabHTML/renderRight`, `refreshCanvasHead/refreshTreeQuestRow` |
+| desktop `60-ui1.js` | `renderHome/renderAll/renderCommitRegions/renderIdleUpdates/renderProbBadges`, trash/modals/prompt/toast/registry, мутации блоков |
 | desktop `60-ui2.js` | экспорт/импорт/JSON/XML/ZIP, сниппеты, коллизии |
 | desktop `60-ui3.js` | UI Editor (`openUiEditor/closeUiEditor/syncUiEditorControls/applyUiEditorState`, split) |
 | desktop `60-ui4.js` | делегация click/change/input/scroll/keydown/pointer/drop, DnD/автоскролл |
@@ -40,11 +40,23 @@ grep -n 'document.addEventListener("click"\|document.addEventListener("change"\|
 - **Новые кнопки/пункты меню/контролы** подключать только через
   `data-act="имя"` + `case "имя":` в единственном `document`-обработчике
   `click`; инлайн `onclick` не использовать.
-- `renderAll`: сбрасывает `_valCache`/`_aqHas`, выставляет
-  `document.documentElement.dataset.theme = S.theme`, прячет/показывает
-  `#home`/`#app`, обновляет бейджи валидатора, datalist `dl-quest` и вызывает
-  рендер текущего представления (desktop — `renderTree/renderCanvas/renderRight`;
-  mobile — активную вкладку `ui.mtab` и при необходимости шторку).
+- `renderAll`: сбрасывает `_valCache`/`_aqHas`, отменяет отложенный idle-рендер
+  (`qfCancelIdle`), выставляет `document.documentElement.dataset.theme = S.theme`,
+  прячет/показывает `#home`/`#app`, обновляет бейджи валидатора, datalist `dl-quest`
+  и вызывает рендер текущего представления (desktop — `renderTree/renderCanvas/renderRight`;
+  mobile — активную вкладку `ui.mtab` и при необходимости шторку через `renderSheet`).
+- Регионы (этап 1): после `commit(fn,opts)` вызывается target
+  `renderCommitRegions(o)` вместо полного `renderAll`; при отсутствии `opts` поведение
+  старое (полный рендер). Точечные примитивы: `refreshBlock(uid)` (один `.blk`,
+  фолбэк на `renderCanvas`), `refreshCanvasHead()` (`#crumb`+`.hat`),
+  `refreshTreeQuestRow(qid)` (одна строка дерева; в поиске/при свёрнутом предке —
+  полный `renderTree`), `renderProbBadges()`, mobile `renderSheet()`.
+- `renderIdleUpdates()` (через `qfScheduleIdle`, 140 мс после scoped-коммита)
+  обновляет бейдж проблем и перерисовывает только открытую вкладку XML/Проблем;
+  инспектор/палитру не трогает, чтобы не красть фокус.
+- Поиск `hq`/`tq` коалесцируется `qfDebounce(...,90)` (`qfHomeSearchDeb`/
+  `qfTreeSearchDeb` в `60-ui.js` обоих таргетов); очистка поля — без задержки.
+  `pq` фильтруется на месте (`filterPalette`).
 - Тема: `S.theme` (`dark` по умолчанию). В `:root` `color-scheme: dark`, в
   `[data-theme="light"]` — `color-scheme: light`; нативные `<select>` следуют теме.
 - `.btn` не растягивается (`flex:none`); `.tree-foot .btn` — компактный.

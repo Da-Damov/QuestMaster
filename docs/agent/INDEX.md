@@ -45,7 +45,7 @@
 - `cards/mobile-ui.md` — `#selbar`, `#sheet`, `#mnav`, тач-жесты (mobile `60-ui.js`/`10-styles.css`).
 - `cards/ui-core.md` — делегация, модалки, тосты, тема, CSS/геометрия, визуальный редактор UI.
 - `cards/project-storage.md` — `S`, `LS`, undo/redo, `commit`, `save`, проекты.
-- `cards/performance.md` — базовые метрики, методика `bench-snippet.js`, цели этапов 1–4.
+- `cards/performance.md` — метрики «до/после» этапов оптимизации, методика `bench-snippet.js`, цели этапов 1–4.
 
 ## Обязательные проверки перед ответом
 

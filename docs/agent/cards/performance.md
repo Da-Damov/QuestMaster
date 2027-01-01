@@ -10,7 +10,7 @@
 
 ## Входной якорь
 
-- `reference/src/shared/39-plugin-shared.js` — `function commit(fn){`
+- `reference/src/shared/39-plugin-shared.js` — `function commit(fn,opts){`
 - `reference/src/desktop/60-ui1.js` — `function renderAll(){`
 - `reference/src/mobile/60-ui1.js` — `function renderAll(){`
 
@@ -96,32 +96,54 @@ Mobile (android-сборка):
 
 ## Цели плана и статус базы
 
-| Цель | Baseline | Статус базы |
+| Цель | Baseline | После этапа 1 |
 |---|---|---|
-| `renderAll` L < 50 мс | 75.1 мс (renderTree 37.7 + renderCanvas 22.1) | не выполнено |
-| Правка атрибута/текста в M < 16 мс | `commitAttr` 26.8 / `commitText` 27.3 мс | не выполнено |
-| Ввод в поиск < 16 мс | M 11.1 мс (5.5/нажатие), L 61.8 мс (~31/нажатие) | L не выполнено |
-| Ввод в `.tafront` (7,5 тыс. симв.) < 4 мс/событие | 4.8–6.3 мс desktop, 4.2–5.6 mobile | не выполнено |
+| `renderAll` L < 50 мс | 75.1 мс (renderTree 37.7 + renderCanvas 22.1) | 73.0 desktop / 17.5 mobile; полный рендер оставлен только редким операциям (см. ниже) |
+| Правка атрибута/текста в M < 16 мс | `commitAttr` 26.8 / `commitText` 27.3 мс | scoped: 0.2 / 0.2 мс (M), 0.4 / 0.5 (L); цель выполнена |
+| Ввод в поиск < 16 мс | M 11.1 мс (5.5/нажатие), L 61.8 мс (~31/нажатие) | обработчик input 0.0–0.1 мс (дебаунс 90 мс); отложенный renderTree прежней цены, но не на каждый символ |
+| Ввод в `.tafront` (7,5 тыс. симв.) < 4 мс/событие | 4.8–6.3 мс desktop, 4.2–5.6 mobile | не менялось (этап 3) |
 | Кадр DnD < 8 мс | 0.0–0.1 мс на вызов `updateDrop` | выполнено (замер только логики) |
 | Старт повторный < 500 мс, первый < 1000 мс | 42.8 / 126.3 мс | выполнено |
 | Вес: шрифт ≤ 300 КБ, бинарник −30% | шрифт 1 046 КБ, бинарник 13.1 МБ | этап 4 |
 
-## Наблюдения для этапов 1–3
+## Этап 1: точечные перерисовки — «после» (2027-01-01)
 
-- `commitAttr`/`commitText` почти равны `renderAll` (лишний `snap` ≤0.5 мс даже в L):
-  основной рычаг — точечные перерисовки этапа 1, а не `snap`.
-- В L `renderAll` = `renderTree` (37.7) + `renderCanvas` (22.1) + `renderRight*` (8–14).
-  `validate` дешёвая (≤1 мс), `questXML`/`stringifyS` дешёвые на фоне DOM.
-- `syncProjectFolder` в L формирует 201 файл (8.6 мс без диска; реальная запись/стрим
+Стенд расширен метриками `commitAttrScoped/commitTextScoped` (commit с `{block}` —
+те же opts, что у горячих change-обработчиков), `treeSearchEvent` (один input в
+`#treeQ`), `refreshBlock`. Медиана 3 прогонов после правок (desktop / mobile, мс):
+
+| Метрика | S d/m | M d/m | L d/m |
+|---|---|---|---|
+| `commitAttrScoped` | 0.2 / 0.2 | 0.2 / 0.3 | 0.4 / 0.5 |
+| `commitTextScoped` | 0.2 / 0.1 | 0.2 / 0.2 | 0.5 / 0.4 |
+| `treeSearchEvent` (1 input) | 0.1 / 0.1 | 0.0 / 0.0 | 0.0 / 0.0 |
+| `refreshBlock` | 0.1 / 0.1 | 0.1 / 0.1 | 0.1 / 0.1 |
+
+Новые метрики на старом коде (opts игнорировались, commit делал полный render):
+M `commitAttrScoped` 24.6/4.5, `commitTextScoped` 25.2/3.4; L 67.2/12.8 и 68.2/16.0;
+`treeSearchEvent` M 2.1/0.4, L 23.9/2.0. Bare `commitAttr/commitText` не изменились:
+commit без opts — полный рендер для редких структурных операций; `renderAll` L
+~73.0 desktop / 17.5 mobile (шум базы), но с правок атрибутов/текста и поиска снят.
+
+Механика: `commit(fn,opts)` → target `renderCommitRegions(o)`; `{block}` →
+`refreshBlock` (замена `.blk[data-uid]`, фолбэк `renderCanvas`), `{head}` →
+`refreshCanvasHead`, `{treeRow}` → `refreshTreeQuestRow`, `{right}`/`{sheet}` →
+инспектор, `{canvas}` — смена id шага/title. `qfScheduleIdle` (140 мс) обновляет
+бейдж и открытую вкладку XML/Проблем; `hq/tq` — дебаунс 90 мс, очистка сразу.
+`paintText` не мемоизировался (0.2 мс на длинную строку, выигрыш не подтверждён).
+
+## Наблюдения для этапов 2–4
+
+- `snap`/`stringifyS` ≤0.5 мс даже в L; основной стоимостью был DOM-рендер, что
+  подтвердил этап 1 (scoped-правка ≤0.5 мс).
+- `syncProjectFolder` в L формирует 201 файл (8–9 мс без диска; реальная запись
   всех файлов в папку дороже) — цель этапа 2 «запись только изменённого».
-- `inputTafront` на 7,5 тыс. символов — 4–6 мс на одно input-событие и в desktop, и в mobile (этап 3); разбор подопераций: `applyVisibleEdit` ~1.8 мс, `paintText` ~0.2, `innerHTML` ~0.4, остальное — чтение `scrollTop`/layout.
-- Шрифт (1 МБ woff2) и дублирование его base64 в web-артефактах — главный вес web;
-  release-бинарник 13.1 МБ без `[profile.release]` (этап 4).
-- Часть целевых цифр (L `renderAll` < 50, M `commit` < 16, `inputTafront` < 4) базой
-  не достигнута; ожидаемо закрываются этапами 1–3.
+- `inputTafront` на 7,5 тыс. символов — 4–8 мс на input (этап 3); разбор:
+  `applyVisibleEdit` ~1.8 мс, `paintText` ~0.2, `innerHTML` ~0.4, остальное —
+  чтение `scrollTop`/layout.
+- Шрифт (1 МБ woff2) и base64 в web-артефактах — главный вес web; release-бинарник
+  13.1 МБ без `[profile.release]` (этап 4).
 
 ## Связи
 
-- План и статусы этапов: [plans/optimization/README.md](../plans/optimization/README.md).
-- Горячие пути: [project-storage.md](project-storage.md), [ui-core.md](ui-core.md),
-  [text-editor.md](text-editor.md), [build-pipeline.md](build-pipeline.md).
+- План и статусы: [plans/optimization/README.md](../plans/optimization/README.md); горячие пути: [project-storage.md](project-storage.md), [ui-core.md](ui-core.md), [text-editor.md](text-editor.md), [build-pipeline.md](build-pipeline.md).

@@ -1,6 +1,6 @@
 # Карточка: редактор текста и цветовые маркеры
 
-Актуально на 2026-12-30 (ветка `slop`, после дедупликации 30/50 в shared). Назад: [INDEX](../INDEX.md).
+Актуально на 2027-01-01 (ветка `slop`, этап 1 оптимизации). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -52,7 +52,13 @@ grep -n 'toggle-syms\|ins-color\|ins-nl' reference/src/desktop/60-ui.js referenc
   `PRESET_HEX` (в `shared/31-registry-runtime.js`).
 - Правки идут через `commit`; для `title` вызывается `renameQuestRefs`.
 - `captureTextFocus`/`restoreTextFocus` + `lastTa` сохраняют фокус, выделение
-  и прокрутку textarea при перерисовке (`renderRight`/`renderAll`).
+  и прокрутку textarea при перерисовке (`renderRight`/`renderAll`/`renderSheet`).
+  `restoreTextFocus` ищет поле через `qfTafrontEl(key)` — атрибутный селектор
+  `.tafront[data-tafront=…]` с экранированием, без перебора всех `.tafront`.
+- После обычного `change` текста/атрибута инспектор не пересобирается (commit с
+  `{block}`), поэтому фокус в поле не сбрасывается; полная перерисовка правой
+  панели/шторки нужна только для `__text` через тулбар (`ins-color`/`ins-nl`),
+  смены `mode`/`atlas` и т.п. (`{right}`/`{sheet}`).
 - Не менять геометрию/переменные CSS при правках UI (см. `AGENTS.md`, п. 9).
 
 ## Входы, выходы, структуры

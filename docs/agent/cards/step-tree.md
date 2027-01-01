@@ -1,6 +1,6 @@
 # Карточка: дерево шагов, палитра, мутации и DnD
 
-Актуально на 2026-12-30 (ветка `slop`). Назад: [INDEX](../INDEX.md).
+Актуально на 2027-01-01 (ветка `slop`, этап 1 оптимизации). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -54,8 +54,19 @@ grep -n 'dragstart\|dragover\|drop' reference/src/desktop/60-ui4.js | head -10
 - Перемещение запрещает вложить контейнер в себя/потомка (`isDesc`), квест в
   квест, папку в себя; drop-проверка: `parentUid` должен существовать,
   `TAGS[parent.tag].allow.includes(tag)`.
-- `commit(fn)` — единственный путь мутаций с undo/redo и перерисовкой; после
-  вставки палитры выделяется новый блок.
+- `commit(fn, opts?)` — единственный путь мутаций с undo/redo; после вставки
+  палитры выделяется новый блок. Горячие правки (`data-fkey`/`__text`, сворачивание,
+  режимы option/reward, цвет) передают регионы и не пересобирают весь проект:
+  `{block:uid}` → `refreshBlock(uid)` (целевая `.blk` заменяется через outerHTML,
+  фолбэк — полный `renderCanvas`), `{right}`/`{sheet}` — когда нужно перестроить
+  инспектор (смена `mode`, `atlas`, вставка цвета/переноса). Смена `id` шага и
+  title квеста требуют `{canvas}` (переписываются ссылки/подписи). Структурные
+  add/del/dup/move/DnD и навигация вызывают commit без opts → полный `renderAll`.
+- Клик `b-col` (сворачивание/разворачивание) тоже использует `refreshBlock(d.id)`
+  вместо полного `renderCanvas`; состояние `ui.colB/expB` читается в `blkHTML`.
+- `refreshBlock` живёт в target `50-xml-io.js` рядом с `blkHTML` и учитывает
+  `flatTop` (первый ребёнок контейнера); делегированные обработчики и DnD на
+  document/`#canvas` переживают замену outerHTML.
 - Удаление блока/шага показывает тост с «Отменить» (`undo`), если применимо;
   удаление проекта — с восстановлением `lastDeleted`.
 - Desktop: multi-select через Ctrl+клик и рамку ЛКМ (`marquee`, `selIds`);
@@ -91,7 +102,8 @@ grep -n 'dragstart\|dragover\|drop' reference/src/desktop/60-ui4.js | head -10
 | Добавить/изменить пресет палитры | `buildPalette` (см. registry-dicts) |
 | Логика выбора места вставки | `resolveTarget` в `60-ui.js` обоих таргетов |
 | Вставка/удаление/дублирование/сдвиг | `insertPal/delBlk/dupBlk/shiftBlk` (`desktop/60-ui1.js`, `mobile/60-ui2.js`) |
-| Desktop DnD и зоны drop | `updateDrop`, dragstart/drop (`desktop/60-ui4.js`), `blkHTML` (`50-xml-io.js`) |
+| Desktop DnD и зоны drop | `updateDrop`, dragstart/drop (`desktop/60-ui4.js`), `blkHTML`/`refreshBlock` (`50-xml-io.js`) |
+| Точечная перерисовка блока/шапки/строки | `refreshBlock` (`50-xml-io.js`), `refreshCanvasHead`/`refreshTreeQuestRow` (`60-ui.js`), `renderCommitRegions` (`60-ui1.js`) |
 | Mobile touch-драг/меню переноса | `updateTouchDrop/startTouchDrag/openMoveBlk` (`mobile/60-ui4.js`, `mobile/60-ui2.js`) |
 | Уникальность системных id | проверки в `insertPal`/drop/touchend + change id (`60-ui4.js`) |
 

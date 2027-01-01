@@ -1,6 +1,6 @@
 # Карточка: мобильный UI — selbar, шторка, навигация, тач-жесты
 
-Актуально на 2026-12-30 (ветка `slop`). Назад: [INDEX](../INDEX.md).
+Актуально на 2027-01-01 (ветка `slop`, этап 1 оптимизации). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -27,7 +27,7 @@ grep -n 'data-act="sheet-open"\|data-act="blk-move"' reference/src/mobile/60-ui.
 |---|---|
 | `reference/src/mobile/20-body.html` | разметка `#stage`, панели, `#selbar`, `#mnav`, `#sheet` |
 | mobile `60-ui.js` | `renderCanvas/renderSelbar/renderTree/renderPalette/inspectorHTML/problemsHTML/xmlTabHTML` |
-| mobile `60-ui1.js` | `renderHome/renderTabContent/renderAll`, `closeSheet/goTab` |
+| mobile `60-ui1.js` | `renderHome/renderTabContent/renderAll/renderSheet/renderCommitRegions/renderIdleUpdates`, `closeSheet/goTab` |
 | mobile `60-ui2.js` | модалки/trash/prompt/toast, `makePresetNode/insertPal/delBlk/dupBlk/shiftBlk/openMoveTree/openMoveBlk` |
 | mobile `60-ui4.js` | click/change/input/scroll/keydown handlers, touch-drag (`updateTouchDrop/startTouchDrag`), tree touch-drag |
 | mobile `60-ui5.js` | tab swipe animation, `handleAndroidBack`, `openGoHomeConfirm` |
@@ -38,11 +38,20 @@ grep -n 'data-act="sheet-open"\|data-act="blk-move"' reference/src/mobile/60-ui.
 - `renderSelbar()`: пусто при `!sel` или `sel.type==="quest"`; для блока показывает
   контекст (`Шаг`/имя тега), кнопки `sheet-open`, `b-up`, `b-down`, `b-dup` (не для
   системного шага), `blk-move` (если `S.showBlockMoveButton`) и `b-del`.
-- `renderAll()` показывает активную панель по `ui.mtab`; при `ui.mtab==="canvas"`
-  рендерит `#sheet` с `inspectorHTML()` и `renderSelbar()`; бейдж `#mVal` отражает ошибки валидатора.
+- `renderAll()` показывает активную панель по `ui.mtab`; шторку перерисовывает
+  выделенная `renderSheet()` (заголовок + `inspectorHTML()` + фокус/прокрутка),
+  `renderSelbar()` вызывается в конце `renderCanvas()`; бейдж `#probBadge` — через
+  `renderProbBadges()`.
+- После `commit(fn,opts)` работает mobile-версия `renderCommitRegions(o)`:
+  `{block}` → `refreshBlock`, `{head}` → `refreshCanvasHead`, `{treeRow}` →
+  `refreshTreeQuestRow`, `{sheet}` → `renderSheet`; без `opts` — полный `renderAll`.
+  Поиск `hq/tq` дебаунсится (`qfDebounce`, 90 мс), очистка — сразу; `b-col`
+  обновляет один блок.
 - `goTab(name)` ставит `ui.mtab` и вызывает `closeSheet()` перед `renderAll()`.
 - Оранжевое выделение активного раздела — единый `#mnavInd`; `showTabPanes`/`syncNavIndicator` позиционируют его по кнопке и анимируют переход (`S.navIndAnim`, `S.navIndMs`, `S.navIndEase`, сброс/импорт в визуальном редакторе).
-- Тап по `.blk` (canvas): если уже выбран — снимает выделение; иначе `sel={type:"block",id}` и `renderAll()`. Тап по `.hat` выбирает квест.
+- Тап по `.blk` (canvas) не делает полный рендер: `sel={type:"block",id}` +
+  `syncCanvasSel()` + `renderSelbar()`; шторку открывает `sheet-open`. Тап по
+  `.hat` (`quest-props`) выбирает квест и открывает шторку.
 - Долгое удержание (~320 мс, движение <8 px) запускает `startTouchDrag`; `touchmove` двигает ghost и вызывает `updateTouchDrop`; drop проверяет `canNest`/`isDesc` и делает `commit`.
 - `suppressClick` блокирует синтетический click ~350 мс после touch-drag.
 - `blk-move-pick` переносит блок в контейнер-приёмник (`commit` + `renderAll` + toast).
@@ -63,7 +72,7 @@ grep -n 'data-act="sheet-open"\|data-act="blk-move"' reference/src/mobile/60-ui.
 | Переключение вкладок | `goTab`/`renderAll` (`mobile/60-ui1.js`), `data-act="mtab"` |
 | Анимация выделения разделов (`#mnavInd`) | `syncNavIndicator` (`mobile/60-ui5.js`), `showTabPanes` (`mobile/60-ui1.js`), CSS `#mnavInd` (`mobile/10-styles.css`) |
 | Настройки анимации выделения | `mobile/40-plugins.js` (`openUiEditorMobile`), `desktop/20-body.html`/`60-ui3.js`, обработчики `uied-nav-ind-*` в `60-ui4.js` обоих таргетов, `shared/45-ui-settings.js` |
-| Шторка свойств | `ui.sheet`, `closeSheet`, рендер `#sheet` в `renderAll` |
+| Шторка свойств | `ui.sheet`, `closeSheet`, `renderSheet()` (в `renderAll` и точечно через `{sheet}`) |
 | Touch-drag блоков | `startTouchDrag/updateTouchDrop/tdCleanup` (`mobile/60-ui4.js`) |
 | Меню «Переместить в…» | `openMoveBlk/openMoveTree` (`mobile/60-ui2.js`), `blk-move-pick` (`60-ui4.js`) |
 

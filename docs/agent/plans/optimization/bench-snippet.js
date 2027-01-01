@@ -112,6 +112,18 @@
         paintTextLong: measure(() => paintText(longText), 5),
         treeSearch: measure(() => { ui.tq = "Квест 1"; renderTree(); ui.tq = ""; renderTree(); }, 3)
       };
+      /* Этап 1: реальный input-событийный путь поиска (после правки — дебаунс).
+         На старом коде каждый dispatch синхронно делает renderTree. */
+      {
+        const tqInput = document.querySelector("#treeQ");
+        if (tqInput) {
+          const fireTq = val => { tqInput.value = val; tqInput.dispatchEvent(new Event("input", { bubbles: true })); };
+          try { ops.treeSearchEvent = measure(() => fireTq("Квест 1"), 5); }
+          catch (e) { ops.treeSearchEvent = "err: " + e.message; }
+          fireTq("");
+          if (typeof qfCancelIdle === "function") qfCancelIdle();
+        }
+      }
       if (typeof xmlTabHTML === "function") ops.xmlTabHTML = measure(() => xmlTabHTML(), 3);
       if (typeof renderRight === "function") {
         if (typeof ui.rtab !== "undefined") ui.rtab = "pal";
@@ -151,6 +163,38 @@
               textNode.text = oldText;
               undoStack.length = oldUndoLen; redoStack.length = oldRedoLen; proj.modified = oldMod;
             }, 5);
+          }
+          /* Этап 1: скоуп-коммиты (те же opts, что передают горячие change-обработчики).
+             Для атрибута берём обычный не-id ключ: смена id шага в обработчике идёт
+             через полный canvas (переписываются ссылки option/@to). */
+          let genNode = null, genKey = null;
+          walkBlk(act.steps, n => { if (!genNode && n.attrs) { const k = Object.keys(n.attrs).find(x => x !== "id"); if (k) { genNode = n; genKey = k; } } });
+          if (genNode) {
+            const genOld = genNode.attrs[genKey];
+            try {
+              ops.commitAttrScoped = measure(() => {
+                commit(() => { genNode.attrs[genKey] = (genNode.attrs[genKey] === genOld ? genOld + "_s" : genOld); }, { block: genNode.id });
+                genNode.attrs[genKey] = genOld;
+                undoStack.length = oldUndoLen; redoStack.length = oldRedoLen; proj.modified = oldMod;
+                if (typeof qfCancelIdle === "function") qfCancelIdle();
+              }, 5);
+            } catch (e) { ops.commitAttrScoped = "err: " + (e && e.message); }
+          }
+          const scopedTextNode = findFirstTextNode(act.steps);
+          if (scopedTextNode) {
+            const oldScopedText = scopedTextNode.text || "";
+            try {
+              ops.commitTextScoped = measure(() => {
+                commit(() => { scopedTextNode.text = oldScopedText + "§"; }, { block: scopedTextNode.id });
+                scopedTextNode.text = oldScopedText;
+                undoStack.length = oldUndoLen; redoStack.length = oldRedoLen; proj.modified = oldMod;
+                if (typeof qfCancelIdle === "function") qfCancelIdle();
+              }, 5);
+            } catch (e) { ops.commitTextScoped = "err: " + (e && e.message); }
+          }
+          if (typeof refreshBlock === "function") {
+            try { ops.refreshBlock = measure(() => { refreshBlock(attrNode.id); }, 5); }
+            catch (e) { ops.refreshBlock = "err: " + (e && e.message); }
           }
         } finally {
           save = oldSave;
