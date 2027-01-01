@@ -13,7 +13,7 @@
 
 | Этап | Файл | Зависит от | Ожидаемый эффект | Статус |
 |---|---|---|---|---|
-| 0. Замеры и цели | [stage-0-baseline.md](stage-0-baseline.md) | — | база «до», воспроизводимые метрики, карточка `performance` | [ ] |
+| 0. Замеры и цели | [stage-0-baseline.md](stage-0-baseline.md) | — | база «до», воспроизводимые метрики, карточка `performance` | [x] |
 | 1. Точечные перерисовки | [stage-1-scoped-render.md](stage-1-scoped-render.md) | 0 | правка блока/поиск/валидация перестают перебирать весь проект | [ ] |
 | 2. Undo, сохранение, папка | [stage-2-undo-save-folder.md](stage-2-undo-save-folder.md) | 0, 1 | меньше `JSON.stringify`/`JSON.parse`, запись только изменённого, защита от потери данных | [ ] |
 | 3. DOM, ввод, DnD | [stage-3-dom-input-dnd.md](stage-3-dom-input-dnd.md) | 1 | быстрый ввод текста и перетаскивание, меньше layout thrash | [ ] |

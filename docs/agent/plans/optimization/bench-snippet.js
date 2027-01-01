@@ -4,13 +4,13 @@
    2) открой dist/index.html в браузере/DevTools;
    3) вставь содержимое этого файла в консоль DevTools и дождись таблицы.
    Скрипт НИЧЕГО не сохраняет: не вызывает save(), не пишет localStorage; состояние S
-   восстанавливается в конце. Результат — console.table + window.__QF_BENCH__.
-   Для headless: скопируй dist/index.html во временный файл и допиши перед закрывающим body
-   тег script с содержимым этого файла (без литерала закрывающего script в JS-комментарии!),
-   затем chromium --headless --dump-dom … --virtual-time-budget=20000.
+   восстанавливается в конце. Для замеров commit() save() временно подменяется на no-op,
+   а syncFolder() — на мок window.QF.saveProjectFolder с восстановлением localStorage.
+   Результат — console.table + window.__QF_BENCH__.
+   Для headless с реальными таймерами удобнее CDP (Runtime.evaluate с awaitPromise),
+   без --virtual-time-budget: виртуальное время обнуляет performance.now().
    Внимание: с --virtual-time-budget таймеры (performance.now/Date.now) виртуальные и могут
-   показывать 0 — headless-прогон годится только для проверки выполнения; реальные цифры
-   снимай в обычном Chromium/DevTools (или через CDP/Playwright без virtual time). */
+   показывать 0 — headless-прогон с ним годится только для проверки выполнения. */
 (async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const raf = () => new Promise(r => requestAnimationFrame(r));
@@ -32,12 +32,22 @@
     for (let i = 0; i < reps; i++) { const t0 = performance.now(); fn(); ts.push(performance.now() - t0); }
     return r2(med(ts));
   };
+  const measureAsync = async (fn, reps = 3) => {
+    const ts = [];
+    for (let i = 0; i < reps; i++) { const t0 = performance.now(); await fn(); ts.push(performance.now() - t0); }
+    return r2(med(ts));
+  };
 
   const saved = {
-    projects: S.projects, pid: S.pid, qid: S.qid, view,
+    projects: S.projects, pid: S.pid, qid: S.qid, view, sel,
+    selIds: typeof selIds !== "undefined" ? selIds : undefined,
+    selIdsCopy: typeof selIds !== "undefined" && selIds ? new Set(selIds) : null,
     rtab: typeof ui.rtab !== "undefined" ? ui.rtab : undefined,
     mtab: typeof ui.mtab !== "undefined" ? ui.mtab : undefined,
-    tq: ui.tq, pq: ui.pq
+    sheet: typeof ui.sheet !== "undefined" ? ui.sheet : undefined,
+    tq: ui.tq, pq: ui.pq, syms: ui.syms,
+    undo: (typeof undoStack !== "undefined" ? undoStack.slice() : null),
+    redo: (typeof redoStack !== "undefined" ? redoStack.slice() : null)
   };
 
   const baseProj = S.projects.find(p => p && allQuests(p.tree).length && !(p.plugins || []).length) ||
@@ -67,18 +77,27 @@
     return { id: "bproj_" + label, name: "BENCH " + label, modified: Date.now(), plugins: [], tree };
   };
 
-  const longText = "Длинный текст с маркером [FFAA00]цвет[-] и переносом\\n".repeat(250);
+  const longText = "Длинный текст с маркером [FFAA00]цвет[-] и переносом\n".repeat(180);
   const cases = [
     ["S (builtin)", baseProj, allQuests(baseProj.tree)[0].q.id, true],
     ["M (50q×~20blk)", mkProject("M", 50, 20), "bq0", true],
     ["L (200q×~100blk)", mkProject("L", 200, 100), "bq0", true]
   ];
 
+  const findFirstTextNode = (steps) => {
+    let found = null;
+    walkBlk(steps, n => { if (!found && n && TAGS[n.tag] && TAGS[n.tag].text) found = n; });
+    return found;
+  };
+
   const rows = [];
   const result = {};
   try {
-    for (const [name, proj, qid, isBuiltin] of cases) {
+    for (const [name, proj, qid] of cases) {
       S.projects = [proj]; S.pid = proj.id; S.qid = qid; view = "editor";
+      if (typeof ui.rtab !== "undefined") ui.rtab = "pal";
+      if (typeof ui.sheet !== "undefined") ui.sheet = false;
+      if (typeof ui.mtab !== "undefined") ui.mtab = "canvas";
       renderAll(); await raf(); // warmup
       const act = activeQuest();
       const stepsCount = act ? countBlocks(act.steps) : 0;
@@ -104,15 +123,149 @@
           ui.rtab = "pal"; S.showXmlTab = oldShowXml;
         }
       }
+
+      /* commit() на правке атрибута/текста: save() на время замера — no-op,
+         undo/redo и изменённые поля восстанавливаются, localStorage не трогается. */
+      let attrKey = null, attrNode = null;
+      if (act && act.steps && act.steps.length) {
+        attrNode = act.steps[0];
+        attrNode.attrs = attrNode.attrs || {};
+        attrKey = Object.keys(attrNode.attrs)[0] || null;
+        if (!attrKey) { attrKey = "__bench"; attrNode.attrs[attrKey] = "0"; }
+        const oldSave = save;
+        const oldVal = attrNode.attrs[attrKey];
+        const oldUndoLen = undoStack.length, oldRedoLen = redoStack.length;
+        const oldMod = proj.modified;
+        save = () => {}; // не дебаунсим запись в localStorage/папку
+        try {
+          ops.commitAttr = measure(() => {
+            commit(() => { attrNode.attrs[attrKey] = (attrNode.attrs[attrKey] === oldVal ? oldVal + "_b" : oldVal); });
+            attrNode.attrs[attrKey] = oldVal;
+            undoStack.length = oldUndoLen; redoStack.length = oldRedoLen; proj.modified = oldMod;
+          }, 5);
+          const textNode = findFirstTextNode(act.steps);
+          if (textNode) {
+            const oldText = textNode.text || "";
+            ops.commitText = measure(() => {
+              commit(() => { textNode.text = oldText + "!"; });
+              textNode.text = oldText;
+              undoStack.length = oldUndoLen; redoStack.length = oldRedoLen; proj.modified = oldMod;
+            }, 5);
+          }
+        } finally {
+          save = oldSave;
+          attrNode.attrs[attrKey] = oldVal;
+          if (attrKey === "__bench") delete attrNode.attrs[attrKey];
+          undoStack.length = oldUndoLen; redoStack.length = oldRedoLen; proj.modified = oldMod;
+        }
+      }
+
+      /* Ввод в .tafront: событие input на длинном тексте (маркеры + переносы). */
+      {
+        const textNode = findFirstTextNode(act ? act.steps : []);
+        const oldSel = sel;
+        const oldSyms = ui.syms;
+        ui.syms = false;
+        sel = textNode ? { type: "block", id: textNode.id } : { type: "quest", id: act.id };
+        if (typeof ui.rtab !== "undefined") ui.rtab = "ins";
+        if (typeof ui.sheet !== "undefined") ui.sheet = true;
+        try {
+          if (typeof renderRight === "function") renderRight(); else renderAll();
+          const ta = document.querySelector(".tafront");
+          if (ta) {
+            const base = longText;
+            const shown = typeof stripMarkers === "function" ? stripMarkers(base) : base;
+            const typed = shown + "a";
+            ops.inputTafront = measure(() => {
+              ta.dataset.raw = base;
+              ta.value = typed;
+              ta.setSelectionRange(typed.length, typed.length);
+              ta.dispatchEvent(new Event("input", { bubbles: true }));
+            }, 5);
+          }
+        } finally {
+          sel = oldSel; ui.syms = oldSyms;
+          if (typeof ui.rtab !== "undefined") ui.rtab = "pal";
+          if (typeof ui.sheet !== "undefined") ui.sheet = false;
+          renderAll();
+        }
+      }
+
+      /* Кадр DnD: updateDrop (desktop) / updateTouchDrop (mobile). */
+      {
+        const dragFn = typeof updateDrop === "function" ? updateDrop :
+                       typeof updateTouchDrop === "function" ? updateTouchDrop : null;
+        if (dragFn && act && act.steps && act.steps.length) {
+          const first = act.steps[0];
+          const el = document.querySelector(`#canvas [data-uid="${first.id}"]`);
+          const cv = document.querySelector("#canvas");
+          const r = (el || cv || document.body).getBoundingClientRect();
+          const x = r.left + Math.min(80, Math.max(10, r.width / 2));
+          const y = r.top + Math.min(30, Math.max(5, r.height / 2));
+          const oldDrag = typeof dragCtx !== "undefined" ? dragCtx : undefined;
+          const oldTouch = typeof touchDrag !== "undefined" ? touchDrag : undefined;
+          try {
+            if (dragFn.name === "updateDrop" && typeof dragCtx !== "undefined") dragCtx = { type: "blk", uid: first.id };
+            if (dragFn.name === "updateTouchDrop" && typeof touchDrag !== "undefined") {
+              touchDrag = { id: first.id, src: el, x0: x, y0: y, cx: x, cy: y, active: true, ghost: null, plan: null, lastKey: null, lastAfter: false };
+            }
+            ops.dropFrame = measure(() => dragFn(x, y), 7);
+          } finally {
+            if (typeof dragCtx !== "undefined") dragCtx = oldDrag;
+            if (typeof touchDrag !== "undefined") touchDrag = oldTouch;
+            if (typeof dropLine !== "undefined" && dropLine) dropLine.hidden = true;
+            document.querySelectorAll(".drop-inside").forEach(z => z.classList.remove("drop-inside"));
+            if (typeof clearHints === "function") clearHints();
+          }
+        }
+      }
+
+      /* Запись в папку: syncProjectFolder с моком window.QF.saveProjectFolder. */
+      if (typeof syncProjectFolder === "function") {
+        const oldDir = proj.dir;
+        proj.dir = proj.dir || "/mock/bench";
+        const hadQF = !!window.QF;
+        const oldQF = window.QF;
+        const oldSaveFolder = window.QF && window.QF.saveProjectFolder;
+        const oldDisk = proj.diskFiles ? proj.diskFiles.slice() : proj.diskFiles;
+        const oldLs = localStorage.getItem(LS);
+        let filesN = 0, dirsN = 0, staleN = 0;
+        window.QF = window.QF || {};
+        window.QF.saveProjectFolder = async (dir, files, dirs, stale) => {
+          filesN = files.length; dirsN = dirs.length; staleN = stale.length;
+        };
+        try {
+          ops.syncFolder = await measureAsync(async () => {
+            proj.diskFiles = oldDisk ? oldDisk.slice() : oldDisk;
+            await syncProjectFolder(proj);
+          }, 3);
+          ops.syncFolderFiles = filesN;
+          ops.syncFolderDirs = dirsN;
+          if (oldDisk === undefined) delete proj.diskFiles; else proj.diskFiles = oldDisk;
+          if (oldLs === null) localStorage.removeItem(LS); else localStorage.setItem(LS, oldLs);
+          if (hadQF) window.QF = oldQF; else delete window.QF;
+          if (oldDir === undefined) delete proj.dir; else proj.dir = oldDir;
+        } catch (e) {
+          ops.syncFolder = "err: " + (e && e.message);
+          try { if (oldDisk === undefined) delete proj.diskFiles; else proj.diskFiles = oldDisk; if (oldDir === undefined) delete proj.dir; else proj.dir = oldDir; } catch (_) {}
+          if (hadQF) window.QF = oldQF; else delete window.QF;
+        }
+      }
+
       result[name] = { blocks: stepsCount, quests: proj.tree.length, ops };
       for (const [op, ms] of Object.entries(ops)) rows.push({ case: name, blocks: stepsCount, op, ms });
-      if (!isBuiltin) { S.projects = [proj]; } // keep next loop clean
     }
   } finally {
     S.projects = saved.projects; S.pid = saved.pid; S.qid = saved.qid; view = saved.view;
-    if (typeof saved.rtab !== "undefined") ui.rtab = saved.rtab; else ui.rtab = "pal";
+    sel = saved.sel;
+    if (typeof selIds !== "undefined") selIds = saved.selIdsCopy || saved.selIds;
+    if (typeof saved.rtab !== "undefined") ui.rtab = saved.rtab; else if (typeof ui.rtab !== "undefined") ui.rtab = "pal";
     if (typeof saved.mtab !== "undefined") ui.mtab = saved.mtab;
-    ui.tq = saved.tq; ui.pq = saved.pq; _valCache = null; _aqHas = false;
+    if (typeof saved.sheet !== "undefined") ui.sheet = saved.sheet;
+    ui.tq = saved.tq; ui.pq = saved.pq; ui.syms = saved.syms;
+    if (saved.undo && typeof undoStack !== "undefined") { undoStack.length = 0; undoStack.push(...saved.undo); }
+    if (saved.redo && typeof redoStack !== "undefined") { redoStack.length = 0; redoStack.push(...saved.redo); }
+    _valCache = null; _aqHas = false;
     renderAll();
   }
 

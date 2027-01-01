@@ -29,6 +29,7 @@
 | Найти символ в JS и напечатать только его | `RECON.md` | `python3 scripts/qf-sym.py reference/src/desktop/60-ui.js \| grep -i render; python3 scripts/qf-slice.py reference/src/desktop/60-ui.js renderTree` |
 | Быстрая сборка + якоря + headless-загрузка | `cards/build-pipeline.md` | `bash scripts/qf-build-check.sh` |
 | План оптимизации по этапам (отдельные сессии) | `plans/optimization/README.md` | `cat docs/agent/plans/optimization/README.md` |
+| Производительность, замеры «до/после», цели | `cards/performance.md` | `cat docs/agent/cards/performance.md; python3 scripts/qf-sym.py reference/src/desktop/60-ui1.js \| rg renderAll` |
 
 ## Карточки
 
@@ -44,6 +45,7 @@
 - `cards/mobile-ui.md` — `#selbar`, `#sheet`, `#mnav`, тач-жесты (mobile `60-ui.js`/`10-styles.css`).
 - `cards/ui-core.md` — делегация, модалки, тосты, тема, CSS/геометрия, визуальный редактор UI.
 - `cards/project-storage.md` — `S`, `LS`, undo/redo, `commit`, `save`, проекты.
+- `cards/performance.md` — базовые метрики, методика `bench-snippet.js`, цели этапов 1–4.
 
 ## Обязательные проверки перед ответом
 
