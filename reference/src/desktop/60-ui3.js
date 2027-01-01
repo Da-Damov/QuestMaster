@@ -40,6 +40,8 @@ function syncUiEditorControls(){
   set("uiedSwipePxR",S.swipeTabsPx); set("uiedSwipePxN",S.swipeTabsPx);
   set("uiedSwipeAnimMsR",S.swipeAnimMs); set("uiedSwipeAnimMsN",S.swipeAnimMs);
   const sat=$("#uiedSwipeAnimType"); if(sat) sat.value=["slide","parallax","fade","zoom"].includes(S.swipeAnimType)?S.swipeAnimType:"slide";
+  set("uiedNavIndMsR",S.navIndMs); set("uiedNavIndMsN",S.navIndMs);
+  const nie=$("#uiedNavIndEase"); if(nie) nie.value=["smooth","ease","linear","spring"].includes(S.navIndEase)?S.navIndEase:"smooth";
   const preset=$("#uiedPreset"); if(preset){
     const v=["standard","compact","focus","custom"].includes(S.uiPreset)?S.uiPreset:"standard";
     if(v==="custom"&&![...preset.options].some(o=>o.value==="custom")){const o=document.createElement("option");o.value="custom";o.textContent="Пользовательский";o.disabled=true;preset.appendChild(o)}
@@ -50,6 +52,7 @@ function syncUiEditorControls(){
   chk("uiedChkXml",!!S.showXmlTab); chk("uiedChkSaveInd",S.showSaveInd!==false); chk("uiedChkZoomCtl",S.showZoomControls!==false);
   chk("uiedChkSideBtns",S.showSideTreeButtons!==false); chk("uiedChkBottomBtns",!!S.showBottomTreeButtons); chk("uiedChkBlockMove",!!S.showBlockMoveButton);
   chk("uiedChkSwipe",S.swipeTabs!==false); chk("uiedChkSwipeAnim",S.swipeAnim!==false); chk("uiedChkSwipeFollow",S.swipeFollow!==false);
+  chk("uiedChkNavIndAnim",S.navIndAnim!==false);
   chk("uiedChkSideRename",S.sideTreeRename!==false); chk("uiedChkSideAdd",S.sideTreeAdd!==false); chk("uiedChkSideMove",!!S.showMoveButtons); chk("uiedChkSideDelete",S.sideTreeDelete!==false);
   const sub=$("#uiedSideOpts"); if(sub) sub.style.display=S.showSideTreeButtons===false?"none":"flex";
   const top=$("#uiEdTop"); if(top) top.hidden = ui.uiedParamsOpen===false;

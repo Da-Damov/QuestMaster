@@ -39,6 +39,7 @@ function resetUiEditorViewSettings(){
   S.uiDensity="standard"; S.uiPreset="standard"; S.uiFontPct=100; S.uiFontScale=100;
   S.showXmlTab=false; S.showSaveInd=true; S.showZoomControls=true;
   S.swipeTabs=true; S.swipeTabsPx=60; S.swipeAnim=true; S.swipeAnimType="slide"; S.swipeAnimMs=280; S.swipeFollow=true;
+  S.navIndAnim=true; S.navIndMs=240; S.navIndEase="smooth";
   ui.rtab="pal"; ui.zoom=1; ui.folded=[]; ui.uiedParamsOpen=true;
 }
 function resetAllSettings(){
@@ -75,6 +76,9 @@ function resetAllSettings(){
   S.swipeAnimType="slide";
   S.swipeAnimMs=280;
   S.swipeFollow=true;
+  S.navIndAnim=true;
+  S.navIndMs=240;
+  S.navIndEase="smooth";
   S.confirmDelete=true;
   S.confirmDuplicate=true;
   S.confirmGoHome=true;

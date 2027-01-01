@@ -83,7 +83,7 @@ grep -n 'document.addEventListener("click"\|document.addEventListener("change"\|
 | Тосты/действие в тосте | `toast` (`60-ui1.js` desktop / `60-ui2.js` mobile), `toast-act` |
 | Шорткаты desktop | `keydown` в `reference/src/desktop/60-ui4.js` |
 | Визуальный редактор интерфейса (desktop) | `#uiEdPage`/`#splitL/#splitR` в `20-body.html`; `openUiEditor/...` в `reference/src/desktop/60-ui3.js`; обработчики `uied-*` в `60-ui4.js`; runtime `shared/45-ui-settings.js` |
-| Визуальный редактор (mobile) | `openUiEditorMobile()` в `reference/src/mobile/40-plugins.js`; обработчики `uied-*` в `reference/src/mobile/60-ui4.js` |
+| Визуальный редактор (mobile) | `openUiEditorMobile()` в `reference/src/mobile/40-plugins.js`; обработчики `uied-*` в `reference/src/mobile/60-ui4.js`; свайпы/выделение разделов: `uied-swipe-*`, `uied-nav-ind-*` |
 | Настройки проекта/программы (модалки) | `openProjectSettings/openSettings/openNewProjectModal` в `shared/39-plugin-shared.js`; `openEditorSettingsChoice/resetAllSettings/normalizeSettings` в `desktop|mobile/40-plugins.js` |
 
 ## Отличия desktop / mobile

@@ -242,6 +242,10 @@ function normalizeUiEditorSettings(){
   if(typeof S.swipeAnimMs!=="number"||!isFinite(S.swipeAnimMs)) S.swipeAnimMs=280;
   S.swipeAnimMs=Math.min(800,Math.max(80,Math.round(S.swipeAnimMs/10)*10));
   if(typeof S.swipeFollow!=="boolean") S.swipeFollow=true;
+  if(typeof S.navIndAnim!=="boolean") S.navIndAnim=true;
+  if(typeof S.navIndMs!=="number"||!isFinite(S.navIndMs)) S.navIndMs=240;
+  S.navIndMs=Math.min(800,Math.max(80,Math.round(S.navIndMs/10)*10));
+  if(!["smooth","ease","linear","spring"].includes(S.navIndEase)) S.navIndEase="smooth";
 }
 async function restoreCustomFonts(){
   const list=loadCustomFonts();

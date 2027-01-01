@@ -41,6 +41,7 @@ grep -n 'data-act="sheet-open"\|data-act="blk-move"' reference/src/mobile/60-ui.
 - `renderAll()` показывает активную панель по `ui.mtab`; при `ui.mtab==="canvas"`
   рендерит `#sheet` с `inspectorHTML()` и `renderSelbar()`; бейдж `#mVal` отражает ошибки валидатора.
 - `goTab(name)` ставит `ui.mtab` и вызывает `closeSheet()` перед `renderAll()`.
+- Оранжевое выделение активного раздела — единый `#mnavInd`; `showTabPanes`/`syncNavIndicator` позиционируют его по кнопке и анимируют переход (`S.navIndAnim`, `S.navIndMs`, `S.navIndEase`, сброс/импорт в визуальном редакторе).
 - Тап по `.blk` (canvas): если уже выбран — снимает выделение; иначе `sel={type:"block",id}` и `renderAll()`. Тап по `.hat` выбирает квест.
 - Долгое удержание (~320 мс, движение <8 px) запускает `startTouchDrag`; `touchmove` двигает ghost и вызывает `updateTouchDrop`; drop проверяет `canNest`/`isDesc` и делает `commit`.
 - `suppressClick` блокирует синтетический click ~350 мс после touch-drag.
@@ -60,6 +61,8 @@ grep -n 'data-act="sheet-open"\|data-act="blk-move"' reference/src/mobile/60-ui.
 |---|---|
 | Кнопки/поведение selbar | `renderSelbar` (`mobile/60-ui.js`) + click-кейсы (`mobile/60-ui4.js`) |
 | Переключение вкладок | `goTab`/`renderAll` (`mobile/60-ui1.js`), `data-act="mtab"` |
+| Анимация выделения разделов (`#mnavInd`) | `syncNavIndicator` (`mobile/60-ui5.js`), `showTabPanes` (`mobile/60-ui1.js`), CSS `#mnavInd` (`mobile/10-styles.css`) |
+| Настройки анимации выделения | `mobile/40-plugins.js` (`openUiEditorMobile`), `desktop/20-body.html`/`60-ui3.js`, обработчики `uied-nav-ind-*` в `60-ui4.js` обоих таргетов, `shared/45-ui-settings.js` |
 | Шторка свойств | `ui.sheet`, `closeSheet`, рендер `#sheet` в `renderAll` |
 | Touch-drag блоков | `startTouchDrag/updateTouchDrop/tdCleanup` (`mobile/60-ui4.js`) |
 | Меню «Переместить в…» | `openMoveBlk/openMoveTree` (`mobile/60-ui2.js`), `blk-move-pick` (`60-ui4.js`) |

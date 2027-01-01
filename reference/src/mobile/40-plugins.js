@@ -68,6 +68,9 @@ function resetAllSettings(){
   S.swipeAnimType="slide";
   S.swipeAnimMs=280;
   S.swipeFollow=true;
+  S.navIndAnim=true;
+  S.navIndMs=240;
+  S.navIndEase="smooth";
   S.confirmDelete=true;
   S.confirmDuplicate=true;
   S.confirmGoHome=true;
@@ -169,6 +172,16 @@ function openUiEditorMobile(){
   </div>
   ${row("Длительность анимации свайпа (мс)","uied-swipe-anim-ms",80,800,S.swipeAnimMs||280,10)}
   ${chk("uied-swipe-follow",S.swipeFollow!==false,"Следовать за пальцем")}
+  ${chk("uied-nav-ind-anim",S.navIndAnim!==false,"Анимация выделения раздела")}
+  ${row("Длительность анимации выделения (мс)","uied-nav-ind-ms",80,800,S.navIndMs||240,10)}
+  <div class="frow" style="margin-top:10px"><label>Кривая анимации выделения</label>
+    <select data-act="uied-nav-ind-ease" style="margin-top:6px;min-width:220px">
+      <option value="smooth" ${S.navIndEase==="smooth"?"selected":""}>Плавно</option>
+      <option value="ease" ${S.navIndEase==="ease"?"selected":""}>Стандартно</option>
+      <option value="linear" ${S.navIndEase==="linear"?"selected":""}>Линейно</option>
+      <option value="spring" ${S.navIndEase==="spring"?"selected":""}>Пружинка</option>
+    </select>
+  </div>
   ${sec("Элементы")}
   ${chk("uied-show-xml",!!S.showXmlTab,"Показывать раздел XML")}
   ${chk("uied-show-saveind",S.showSaveInd!==false,"Показывать индикатор сохранения")}

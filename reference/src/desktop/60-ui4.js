@@ -226,6 +226,8 @@ document.addEventListener("input",e=>{
    case"uied-swipe-anim":S.swipeAnim=!!_t.checked;break;
    case"uied-swipe-anim-ms":{const v=Math.round(num(S.swipeAnimMs,80,800)/10)*10;S.swipeAnimMs=v;pair("uiedSwipeAnimMsR","uiedSwipeAnimMsN",v);break}
    case"uied-swipe-follow":S.swipeFollow=!!_t.checked;break;
+   case"uied-nav-ind-anim":S.navIndAnim=!!_t.checked;break;
+   case"uied-nav-ind-ms":{const v=Math.round(num(S.navIndMs,80,800)/10)*10;S.navIndMs=v;pair("uiedNavIndMsR","uiedNavIndMsN",v);break}
    case"uied-show-xml":S.showXmlTab=!!_t.checked;if(!S.showXmlTab&&ui.rtab==="xml")ui.rtab="pal";break;
    case"uied-show-saveind":S.showSaveInd=!!_t.checked;break;
    case"uied-show-zoomctl":S.showZoomControls=!!_t.checked;break;
@@ -282,6 +284,7 @@ if(_t&&_t.dataset&&_t.dataset.act==="settings-font-scale"){const v=_t.value;S.ui
 	if(_t&&_t.dataset&&_t.dataset.act==="uied-preset"){const v=_t.value;if(qfSetUiPreset(v)){if(typeof persistUiState==="function")persistUiState(); else save();qfApplyUiRootAttrs();renderAll();}return;}
 	if(_t&&_t.dataset&&_t.dataset.act==="uied-density"){S.uiDensity=_t.value==="compact"?"compact":"standard";qfMarkUiCustom();if(typeof persistUiState==="function")persistUiState(); else save();qfApplyUiRootAttrs();renderAll();return;}
 	if(_t&&_t.dataset&&_t.dataset.act==="uied-swipe-anim-type"){S.swipeAnimType=["slide","parallax","fade","zoom"].includes(_t.value)?_t.value:"slide";normalizeUiEditorSettings();if(typeof persistUiState==="function")persistUiState(); else save();qfApplyUiRootAttrs();renderAll();return;}
+	if(_t&&_t.dataset&&_t.dataset.act==="uied-nav-ind-ease"){S.navIndEase=["smooth","ease","linear","spring"].includes(_t.value)?_t.value:"smooth";normalizeUiEditorSettings();if(typeof persistUiState==="function")persistUiState(); else save();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-project-delete-mode"){const v=_t.value; S.projectDeleteMode=v==="delete"?"delete":"trash"; persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-match"){const v=_t.value; S.snippetMatchMode=["off","manual","auto"].includes(v)?v:"manual"; if(S.snippetMatchMode==="auto" && !["ask","skip"].includes(S.snippetAutoAmbiguous)) S.snippetAutoAmbiguous="ask"; persistSNow(); toast("Настройка распознавания сниппетов сохранена"); openSettings(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-auto-ambiguous"){const v=_t.value; S.snippetAutoAmbiguous=["ask","skip"].includes(v)?v:"ask"; persistSNow(); toast("Настройка распознавания сниппетов сохранена"); return;}

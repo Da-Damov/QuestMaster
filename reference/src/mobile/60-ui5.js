@@ -1,7 +1,41 @@
 /* ══════════ СВАЙПЫ МЕЖДУ РАЗДЕЛАМИ ══════════ */
 const stageEl=$("#stage");
 const TAB_ANIM_TYPES=["slide","parallax","fade","zoom"];
+const NAV_IND_EASES={smooth:"cubic-bezier(.22,.61,.36,1)",ease:"cubic-bezier(.4,0,.2,1)",linear:"linear",spring:"cubic-bezier(.2,.9,.25,1.15)"};
 let tabSwipe=null,tabFx=null;
+let mnavIndState={tab:"",x:0,w:0};
+function navIndMs(){const v=(typeof S.navIndMs==="number"&&isFinite(S.navIndMs))?S.navIndMs:240;return Math.min(800,Math.max(80,Math.round(v/10)*10))}
+function navIndEase(){return NAV_IND_EASES[S.navIndEase]||NAV_IND_EASES.smooth}
+function navIndMetrics(tab){
+ const nav=$("#mnav");
+ const btn=nav&&tab?[...nav.querySelectorAll("button[data-tab]")].find(b=>b.dataset.tab===tab&&!b.hidden):null;
+ if(!nav||!btn)return null;
+ const nr=nav.getBoundingClientRect(),br=btn.getBoundingClientRect();
+ if(!nr.width||!br.width)return null;
+ const inset=br.width*0.24;
+ return {x:br.left-nr.left+inset,w:Math.max(0,br.width-inset*2)};
+}
+function syncNavIndicator(tab,animate){
+ const ind=$("#mnavInd"); if(!ind) return;
+ const m=navIndMetrics(tab);
+ if(!m){ind.style.transition="none";ind.style.opacity="0";ind.style.width="0px";mnavIndState={tab:"",x:0,w:0};return;}
+ if(mnavIndState.tab===tab){
+  const moved=m.w!==mnavIndState.w||Math.abs(m.x-mnavIndState.x)>=0.5||ind.style.opacity==="0";
+  if(!moved) return;
+  ind.style.transition="none";ind.style.opacity="1";ind.style.width=m.w+"px";ind.style.transform=`translate3d(${m.x}px,0,0)`;
+  mnavIndState={tab,x:m.x,w:m.w};
+  return;
+ }
+ const changed=!!mnavIndState.tab&&mnavIndState.w>0;
+ const shouldAnimate=!!animate&&changed&&S.navIndAnim!==false;
+ const dur=navIndMs(),ease=navIndEase();
+ ind.style.transition=shouldAnimate?`transform ${dur}ms ${ease},width ${dur}ms ${ease}`:"none";
+ ind.style.opacity="1";
+ ind.style.width=m.w+"px";
+ ind.style.transform=`translate3d(${m.x}px,0,0)`;
+ mnavIndState={tab,x:m.x,w:m.w};
+}
+window.addEventListener("resize",()=>{if(typeof syncNavIndicator==="function") syncNavIndicator(ui.mtab,false)});
 function navTabOrder(){return $$("#mnav button[data-tab]").filter(b=>!b.hidden&&!(S.uiPreset==="focus"&&b.dataset.tab==="check")).map(b=>b.dataset.tab)}
 function tabPaneEl(tab){const sel=TAB_PANES[tab];return sel?$(sel):null}
 function tabAnimType(){return TAB_ANIM_TYPES.includes(S.swipeAnimType)?S.swipeAnimType:"slide"}

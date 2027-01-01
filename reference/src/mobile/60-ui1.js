@@ -32,6 +32,7 @@ function tabEffective(tab){if(!S.showXmlTab&&tab==="xml")return "canvas";if(S.ui
 function showTabPanes(tab){
  for(const[k,id]of Object.entries(TAB_PANES)){const el=$(id);if(el)el.hidden=tab!==k;}
  $$("#mnav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+ if(typeof syncNavIndicator==="function") syncNavIndicator(tab,true);
 }
 function renderTabContent(tab){
  if(tab==="tree"){$("#treeQ").value=ui.tq;$('[data-inp="tsort"]').value=ui.tsort;renderTree()}
