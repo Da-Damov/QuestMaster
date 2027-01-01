@@ -11,6 +11,7 @@ function validate(){if(_valCache)return _valCache;const P=[];const qs=allQuests(
   if(!ids.includes("#start"))add("error","Нет обязательного шага #start",q,null);
   if(!ids.includes("#end")&&!ids.includes("#end_dark_side"))add("error","Нет шага-концовки: нужен #end или #end_dark_side",q,null);
   if(new Set(ids).size!==ids.length)add("error","Дубликаты id шагов",q,null);
+  if(q.gate&&q.gate.quest&&q.gate.quest===q.title)add("warn",`Гейт ссылается на этот же квест («${q.gate.quest}») — квест зацикливается сам на себе и не сможет открыться`,q,null);
   if(q.gate&&q.gate.quest&&!titles.has(q.gate.quest))add("warn",`Гейт ссылается на неизвестный квест «${q.gate.quest}» (регистр важен)`,q,null);
   let hasKill=false;walkBlk(q.steps,n=>{if(n.tag==="kill")hasKill=true});
   walkBlk(q.steps,n=>{const d=TAGS[n.tag];
