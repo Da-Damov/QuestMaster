@@ -51,11 +51,14 @@ function renderSheet(){if(!ui.sheet)return;
  $("#sheetTitle").textContent=t;sb.innerHTML=inspectorHTML();sb.scrollTop=st;
  if(ui.cpick)refreshPicker();
  restoreTextFocus(snap)}
-/* Отложенные вторичные обновления: бейдж + открытая вкладка XML/Проблемы. */
+/* Отложенные вторичные обновления: бейдж + открытая вкладка XML/Проблемы.
+   sheetSoft=true — отложенно перерисовать шторку (с сохранением фокуса). */
+let _qfIdleSheet=false;
 function renderIdleUpdates(){if(view!=="editor")return;
  renderProbBadges();
  if(ui.mtab==="xml")renderTabContent("xml");
- else if(ui.mtab==="check")renderTabContent("check")}
+ else if(ui.mtab==="check")renderTabContent("check");
+ if(_qfIdleSheet){_qfIdleSheet=false;renderSheet()}}
 /* Точечные регионы после commit(fn, opts) (mobile: sheet вместо right). */
 function renderCommitRegions(o){
  if(o.block){if(!refreshBlock(o.block))renderCanvas()}
@@ -64,7 +67,8 @@ function renderCommitRegions(o){
  if(o.tree)renderTree();
  else if(o.treeRow&&!refreshTreeQuestRow(o.treeRow))renderTree();
  if(o.dlQuest)refreshDlQuest();
- if(o.sheet)renderSheet();
+ if(o.sheet==="idle"){_qfIdleSheet=true}
+ else if(o.sheet)renderSheet();
  if(o.badges)renderProbBadges();
 }
 function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();qfCancelIdle();

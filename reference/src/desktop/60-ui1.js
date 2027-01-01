@@ -29,10 +29,14 @@ if(!list.length&&hq)g.innerHTML=`<button class="newCard" data-act="proj-new-choi
 /* Бейджи числа проблем (desktop: в двух местах шапки). */
 function renderProbBadges(){const P=validate();
 ["probBadge","probBadge2"].forEach(id=>{const el=$("#"+id);if(el){el.textContent=P.length;el.classList.toggle("zero",!P.length)}})}
-/* Отложенное обновление после точечного коммита: бейджи + открытая read-only вкладка. */
+/* Отложенное обновление после точечного коммита: бейджи + открытая read-only вкладка.
+   rightSoft=true — отложенно перерисовать инспектор (с сохранением фокуса), когда
+   немедленная перерисовка украла бы фокус у поля ввода. */
+let _qfIdleRight=false;
 function renderIdleUpdates(){if(view!=="editor"&&view!=="uied")return;
 renderProbBadges();
-if(ui.rtab==="xml"||ui.rtab==="prob")renderRight()}
+const wantRight=_qfIdleRight;_qfIdleRight=false;
+if(ui.rtab==="xml"||ui.rtab==="prob"||wantRight){captureTextFocus();renderRight();restoreTextFocus()}}
 /* Точечные регионы после commit(fn, opts). Неизвестные/сложные случаи → полный renderAll. */
 function renderCommitRegions(o){
 if(o.block){if(!refreshBlock(o.block))renderCanvas()}
@@ -41,7 +45,8 @@ else if(o.head)refreshCanvasHead();
 if(o.tree)renderTree();
 else if(o.treeRow&&!refreshTreeQuestRow(o.treeRow))renderTree();
 if(o.dlQuest)refreshDlQuest();
-if(o.right)renderRight();
+if(o.right==="idle"){_qfIdleRight=true}
+else if(o.right)renderRight();
 if(o.badges)renderProbBadges();
 }
 function renderAll(){_valCache=null;_aqHas=false;qfApplyUiRootAttrs();qfCancelIdle();
