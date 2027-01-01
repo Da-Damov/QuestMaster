@@ -65,6 +65,8 @@ bash scripts/qf-build-check.sh
   `data/plugins/*`, `web/bridge.js`, `reference/fonts/`.
 - Выходы: `dist/index.html`, `dist/bridge.js`, `dist/fonts/`, именованный web-артефакт
   (`dist/web-version.html` для desktop, `dist/web-mobile.html` для mobile).
+- Именованный web-артефакт самодостаточен: `prepare-web.sh` встраивает woff2 data URI;
+  `dist/index.html` (Tauri) оставляет `./fonts/...` и использует `dist/fonts/`.
 - Поведение web-артефактов `dist/`:
   - `dist/index.html` — результат последней сборки (таргет зависит от `QF_TARGET`);
     это же путь использует Tauri (`frontendDist`).

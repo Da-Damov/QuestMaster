@@ -447,8 +447,8 @@ jobs:
 
           mkdir -p release
           # Веб-версия: одиночный html (шрифт встроен в файл)
-          if [ -f dist/index.html ]; then
-            cp dist/index.html release/web-version.html
+          if [ -f dist/web-version.html ]; then
+            cp dist/web-version.html release/web-version.html
           fi
           # Только артефакты сборок (без служебных/веб-файлов)
           for f in dist/*; do

@@ -165,10 +165,23 @@ rm -rf dist/fonts
 cp -r reference/fonts dist/fonts
 printf '  [ok] fonts -> dist/fonts\n'
 
-if [ "$TARGET" = "mobile" ]; then
-  cp dist/index.html dist/web-mobile.html
-  printf '  [ok] named web artifact -> dist/web-mobile.html\n'
-else
-  cp dist/index.html dist/web-version.html
-  printf '  [ok] named web artifact -> dist/web-version.html\n'
-fi
+# Именованный web-артефакт публикуется одним файлом: встраиваем шрифт data URI,
+# чтобы PUA-иконки Nerd Font не пропадали без соседней папки fonts/.
+python3 - "$TARGET" <<'PY'
+import base64, pathlib, sys
+
+target = sys.argv[1]
+font = pathlib.Path('reference/fonts/JetBrainsMonoNerdFont-Regular.woff2')
+if not font.exists():
+    raise SystemExit('  [!] named web artifact: не найден reference/fonts/' + font.name)
+html = pathlib.Path('dist/index.html').read_text(encoding='utf-8')
+font_url = "./fonts/JetBrainsMonoNerdFont-Regular.woff2"
+data_uri = 'data:font/woff2;base64,' + base64.b64encode(font.read_bytes()).decode('ascii')
+if font_url in html:
+    html = html.replace(font_url, data_uri)
+elif data_uri not in html:
+    raise SystemExit('  [!] named web artifact: ссылка на шрифт в @font-face не найдена')
+out = pathlib.Path('dist/web-mobile.html' if target == 'mobile' else 'dist/web-version.html')
+out.write_text(html, encoding='utf-8')
+print('  [ok] named web artifact (embedded font) -> ' + str(out))
+PY

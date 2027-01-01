@@ -17,6 +17,7 @@
 - 2026-12-30: экспорт проекта — в диалоге экспорта можно включить квесты любого установленного плагина в итоговый XML-пак (в т.ч. не подключённого к проекту); выбор сохраняется в `p.plugins[].exportQuests`. `export-include-plugins` теперь также управляет `bundledPlugins` в `.questforge/project.json` внутри ZIP.
 - 2026-12-30: дедупликация 30/50 в shared: `shared/31-registry-runtime.js` (реестр/TAGS/CATS/TINT/палитра/SYS_STEPS/LS/focus+modal state), `shared/49-block-render.js` (`sum/sumText/label/importProjectFromFolder`), `desktop|mobile/32-editor-state.js` (target state). В `30-registry-data-state.js` — только QF-маркеры и пустые data-константы; в target `50-xml-io.js` — `finishImportProject/openImportInput/ctlHTML/blkHTML` (+ target-код).
 - 2026-12-30: шрифт `JetBrainsMono NF` подключён в CSS из `reference/fonts/` через `./fonts/...` (копируется `prepare-web.sh` в `dist/fonts/`, data URI убран); добавлены `qf-sym.py`/`qf-slice.py`/`qf-build-check.sh`; добавлены рецепты фич `.opencode/skills/feature/recipes/`.
+- 2027-01-01: именованные web-артефакты (`web-version.html`/`web-mobile.html`) снова самодостаточные: `prepare-web.sh` встраивает `JetBrainsMonoNerdFont-Regular.woff2` data URI только в них; `dist/index.html` для Tauri по-прежнему использует `./fonts/...` и `dist/fonts/`. Release публикует `dist/web-version.html`.
 - Недавняя функциональность (уже в коде): плагины (YAML-манифесты, builtin/global, expand при экспорте), UI settings + визуальный редактор, swipe-навигация mobile, корзина/массовый выбор/стек подтверждений.
 
 ## Ключевые якоря

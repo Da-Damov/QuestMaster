@@ -14,7 +14,7 @@
 - `data/dictionaries/*.yaml` — словари (`rows: [...]`), маппинг в `scripts/prepare-web.sh` → константы в зоне `QF-DATA-*`.
 - `data/plugins/builtin/*` и `data/plugins/global/*` — встроенные плагины (манифест YAML + quest-файлы) → зона `QF-BUNDLED-PLUGINS-*`.
 - `scripts/assemble.py` — детерминированная склейка shared + target → монолитный HTML.
-- `scripts/prepare-web.sh` — выбор target (`desktop` по умолчанию, `mobile|android`), ассемблинг, инъекции зон, `web/bridge.js` перед `</body>`, копирование `reference/fonts/` → `dist/fonts/`.
+- `scripts/prepare-web.sh` — выбор target (`desktop` по умолчанию, `mobile|android`), ассемблинг, инъекции зон, `web/bridge.js` перед `</body>`, копирование `reference/fonts/` → `dist/fonts/` и встраивание шрифта data URI в именованный web-артефакт.
 - `scripts/qf-sym.py`, `scripts/qf-slice.py`, `scripts/qf_symbols.py` — поиск top-level JS-символов и печать их диапазонов строк без чтения файла целиком.
 - `scripts/qf-build-check.sh` — быстрая проверка: сборка desktop+mobile, якоря, `git diff --check`, headless-загрузка `dist/index.html`.
 - Выход: `dist/index.html` + именованный web-артефакт (`dist/web-version.html` или `dist/web-mobile.html`); `dist/` не коммитится.
