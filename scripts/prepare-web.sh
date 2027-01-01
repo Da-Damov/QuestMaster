@@ -189,26 +189,35 @@ PY
 
 cp web/bridge.js dist/bridge.js
 rm -rf dist/fonts
-cp -r reference/fonts dist/fonts
+mkdir -p dist/fonts
+# Копируем шрифты в dist/fonts. Полный исходный Nerd Font (source для scripts/subset-font.py)
+# не копируем, если рядом есть производные сабсеты — в dist нужны только подключаемые файлы.
+for f in reference/fonts/*; do
+  name="$(basename "$f")"
+  if [ "$name" = "JetBrainsMonoNerdFont-Regular.woff2" ] && [ -f reference/fonts/JetBrainsMonoNF-base.woff2 ]; then
+    continue
+  fi
+  cp -r "$f" "dist/fonts/$name"
+done
 printf '  [ok] fonts -> dist/fonts\n'
 
-# Именованный web-артефакт публикуется одним файлом: встраиваем шрифт data URI,
+# Именованный web-артефакт публикуется одним файлом: встраиваем все font URL из CSS как data URI,
 # чтобы PUA-иконки Nerd Font не пропадали без соседней папки fonts/.
 python3 - "$TARGET" <<'PY'
-import base64, pathlib, sys
+import base64, pathlib, re, sys
 
 target = sys.argv[1]
-font = pathlib.Path('reference/fonts/JetBrainsMonoNerdFont-Regular.woff2')
-if not font.exists():
-    raise SystemExit('  [!] named web artifact: не найден reference/fonts/' + font.name)
 html = pathlib.Path('dist/index.html').read_text(encoding='utf-8')
-font_url = "./fonts/JetBrainsMonoNerdFont-Regular.woff2"
-data_uri = 'data:font/woff2;base64,' + base64.b64encode(font.read_bytes()).decode('ascii')
-if font_url in html:
-    html = html.replace(font_url, data_uri)
-elif data_uri not in html:
-    raise SystemExit('  [!] named web artifact: ссылка на шрифт в @font-face не найдена')
+urls = list(dict.fromkeys(re.findall(r"url\('\./fonts/([^']+)'\)", html)))
+if not urls:
+    raise SystemExit('  [!] named web artifact: ссылки на шрифты в @font-face не найдены')
+for name in urls:
+    font = pathlib.Path('reference/fonts') / name
+    if not font.exists():
+        raise SystemExit('  [!] named web artifact: не найден reference/fonts/' + name)
+    data_uri = 'data:font/woff2;base64,' + base64.b64encode(font.read_bytes()).decode('ascii')
+    html = html.replace(f"url('./fonts/{name}')", f"url('{data_uri}')")
 out = pathlib.Path('dist/web-mobile.html' if target == 'mobile' else 'dist/web-version.html')
 out.write_text(html, encoding='utf-8')
-print('  [ok] named web artifact (embedded font) -> ' + str(out))
+print('  [ok] named web artifact (embedded ' + str(len(urls)) + ' font(s)) -> ' + str(out))
 PY

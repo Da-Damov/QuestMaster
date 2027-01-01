@@ -1,4 +1,5 @@
-@font-face{font-family:'JetBrainsMono NF';src:url('./fonts/JetBrainsMonoNerdFont-Regular.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'JetBrainsMono NF';src:url('./fonts/JetBrainsMonoNF-base.woff2') format('woff2');font-display:swap;unicode-range:U+0000-DFFF,U+F900-10FFFF}
+@font-face{font-family:'JetBrainsMono NF';src:url('./fonts/JetBrainsMonoNF-icons.woff2') format('woff2');font-display:swap;unicode-range:U+E000-F8FF}
 :root{--app-font:'JetBrainsMono NF',ui-monospace,monospace}
 
 :root{
