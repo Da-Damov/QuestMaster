@@ -1,6 +1,6 @@
 # Карточка: сборка и зоны QF
 
-Актуально на 2026-12-30 (ветка `slop`). Назад: [INDEX](../INDEX.md).
+Актуально на 2027-01-01 (ветка `slop`). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -16,7 +16,7 @@ Source of truth — `reference/src/shared/` + `reference/src/<target>/` (desktop
 ## Быстрый вход
 
 ```bash
-grep -n 'QF-REGISTRY-BEGIN\|QF-DATA-BEGIN\|QF-BUNDLED-PLUGINS-BEGIN' \
+grep -n 'QF-REGISTRY-BEGIN\|QF-DATA-BEGIN\|QF-BUNDLED-PLUGINS-BEGIN\|QF-BUNDLED-PROJECTS-BEGIN' \
   reference/src/desktop/30-registry-data-state.js reference/src/desktop/40-plugins.js \
   reference/src/mobile/30-registry-data-state.js reference/src/mobile/40-plugins.js
 ls reference/src/shared/

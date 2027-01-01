@@ -26,7 +26,7 @@ Source of truth — `reference/src/shared/` (общий код) и `reference/sr
    `data/dictionaries/*.yaml`, `data/plugins/*` и `data/projects/builtin/*`.
    Не меняй их содержимое, не двигай и не удаляй маркеры, не добавляй внутрь код.
    Если задача требует правки реестра/словарей/встроенных плагинов — остановись и скажи об этом:
-   реестр живёт в `data/plugins/builtin/System/registry.yaml`, списки — в `data/dictionaries/*.yaml`, bundled — в `data/plugins/`.
+   реестр живёт в `data/plugins/builtin/System/registry.yaml`, списки — в `data/dictionaries/*.yaml`, bundled — в `data/plugins/` и `data/projects/builtin/`.
 2. `</body>` — последний значимый тег собранного HTML: перед ним `prepare-web.sh` вставляет `bridge.js`.
    В source это обеспечивают `99-tail.html` и ассемблер; не ломай хвост документа.
 3. Никаких внешних ресурсов: без CDN, без `<script src>/<link href>` в сеть, без fetch/http.
