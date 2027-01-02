@@ -113,7 +113,7 @@ if(errTxt){openConfirm("Ошибка экспорта плагинов",errTxt+"
 go();break}
 case"prob-goto":{S.qid=d.q;d.uid?setSel(d.uid):(sel={type:"quest"},selIds.clear());ui.rtab="ins";save();renderAll();
 requestAnimationFrame(()=>{const t=d.uid?document.querySelector(`#canvas [data-uid="${d.uid}"]`):document.querySelector(".hat");t?.scrollIntoView({block:"center",behavior:"smooth"})});break}
-case"proj-open":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;S.pid=p.id;const qs=allQuests(p.tree);S.qid=qs[0]?.q.id||null;clearSel();undoStack=[];redoStack=[];view="editor";save();renderAll();break}
+case"proj-open":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;S.pid=p.id;const qs=allQuests(p.tree);S.qid=qs[0]?.q.id||null;clearSel();undoStack=[];redoStack=[];if(typeof qfMarkUndoDirty==="function")qfMarkUndoDirty();view="editor";save();renderAll();break}
 case"plugins":openPlugins();break;
 case"plugin-import":closeModal();importPluginsFromFolder("global",null);break;
 case"plugin-import-local":{const pid=d.pid||proj()?.id||null; closeModal(); importPluginsFromFolder("local",pid); break;}
@@ -151,7 +151,7 @@ case"newproj-gplug-toggle":{if(!newProjDraft||!d.name)break;const pl=PLUGINS.fin
 case"newproj-lplug-add":{if(!newProjDraft||!d.name)break;syncNewProjDraftName();if(!newProjDraft.localNames.includes(d.name))newProjDraft.localNames.push(d.name);openNewProjectModal();break}
 case"newproj-lplug-remove":{if(!newProjDraft||!d.name)break;syncNewProjDraftName();newProjDraft.localNames=newProjDraft.localNames.filter(x=>x!==d.name);openNewProjectModal();break}
 case"newproj-lplug-import":{syncNewProjDraftName();importPluginsFromFolder("newproj",null);break}
-case"proj-create":{if(!newProjDraft)break;syncNewProjDraftName();const draft=newProjDraft;const name=draft.name.trim();if(!name){toast("Имя не может быть пустым");break}const p={id:uid(),name,plugins:[],disabledGlobalPlugins:draft.disabledGlobal.filter(n=>PLUGINS.some(x=>x.name===n&&x.global)),enabledGlobalPlugins:[],globalSeen:PLUGINS.filter(x=>x.global).map(x=>x.name),tree:[],modified:Date.now()};for(const nm of draft.localNames){addPluginToProject(p,nm)}newProjDraft=null;S.projects.push(p);S.pid=p.id;S.qid=null;clearSel();undoStack=[];redoStack=[];view="editor";save();closeModal();renderAll();toast("Проект создан — добавь первый квест");break}
+case"proj-create":{if(!newProjDraft)break;syncNewProjDraftName();const draft=newProjDraft;const name=draft.name.trim();if(!name){toast("Имя не может быть пустым");break}const p={id:uid(),name,plugins:[],disabledGlobalPlugins:draft.disabledGlobal.filter(n=>PLUGINS.some(x=>x.name===n&&x.global)),enabledGlobalPlugins:[],globalSeen:PLUGINS.filter(x=>x.global).map(x=>x.name),tree:[],modified:Date.now()};for(const nm of draft.localNames){addPluginToProject(p,nm)}newProjDraft=null;S.projects.push(p);S.pid=p.id;S.qid=null;clearSel();undoStack=[];redoStack=[];if(typeof qfMarkUndoDirty==="function")qfMarkUndoDirty();view="editor";save();closeModal();renderAll();toast("Проект создан — добавь первый квест");break}
 case"proj-rename":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;openPrompt("Имя проекта",p.name,"Сохранить",v=>{if(v.trim()){p.name=v.trim();p.modified=Date.now();save();renderAll()}},{setting:"confirmRenameProject",text:"Изменения в имени проекта не сохранены. Выйти без сохранения?"});break}
 case"proj-dup":{const p=S.projects.find(x=>x.id===d.id);if(!p)break;
 askDup("Дублировать проект",`Вы точно хотите продублировать проект «${p.name}»?`,"Дублировать",()=>{
@@ -262,6 +262,7 @@ if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-rename-project"){S.confirm
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-rename-folder"){S.confirmRenameFolder=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-rename-quest"){S.confirmRenameQuest=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-reset-view"){S.confirmResetView=!!_t.checked;persistSNow(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-clear-undo-on-exit"){S.clearUndoOnExit=!!_t.checked;if(typeof qfUndoSettingChanged==="function")qfUndoSettingChanged();persistSNow();return;}
 });
 document.addEventListener("change",e=>{
 const _t=e.target;

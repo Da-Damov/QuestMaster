@@ -7,7 +7,7 @@ function finishImportProject(name,entries,dir){
  if(dir){p.dir=dir;p.diskFiles=projectPaths(res.tree).quests.map(x=>x.path)}
  ensureProjectPlugins(p); ensureProjectGlobalPluginState(p);
  if(S.snippetMatchMode!=="off") applySnippetRecognitionToProject(p,{mode:S.snippetMatchMode,interactive:true});
- S.projects.push(p);S.pid=p.id;S.qid=allQuests(p.tree)[0]?.q.id||null;clearSel();undoStack=[];redoStack=[];view="editor";save(true);renderAll();
+ S.projects.push(p);S.pid=p.id;S.qid=allQuests(p.tree)[0]?.q.id||null;clearSel();undoStack=[];redoStack=[];if(typeof qfMarkUndoDirty==="function")qfMarkUndoDirty();view="editor";save(true);renderAll();
  const skipped=res.skipped?` · пропущено файлов: ${res.skipped}`:"";
  toast(`Импортировано: ${p.name} · ${res.quests} ${plural(res.quests,"квест","квеста","квестов")}${skipped}`);
 }

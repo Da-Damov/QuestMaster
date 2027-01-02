@@ -96,10 +96,12 @@ function resetAllSettings(){
   S.trashDays=30;
   S.snippetMatchMode="manual";
   S.snippetAutoAmbiguous="ask";
+  S.clearUndoOnExit=false;
   S.uiState=defaultUiState();
   ui.rtab="pal";
   ui.zoom=1; ui.folded=[]; ui.showAllTags=false; ui.projectFolderMode="quests"; ui.projectFolderQid=null; ui.uiedParamsOpen=true;
   normalizeSettings();
+  if(typeof qfUndoSettingChanged==="function")qfUndoSettingChanged();
   if(typeof qfApplyThemeAuto==="function")qfApplyThemeAuto();
   applyFont(); persistUiState(); save(); renderAll();
 }
@@ -123,6 +125,7 @@ function normalizeSettings(){
   if(typeof S.showXmlTab!=="boolean") S.showXmlTab=false;
   if(typeof S.showSaveInd!=="boolean") S.showSaveInd=true;
   if(typeof S.showZoomControls!=="boolean") S.showZoomControls=true;
+  if(typeof S.clearUndoOnExit!=="boolean") S.clearUndoOnExit=false;
   if(!["standard","compact"].includes(S.uiDensity)) S.uiDensity="standard";
   if(typeof S.uiFontScale==="number"){ if(!isFinite(S.uiFontScale)||S.uiFontScale<80||S.uiFontScale>140) S.uiFontScale=100; else S.uiFontScale=Math.round(S.uiFontScale); }
   else if(!["small","normal","large"].includes(S.uiFontScale)) S.uiFontScale="normal";

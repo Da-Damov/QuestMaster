@@ -22,6 +22,7 @@ function exitUiEditorPreviewState(){
     S.projects=_uiedSnap.projects; S.pid=_uiedSnap.pid; S.qid=_uiedSnap.qid;
     undoStack=_uiedSnap.undoStack||[]; redoStack=_uiedSnap.redoStack||[];
     sel=_uiedSnap.sel||null; selIds=new Set(_uiedSnap.selIds||[]);
+    if(typeof qfMarkUndoDirty==="function")qfMarkUndoDirty();
   }
   const prev=_uiedSnap&&_uiedSnap.view? _uiedSnap.view : "editor";
   _uiedSnap=null;

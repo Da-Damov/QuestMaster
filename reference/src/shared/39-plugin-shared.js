@@ -178,6 +178,101 @@ const q=first?allQuests(first.tree)[0]?.q:null;
 return {projects,pid:first?first.id:null,qid:q?q.id:null,theme:"dark",themeAuto:true};
 }
 const LS_FONTS="questforge_v5_fonts";
+const LS_UNDO="questforge_undo_v1";
+let QF_UNDO_PERSIST_MAX=1000000;
+let _undoPersistBudget=QF_UNDO_PERSIST_MAX;
+let _undoDirty=false;
+function qfUndoCanPersist(){return !(typeof S!=="undefined"&&S&&S.clearUndoOnExit===true)}
+function qfMarkUndoDirty(){_undoDirty=true}
+function qfUndoTrimStacks(u,r,budget){
+  let U=u.slice(-60), R=r.slice(-60);
+  const lineLen=s=>String(s).length+1;
+  const calc=(uu,rr)=>"qfundo1\n".length+String(uu.length).length+1+String(rr.length).length+1+uu.reduce((n,s)=>n+lineLen(s),0)+rr.reduce((n,s)=>n+lineLen(s),0);
+  const trimFromEnd=arr=>{const out=arr.slice();while(out.length&&calc(out,R)>budget)out.shift();return out};
+  const trimRedo=arr=>{const out=arr.slice();while(out.length&&calc(U,out)>budget)out.shift();return out};
+  if(calc(U,R)<=budget) return {u:U,r:R,text:["qfundo1",String(U.length),String(R.length),...U,...R].join("\n")};
+  R=trimRedo(R);
+  U=trimFromEnd(U);
+  const text=["qfundo1",String(U.length),String(R.length),...U,...R].join("\n");
+  if(text.length>budget) return null;
+  return {u:U,r:R,text};
+}
+function qfUndoReadRaw(){
+  try{
+    const raw=localStorage.getItem(LS_UNDO);
+    if(!raw) return null;
+    const lines=String(raw).split("\n");
+    if(lines[0]!=="qfundo1") throw 0;
+    const un=Number(lines[1]), rn=Number(lines[2]);
+    if(!Number.isInteger(un)||!Number.isInteger(rn)||un<0||rn<0||un>60||rn>60) throw 0;
+    const need=3+un+rn;
+    if(lines.length<need) throw 0;
+    const U=lines.slice(3,3+un);
+    const R=lines.slice(3+un,3+un+rn);
+    const ok=s=>typeof s==="string"&&s.startsWith("{")&&s.endsWith("}");
+    if(!U.every(ok)||!R.every(ok)) throw 0;
+    return {u:U,r:R};
+  }catch(e){
+    try{localStorage.removeItem(LS_UNDO)}catch(_){}
+    return null;
+  }
+}
+function qfUndoRemove(){try{localStorage.removeItem(LS_UNDO)}catch(e){}}
+function qfUndoFlush(force){
+  if(!qfUndoCanPersist()){qfUndoRemove();_undoDirty=false;return true}
+  if(!force&&!_undoDirty) return true;
+  if(typeof undoStack==="undefined"||typeof redoStack==="undefined"){_undoDirty=false;return true}
+  const u=undoStack.slice(-60), r=redoStack.slice(-60);
+  if(!u.length&&!r.length){qfUndoRemove();_undoDirty=false;return true}
+  let budget=typeof _undoPersistBudget==="number"?_undoPersistBudget:QF_UNDO_PERSIST_MAX;
+  if(budget<=0){qfUndoRemove();_undoDirty=false;return true}
+  let packed=qfUndoTrimStacks(u,r,budget);
+  if(!packed){qfUndoRemove();_undoDirty=false;return true}
+  try{ localStorage.setItem(LS_UNDO,packed.text); _undoPersistBudget=budget; _undoDirty=false; return true; }
+  catch(e){ qfUndoRemove(); }
+  while(budget>0){
+    budget=Math.floor(budget/2);
+    if(budget<1) break;
+    packed=qfUndoTrimStacks(u,r,budget);
+    if(!packed){qfUndoRemove();_undoDirty=false;return true}
+    try{ localStorage.setItem(LS_UNDO,packed.text); _undoPersistBudget=budget; _undoDirty=false; return true; }
+    catch(e){ qfUndoRemove(); }
+  }
+  _undoDirty=false;
+  return true;
+}
+function qfUndoOnQuotaFailure(){
+  const cur=typeof _undoPersistBudget==="number"?_undoPersistBudget:QF_UNDO_PERSIST_MAX;
+  _undoPersistBudget=Math.max(0,Math.floor(cur/2));
+  qfUndoRemove();
+  _undoDirty=true;
+}
+function qfUndoInit(allowLoad){
+  if(!qfUndoCanPersist()||!allowLoad){ qfUndoRemove(); _undoDirty=false; if(typeof qfSyncUndoBtns==="function") qfSyncUndoBtns(); return; }
+  const d=qfUndoReadRaw();
+  if(d&&typeof undoStack!=="undefined"&&typeof redoStack!=="undefined"){
+    undoStack.length=0; redoStack.length=0;
+    for(const s of d.u.slice(-60)) undoStack.push(s);
+    for(const s of d.r.slice(-60)) redoStack.push(s);
+  }
+  _undoDirty=false;
+  if(typeof qfSyncUndoBtns==="function") qfSyncUndoBtns();
+}
+function qfUndoSettingChanged(){
+  if(typeof S!=="undefined"&&S&&S.clearUndoOnExit){ qfUndoRemove(); _undoDirty=false; }
+  else { _undoDirty=true; }
+}
+if(typeof window!=="undefined"&&window.addEventListener){
+  const _qfUndoExit=()=>{
+    if(typeof S==="undefined"||!S||!S.clearUndoOnExit) return;
+    if(typeof ui!=="undefined"&&ui&&ui._uiedPreview) return;
+    if(typeof undoStack!=="undefined"){undoStack.length=0}
+    if(typeof redoStack!=="undefined"){redoStack.length=0}
+    qfUndoRemove(); _undoDirty=false;
+  };
+  window.addEventListener("beforeunload",_qfUndoExit);
+  window.addEventListener("pagehide",_qfUndoExit);
+}
 const BUNDLED_FONTS=[
   {id:'JetBrainsMono NF', name:'JetBrainsMono Nerd Font', family:"'JetBrainsMono NF',ui-monospace,monospace"},
 ];
@@ -365,6 +460,7 @@ function openSettings(){
   ${holdSec}${sec("Редактор")}
   ${chk("settings-manual-data",!!S.manualData,"Ручной ввод data")}
   ${chk("settings-auto-info",S.autoInfo!==false,"Автодобавлять блок Журнала (info) при добавлении условий")}
+  ${chk("settings-clear-undo-on-exit",!!S.clearUndoOnExit,"Очищать недавние изменения (undo/redo) сразу после выхода из приложения")}
   ${sec("Предупреждения")}
   ${chk("settings-confirm-delete",!!S.confirmDelete,"Спрашивать подтверждение перед удалением")}
   ${chk("settings-confirm-duplicate",!!S.confirmDuplicate,"Спрашивать подтверждение перед дублированием")}
@@ -459,8 +555,20 @@ function _qfWriteLocal(){
       _qfSaveIndicator("err","localStorage переполнен");return false;
     }
   }
-  try{localStorage.setItem(LS,JSON.stringify(S));_saveQuotaWarned=false;return true}
+  try{localStorage.setItem(LS,JSON.stringify(S));_saveQuotaWarned=false;if(typeof qfUndoFlush==="function")qfUndoFlush();return true}
   catch(e){
+    let hadUndo=false;
+    try{hadUndo=!!localStorage.getItem(LS_UNDO)}catch(_){}
+    if(hadUndo){
+      try{localStorage.removeItem(LS_UNDO)}catch(_){}
+      try{
+        localStorage.setItem(LS,JSON.stringify(S));
+        _saveQuotaWarned=false;
+        if(typeof qfUndoOnQuotaFailure==="function")qfUndoOnQuotaFailure();
+        return true;
+      }catch(e2){}
+    }
+    if(typeof qfUndoOnQuotaFailure==="function")qfUndoOnQuotaFailure();
     if(!_saveQuotaWarned){_saveQuotaWarned=true;toast("Не удалось сохранить локально: хранилище переполнено")}
     _qfSaveIndicator("err","localStorage переполнен");return false;
   }
@@ -481,7 +589,7 @@ function qfFlushSave(skipFolder){
 /* commit(fn, opts): без opts — полный renderAll (поведение по умолчанию для редких
    структурных/проектных операций). С opts — target-функция renderCommitRegions(o)
    точечно обновляет регионы: block/canvas/head/tree/treeRow/dlQuest/right/sheet/... */
-function commit(fn,opts){_aqHas=false;_valCache=null;undoStack.push(snap());if(undoStack.length>60)undoStack.shift();redoStack=[];fn();pruneSel();const p=proj();if(p)p.modified=Date.now();save();qfSyncUndoBtns();
+function commit(fn,opts){_aqHas=false;_valCache=null;undoStack.push(snap());if(undoStack.length>60)undoStack.shift();redoStack=[];fn();pruneSel();const p=proj();if(p)p.modified=Date.now();if(typeof qfMarkUndoDirty==="function")qfMarkUndoDirty();save();qfSyncUndoBtns();
 if(opts&&typeof renderCommitRegions==="function"){try{renderCommitRegions(opts)}catch(e){console.error("renderCommitRegions error",e);renderAll()}qfScheduleIdle()}
 else renderAll()}
 const QF_AUTO_INFO_TAGS=new Set(["kill","collect","remove","place","breakblock","craft","mount","consume","pet"]);
@@ -510,8 +618,8 @@ if(!Array.isArray(info.children))info.children=[];
 info.children.push(copy);
 return true;
 }
-function undo(){if(!undoStack.length)return;redoStack.push(snap());restore(undoStack.pop());save();renderAll();toast("Отменено")}
-function redo(){if(!redoStack.length)return;undoStack.push(snap());restore(redoStack.pop());save();renderAll();toast("Повторено")}
+function undo(){if(!undoStack.length)return;redoStack.push(snap());restore(undoStack.pop());if(typeof qfMarkUndoDirty==="function")qfMarkUndoDirty();save();renderAll();toast("Отменено")}
+function redo(){if(!redoStack.length)return;undoStack.push(snap());restore(redoStack.pop());if(typeof qfMarkUndoDirty==="function")qfMarkUndoDirty();save();renderAll();toast("Повторено")}
 function save(skipFolder){
 _qfSaveIndicator("busy");
 clearTimeout(saveT);_qfCancelSaveIdle();
