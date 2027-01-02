@@ -91,7 +91,7 @@ box.querySelectorAll(".pcard").forEach(el=>{const e=PALETTE[+el.dataset.i];const
 let em=box.querySelector(".pal-empty");if(shown)em?.remove();else if(!em){em=document.createElement("div");em.className="rootdrop pal-empty";em.textContent="Нет блоков по запросу";box.appendChild(em)}}
 function fieldHTML(f,n){const v=n.attrs[f.k]??"";const req=f.req?`<span class="req">*</span>`:"";
 const qd=qfDataAttrHTML(f,n);
-if(qd)return`<div class="field"><label>${esc(qd.label)} ${req}</label>${qd.inp}</div>`;
+if(qd)return qd.only?`<div class="field">${qd.adv}</div>`:`<div class="field">${qd.adv}<label>${esc(qd.label)} ${req}</label>${qd.inp}</div>`;
 let inp="";const base=`data-fkey="${f.k}" data-fuid="${n.id}"`;
 if(f.t==="select")inp=`<select ${base}>${f.opts.map(o=>`<option value="${escA(o)}"${String(v)===o?" selected":""}>${o===""?"— не указано —":esc(o)}</option>`).join("")}</select>`;
 else if(f.t==="sprite"){const opts=SPRITES[n.attrs.atlas||"GUI"]||[];inp=`<select ${base}>${opts.map(o=>`<option value="${escA(o)}"${v===o?" selected":""}>${esc(o)}</option>`).join("")}</select>`}

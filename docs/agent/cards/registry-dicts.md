@@ -69,7 +69,10 @@ sed -n '1,90p' data/registry.yaml
 - `QF_BLOCK_COLORS` (64 hex в порядке RGB32 из `colors.cs`) и
   `qfDataAttrHTML`/`qfIsSpawnerItem` в `shared/31-registry-runtime.js`
   обслуживают виджет `data` тегов с предметным атрибутом (`collect/remove/place`);
-  реестр при этом не меняется (подписи формируются UI).
+  реестр при этом не меняется (подписи формируются UI). По умолчанию виджет
+  выключен и показывает только чекбокс «Расширенный режим» (`cdata-adv`);
+  ключ `attrs.data` (даже `""`) включает контрол — см.
+  [block-editor.md](block-editor.md).
 - При старте datalist'ы `dl-mob`, `dl-item`, `dl-recipe`, `dl-color`, `dl-ui`,
   `dl-npc`, `dl-quest` заполняются из этих констант.
 

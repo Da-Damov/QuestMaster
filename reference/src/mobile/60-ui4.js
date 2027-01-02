@@ -51,7 +51,8 @@ case"fold":{const now=Date.now(); if(ui._lastFolderTapId===d.id&&(now-(ui._folde
  case"toggle-syms":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)lastTa=ta;ui.syms=!!el.checked;renderAll();break;}
   case"cp-pre":setPick(d.hex);break;
   case"cdata-pick":{const q=activeQuest(),f=q&&findBlk(q.steps,d.id);if(!f)break;commit(()=>{f.node.attrs.data=String(d.v)},{block:f.node.id,sheet:true});break}
-  case"cdata-clear":{const q=activeQuest(),f=q&&findBlk(q.steps,d.id);if(!f)break;commit(()=>{delete f.node.attrs.data},{block:f.node.id,sheet:true});break}
+  case"cdata-clear":{const q=activeQuest(),f=q&&findBlk(q.steps,d.id);if(!f)break;commit(()=>{f.node.attrs.data=""},{block:f.node.id,sheet:true});break}
+  case"cdata-adv":{const q=activeQuest(),f=q&&findBlk(q.steps,d.id);if(!f)break;commit(()=>{if(el.checked){const a=f.node.attrs;if(!Object.prototype.hasOwnProperty.call(a,"data")||a.data==="")a.data="0"}else delete f.node.attrs.data},{block:f.node.id,sheet:true});break}
   case"blk-move":openMoveBlk(d.id);break;
   case"blk-move-pick":{const q=activeQuest();const f=findBlk(q.steps,d.node);if(!f)break;const n=f.node;
    commit(()=>{f.arr.splice(f.idx,1);

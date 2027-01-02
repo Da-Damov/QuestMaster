@@ -8,8 +8,14 @@ if(n.tag==="color"&&a.name&&(f.k==="r"||f.k==="g"||f.k==="b"||f.k==="a"))continu
 out.push(`${f.k}="${escA(v)}"`)}
 return out.length?" "+out.join(" "):""}
 function nodeXML(n,dep,diag){const d=TAGS[n.tag];if(!d){if(n.plugin)return pluginExpandNode(n,dep,diag);return""}if(d.plug)return pluginExpandNode(n,dep,diag);const pad="  ".repeat(dep),at=attrStr(n);
-const sep=dep===1&&n.tag==="step"?"\n\n":"\n";
-const kids=(n.children||[]).map(c=>nodeXML(c,dep+1,diag)).filter(Boolean).join(sep);
+let kids;
+if(dep===1&&n.tag==="step")kids=(n.children||[]).map(c=>nodeXML(c,dep+1,diag)).filter(Boolean).join("\n\n");
+else if(dep===1&&d.condAttr){const parts=[];let prev=null;
+for(const c of n.children||[]){const x=nodeXML(c,dep+1,diag);if(!x)continue;
+const cd=TAGS[c.tag]||{},sec=c.tag==="option"?"button":c.tag==="rewards"?"rewards":cd.fam==="cond"?"cond":"text";
+if(parts.length)parts.push(prev!==sec?"\n\n":"\n");parts.push(x);prev=sec}
+kids=parts.join("")}
+else kids=(n.children||[]).map(c=>nodeXML(c,dep+1,diag)).filter(Boolean).join("\n");
 const txt=n.text||"";const tf=["intro","desc","finish"].includes(n.tag);
 if(d.text){
 if(tf&&txt&&!kids)return`${pad}<${n.tag}${at}>${esc(txt)}</${n.tag}>`;

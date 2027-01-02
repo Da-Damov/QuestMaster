@@ -53,7 +53,8 @@ case"cp-toggle":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)l
 case"toggle-syms":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)lastTa=ta;ui.syms=!!el.checked;renderCanvas();renderRight();break;}
 case"cp-pre":setPick(d.hex);break;
 case"cdata-pick":{const q=activeQuest(),f=q&&findBlk(q.steps,d.id);if(!f)break;commit(()=>{f.node.attrs.data=String(d.v)},{block:f.node.id,right:true});break}
-case"cdata-clear":{const q=activeQuest(),f=q&&findBlk(q.steps,d.id);if(!f)break;commit(()=>{delete f.node.attrs.data},{block:f.node.id,right:true});break}
+case"cdata-clear":{const q=activeQuest(),f=q&&findBlk(q.steps,d.id);if(!f)break;commit(()=>{f.node.attrs.data=""},{block:f.node.id,right:true});break}
+case"cdata-adv":{const q=activeQuest(),f=q&&findBlk(q.steps,d.id);if(!f)break;commit(()=>{if(el.checked){const a=f.node.attrs;if(!Object.prototype.hasOwnProperty.call(a,"data")||a.data==="")a.data="0"}else delete f.node.attrs.data},{block:f.node.id,right:true});break}
 case"zoom-in":ui.zoom=Math.min(1.4,+(ui.zoom+0.1).toFixed(2));persistUiState();renderCanvas();break;
 case"zoom-out":ui.zoom=Math.max(0.7,+(ui.zoom-0.1).toFixed(2));persistUiState();renderCanvas();break;
 case"node-add":openAddNode(d.id||(sel&&sel.type==="folder"?sel.id:""));break;

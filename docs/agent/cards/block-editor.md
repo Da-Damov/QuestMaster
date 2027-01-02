@@ -39,13 +39,23 @@ grep -n 'function inspectorHTML\|function fieldHTML' reference/src/mobile/60-ui.
   `list`/placeholder. Поля помечены `data-fkey` и `data-fuid`.
   Для полей плагинов `select` строится из `options` манифеста.
 - `data` у тега с предметным атрибутом (`collect/remove/place`) рендерит
-  `qfDataAttrHTML` (shared `31-registry-runtime.js`):
-  при `S.manualData` — числовой input с меткой «data»; для предмета-спавнера
-  (`qfIsSpawnerItem`: `spawner`/`спавнер` или `SPAWNERS`) — select мобов из
-  `MOB_DATA` («Моб (data)»); иначе — сетка 64 цветов `QF_BLOCK_COLORS` по
-  индексу `parseInt(data,10)&63` («Цвет блока (data)»), кнопки `cdata-pick`
-  (пишет индекс в `data`) и `cdata-clear` (удаляет `data`). Смена `item` на
-  теге с `data` включает `right`/`sheet` в change-коммите для перерисовки поля.
+  `qfDataAttrHTML` (shared `31-registry-runtime.js`) и по умолчанию ВЫКЛЮЧЕН:
+  наличие атрибута в модели (`hasOwnProperty(n.attrs,"data")`, даже если `""`)
+  определяет `enabled`. Если `enabled=false`, показывается только чекбокс
+  «Расширенный режим» (`data-act="cdata-adv"`, без inline onclick) и никакого
+  контрола/палитры/селекта/input `data`; у новых блоков из палитры `data` нет.
+  Клик `cdata-adv` включает режим (`attrs.data="0"`, если ключа не было или
+  значение пустое), выключает — `delete attrs.data`; коммит перерисовывает
+  `right` (desktop) / `sheet` (mobile). При `enabled=true` чекбокс отмечен и
+  показан контрол: при `S.manualData` — числовой input «data»; для
+  предмета-спавнера (`qfIsSpawnerItem`: `spawner`/`спавнер` или `SPAWNERS`) —
+  select мобов из `MOB_DATA` («Моб (data)»); иначе — сетка 64 цветов
+  `QF_BLOCK_COLORS` по индексу `parseInt(data,10)&63` («Цвет блока (data)»),
+  кнопки `cdata-pick` (пишет индекс в `data`) и `cdata-clear` (сбрасывает
+  значение в `""`, оставляя ключ — чекбокс остаётся включённым, XML без `data`).
+  Импортированный/существующий блок с `data="..."` показывает чекбокс
+  включённым. Смена `item` на теге с `data` включает `right`/`sheet` в
+  change-коммите для перерисовки поля.
 - Инспектор показывает: нет квеста → заглушку; несколько выбранных (desktop)
   → групповые действия `sel-dup`/`sel-del`/`sel-clear`; выбран квест → поля
   `data-qkey="title|file|npc|daily|gate.quest|gate.step"`; иначе — поля

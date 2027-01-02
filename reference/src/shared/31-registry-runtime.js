@@ -77,17 +77,20 @@ function qfDataAttrHTML(f,n){
  if(f.k!=="data"||!n)return null;
  const d=TAGS[n.tag]||{},itemAttr=(d.attrs||[]).find(a=>a.k==="item"||a.t==="item");
  if(!itemAttr)return null;
+ const enabled=Object.prototype.hasOwnProperty.call(n.attrs||{},"data");
+ const adv=`<label class="row" style="cursor:pointer"><input type="checkbox" data-act="cdata-adv" data-id="${n.id}" style="width:auto"${enabled?" checked":""}> Расширенный режим <span class="mono" style="opacity:.6">data</span></label>`;
+ if(!enabled)return{only:true,adv};
  const v=n.attrs.data??"",base=`data-fkey="data" data-fuid="${n.id}"`;
- if(S.manualData)return{label:"data",inp:`<input type="number" step="1" ${base} value="${escA(v)}" placeholder="${escA(f.def||"")}">`};
+ if(S.manualData)return{adv,label:"data",inp:`<input type="number" step="1" ${base} value="${escA(v)}" placeholder="${escA(f.def||"")}">`};
  if(qfIsSpawnerItem(n.attrs[itemAttr.k])){
   const sv=String(v??""),rows=(typeof MOB_DATA!=="undefined"&&Array.isArray(MOB_DATA))?MOB_DATA:[];
   let opts=rows.map(m=>`<option value="${escA(String(m[0]))}"${sv===String(m[0])?" selected":""}>${esc(String(m[0]))} — ${esc(m[2]||m[1])} (${esc(m[1])})</option>`).join("");
   if(sv!==""&&!rows.some(m=>String(m[0])===sv))opts+=`<option value="${escA(sv)}" selected>${esc(sv)} — (нет в справочнике)</option>`;
-  return{label:"Моб (data)",inp:`<select ${base}><option value="">— не указано —</option>${opts}</select>`};
+  return{adv,label:"Моб (data)",inp:`<select ${base}><option value="">— не указано —</option>${opts}</select>`};
  }
  const raw=parseInt(v,10),picked=Number.isFinite(raw)?(raw&63):-1;
  const sw=(typeof QF_BLOCK_COLORS!=="undefined"?QF_BLOCK_COLORS:[]).map((hex,i)=>`<button type="button" class="cdata-sw${i===picked?" on":""}" data-act="cdata-pick" data-id="${n.id}" data-v="${i}" style="background:${hex}" title="${i} · ${hex}"></button>`).join("");
- return{label:"Цвет блока (data)",inp:`<div class="cdata-grid">${sw}</div><div class="cdata-row"><span class="cdata-val">${v===""?"—":esc(String(v))}</span><button type="button" class="btn small cdata-reset" data-act="cdata-clear" data-id="${n.id}"${v===""?" disabled":""}>Сбросить</button></div>`};
+ return{adv,label:"Цвет блока (data)",inp:`<div class="cdata-grid">${sw}</div><div class="cdata-row"><span class="cdata-val">${v===""?"—":esc(String(v))}</span><button type="button" class="btn small cdata-reset" data-act="cdata-clear" data-id="${n.id}"${v===""?" disabled":""}>Сбросить</button></div>`};
 }
 const npcRu=k=>{const f=NPC.find(x=>x[0]===k);return f?f[1]:k};
 const plural=(n,a,b,c)=>{const m=n%100;if(m>10&&m<20)return c;const k=n%10;return k===1?a:k>1&&k<5?b:c};
