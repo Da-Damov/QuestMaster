@@ -7,7 +7,7 @@ document.addEventListener("click",e=>{
   case"settings":{ if(view==="editor") openEditorSettingsChoice(); else openSettings(); break; }
   case"settings-program":closeModal();openSettings();break;
   case"settings-project":{ const p=proj(); closeModal(); if(p) openProjectSettings(p.id); else toast("Нет открытого проекта"); break; }
-case"settings-theme":{S.theme=S.theme==="dark"?"light":"dark";save();renderAll();openSettings();break}
+case"settings-theme":{S.theme=S.theme==="dark"?"light":"dark";S.themeAuto=false;save();renderAll();openSettings();break}
 case"settings-reset-view":{confirmResetView(()=>{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;S.swipeTabs=true;S.swipeTabsPx=60;S.swipeAnim=true;S.swipeAnimType="slide";S.swipeAnimMs=280;S.swipeFollow=true;S.navIndAnim=true;S.navIndMs=240;S.navIndEase="smooth";ui.mtab="canvas";ui.zoom=1;ui.folded=[];persistUiState();renderAll();openSettings();toast("Настройки вида сброшены")});break}
   case"uied-open":closeModal();openUiEditorMobile();break;
   case"uied-reset":{confirmResetView(()=>{S.uiDensity="standard";qfSyncUiFontFromPct(100);S.uiPreset="standard";S.uiPanelLeft=264;S.uiPanelRight=352;S.uiCanvasScale=100;S.uiTileBd=1;S.uiTilePad=10;S.uiTileGap=10;S.uiCanvasW=740;S.showXmlTab=false;S.showSaveInd=true;S.showZoomControls=true;S.swipeTabs=true;S.swipeTabsPx=60;S.swipeAnim=true;S.swipeAnimType="slide";S.swipeAnimMs=280;S.swipeFollow=true;S.navIndAnim=true;S.navIndMs=240;S.navIndEase="smooth";ui.zoom=1;ui.folded=[];if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();openUiEditorMobile();toast("Настройки вида сброшены")});break}
@@ -260,6 +260,7 @@ document.addEventListener("input",e=>{
  if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;persistSNow(); return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-toast-ms"){const v=Math.max(800,Math.min(10000,parseInt(_t.value,10)||2100));S.toastMs=v;const out=$("#setToastMsVal");if(out)out.textContent=v;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-trash-days"){const v=Math.max(1,Math.min(3650,parseInt(_t.value,10)||30));S.trashDays=v;persistSNow(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-theme-auto"){S.themeAuto=!!_t.checked;if(S.themeAuto&&typeof qfApplyThemeAuto==="function")qfApplyThemeAuto();persistSNow();renderAll();openSettings(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-auto-open-quest"){S.autoOpenQuest=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-show-move"){S.showMoveButtons=!!_t.checked;persistSNow(); renderAll(); return;}

@@ -1,6 +1,34 @@
 /* ══════════ НАСТРОЙКИ ИНТЕРФЕЙСА ══════════ */
-const QF_PROGRAM_SETTING_KEYS=["font","theme","dragHoldMs","toastMs","openQuestOnCreate","autoOpenQuest","showMoveButtons","showSideTreeButtons","showBottomTreeButtons","sideTreeRename","sideTreeAdd","sideTreeDelete","showBlockMoveButton","showXmlTab","confirmDelete","confirmDuplicate","confirmGoHome","confirmRenameProject","confirmRenameFolder","confirmRenameQuest","confirmResetView","projectDeleteMode","trashDays","snippetMatchMode","snippetAutoAmbiguous","showSaveInd","showZoomControls","uiDensity","uiFontScale","uiPreset","uiPanelLeft","uiPanelRight","uiCanvasScale","uiFontPct","uiTileBd","uiTilePad","uiTileGap","uiCanvasW","swipeTabs","swipeTabsPx","swipeAnim","swipeAnimType","swipeAnimMs","swipeFollow","navIndAnim","navIndMs","navIndEase"];
-const QF_BOOL_SETTING_KEYS=["openQuestOnCreate","autoOpenQuest","showMoveButtons","showSideTreeButtons","showBottomTreeButtons","sideTreeRename","sideTreeAdd","sideTreeDelete","showBlockMoveButton","showXmlTab","confirmDelete","confirmDuplicate","confirmGoHome","confirmRenameProject","confirmRenameFolder","confirmRenameQuest","confirmResetView","showSaveInd","showZoomControls","swipeTabs","swipeAnim","swipeFollow","navIndAnim"];
+const QF_PROGRAM_SETTING_KEYS=["font","theme","themeAuto","dragHoldMs","toastMs","openQuestOnCreate","autoOpenQuest","showMoveButtons","showSideTreeButtons","showBottomTreeButtons","sideTreeRename","sideTreeAdd","sideTreeDelete","showBlockMoveButton","showXmlTab","confirmDelete","confirmDuplicate","confirmGoHome","confirmRenameProject","confirmRenameFolder","confirmRenameQuest","confirmResetView","projectDeleteMode","trashDays","snippetMatchMode","snippetAutoAmbiguous","showSaveInd","showZoomControls","uiDensity","uiFontScale","uiPreset","uiPanelLeft","uiPanelRight","uiCanvasScale","uiFontPct","uiTileBd","uiTilePad","uiTileGap","uiCanvasW","swipeTabs","swipeTabsPx","swipeAnim","swipeAnimType","swipeAnimMs","swipeFollow","navIndAnim","navIndMs","navIndEase"];
+const QF_BOOL_SETTING_KEYS=["themeAuto","openQuestOnCreate","autoOpenQuest","showMoveButtons","showSideTreeButtons","showBottomTreeButtons","sideTreeRename","sideTreeAdd","sideTreeDelete","showBlockMoveButton","showXmlTab","confirmDelete","confirmDuplicate","confirmGoHome","confirmRenameProject","confirmRenameFolder","confirmRenameQuest","confirmResetView","showSaveInd","showZoomControls","swipeTabs","swipeAnim","swipeFollow","navIndAnim"];
+const QF_THEME_MQ=(typeof window!=="undefined"&&typeof window.matchMedia==="function")?window.matchMedia("(prefers-color-scheme: light)"):null;
+let _qfThemeAutoBound=false;
+function qfDeviceTheme(){return QF_THEME_MQ&&QF_THEME_MQ.matches?"light":"dark"}
+function qfApplyThemeAuto(){
+  if(typeof S==="undefined"||!S||S.themeAuto===false)return false;
+  const t=qfDeviceTheme();
+  if(S.theme===t)return false;
+  S.theme=t;
+  return true;
+}
+function qfInitThemeAuto(){
+  const changed=qfApplyThemeAuto();
+  if(_qfThemeAutoBound||!QF_THEME_MQ)return changed;
+  _qfThemeAutoBound=true;
+  const onDeviceTheme=()=>{
+    if(typeof S==="undefined"||!S||S.themeAuto===false)return;
+    const t=qfDeviceTheme();
+    if(S.theme===t)return;
+    S.theme=t;
+    if(typeof save==="function")save();else if(typeof persistSNow==="function")persistSNow();
+    if(typeof renderAll==="function")renderAll();
+    const mr=typeof document!=="undefined"?document.getElementById("modalRoot"):null;
+    if(mr&&!mr.hidden&&mr.querySelector('[data-act="settings-theme"]')){try{openSettings()}catch(e){}}
+  };
+  if(QF_THEME_MQ.addEventListener)QF_THEME_MQ.addEventListener("change",onDeviceTheme);
+  else if(QF_THEME_MQ.addListener)QF_THEME_MQ.addListener(onDeviceTheme);
+  return changed;
+}
 function qfClampNum(v,def,min,max){v=typeof v==="number"?v:parseFloat(v);if(!isFinite(v))v=def;return Math.min(max,Math.max(min,Math.round(v)))}
 function qfFontScaleBucket(v){
   if(typeof v==="number"&&isFinite(v)) return v<=92?"small":(v>=112?"large":"normal");
@@ -179,6 +207,7 @@ function qfImportSettingsFromText(text){
     if("mtab" in ui&&ui.mtab==="xml")ui.mtab="canvas";
   }
   normalizeSettings();
+  if(typeof qfApplyThemeAuto==="function")qfApplyThemeAuto();
   if(typeof syncUiState==="function")syncUiState();
   if(typeof persistSNow==="function") persistSNow(); else try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
   const done=()=>{renderAll();try{openSettings()}catch(e){}toast("Настройки импортированы")};

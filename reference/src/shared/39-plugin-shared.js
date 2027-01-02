@@ -175,7 +175,7 @@ function seed(){
 const projects=bundledProjectsSeed();
 const first=projects[0]||null;
 const q=first?allQuests(first.tree)[0]?.q:null;
-return {projects,pid:first?first.id:null,qid:q?q.id:null,theme:"dark"};
+return {projects,pid:first?first.id:null,qid:q?q.id:null,theme:"dark",themeAuto:true};
 }
 const LS_FONTS="questforge_v5_fonts";
 const BUNDLED_FONTS=[
@@ -327,6 +327,7 @@ function openSettings(){
       <span style="font-size:13px;color:var(${isLight?'--tx':'--dim'})">Светлая</span>
     </div>
   </div>
+  ${chk("settings-theme-auto",S.themeAuto!==false,"Автоопределение темы")}
   ${sec("Интерфейс")}
   <div class="frow" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     <button class="btn" data-act="uied-open"> Визуальный редактор</button>

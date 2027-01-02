@@ -37,6 +37,7 @@ function syncUiState(){
 function resetAllSettings(){
   S.font="JetBrainsMono NF";
   S.theme="dark";
+  S.themeAuto=true;
   S.dragHoldMs=320;
   S.toastMs=2100;
   S.openQuestOnCreate=true;
@@ -86,11 +87,13 @@ function resetAllSettings(){
   ui.mtab="canvas"; if(typeof closeSheet==="function") closeSheet();
   ui.zoom=1; ui.folded=[]; ui.showAllTags=false; ui.projectFolderMode="quests"; ui.projectFolderQid=null;
   normalizeSettings();
+  if(typeof qfApplyThemeAuto==="function")qfApplyThemeAuto();
   applyFont(); persistUiState(); save(); renderAll();
 }
 function normalizeSettings(){
   if(typeof S.font!=="string") S.font="JetBrainsMono NF";
   if(typeof S.settingsSeen!=="boolean") S.settingsSeen=false;
+  if(typeof S.themeAuto!=="boolean") S.themeAuto=true;
   if(typeof S.dragHoldMs!=="number"||S.dragHoldMs<150||S.dragHoldMs>2000) S.dragHoldMs=320;
   if(typeof S.toastMs!=="number"||S.toastMs<800||S.toastMs>10000) S.toastMs=2100;
   if(typeof S.openQuestOnCreate!=="boolean") S.openQuestOnCreate=true;

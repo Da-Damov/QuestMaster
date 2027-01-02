@@ -57,7 +57,7 @@ grep -n 'document.addEventListener("click"\|document.addEventListener("change"\|
 - Поиск `hq`/`tq` коалесцируется `qfDebounce(...,90)` (`qfHomeSearchDeb`/
   `qfTreeSearchDeb` в `60-ui.js` обоих таргетов); очистка поля — без задержки.
   `pq` фильтруется на месте (`filterPalette`).
-- Тема: `S.theme` (`dark` по умолчанию). В `:root` `color-scheme: dark`, в
+- Тема: `S.theme` (`dark` по умолчанию), `S.themeAuto` (по умолчанию `true`). При `themeAuto` тема следует `prefers-color-scheme` (`qfInitThemeAuto`/`qfApplyThemeAuto` в `shared/45-ui-settings.js`), слушается смена темы устройства; ручной тумблер `settings-theme` выключает `themeAuto`, чекбокс `settings-theme-auto` в настройках программы включает/выключает автоподстройку. В `:root` `color-scheme: dark`, в
   `[data-theme="light"]` — `color-scheme: light`; нативные `<select>` следуют теме.
 - `.btn` не растягивается (`flex:none`); `.tree-foot .btn` — компактный.
 - CSS-переменные и clip-path-геометрия блоков не меняются без прямого требования.
