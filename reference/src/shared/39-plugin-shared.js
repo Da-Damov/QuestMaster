@@ -387,7 +387,7 @@ function openSettings(){
 
   ${sec("Настройки")}
   <div class="frow" style="margin-top:10px;display:flex;gap:8px;flex-wrap:nowrap;align-items:center">
-    <button class="btn" data-act="settings-export">⇩ Экспорт</button>
+    <button class="btn" data-act="settings-export"> Экспорт</button>
     <button class="btn" data-act="settings-import">⤓ Импорт</button>
   </div>
 

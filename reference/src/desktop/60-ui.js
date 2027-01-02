@@ -143,7 +143,7 @@ ${ui.cpick?cpickerHTML("qtitle"):""}
 <div class="field"><label class="row" style="cursor:pointer"><input type="checkbox" data-qkey="daily" ${q.daily?"checked":""} style="width:auto"> Ежедневный квест &lt;daily/&gt;</label></div>
 <div class="field"><label>Гейт: квест (title, регистр важен)</label><input data-qkey="gate.quest" list="dl-quest" value="${escA(g.quest)}" placeholder="пусто — без гейта"></div>
 <div class="field"><label>Гейт: шаг</label><input data-qkey="gate.step" list="dl-gate-step" value="${escA(g.step)}" placeholder="go_to_warrior_step / #end">${gateStepList}</div>
-<div class="ins-actions"><button class="btn" data-act="export-xml">⇩ XML квеста</button><button class="btn" data-act="rtab" data-tab="prob">Проверить</button></div></div>`}
+<div class="ins-actions"><button class="btn" data-act="export-xml"> XML квеста</button><button class="btn" data-act="rtab" data-tab="prob">Проверить</button></div></div>`}
 if(!sel||sel.type!=="block"){let steps=q.steps.length,btn=0,cond=0;walkBlk(q.steps,n=>{if(n.tag==="option"&&n.attrs.auto===undefined)btn++;if(COND.includes(n.tag))cond++});
 return`<div class="insp" style="--c:var(--info)"><div class="insp-head"><span class="dot"></span><b>Сводка квеста</b></div>
 <div class="statgrid"><div class="stat"><b>${steps}</b><span>шагов</span></div><div class="stat"><b>${btn}</b><span>кнопок</span></div><div class="stat"><b>${cond}</b><span>условий</span></div><div class="stat"><b>${q.daily?"∞":"1"}</b><span>прохождений</span></div></div>
@@ -172,7 +172,7 @@ ${pd?.expand?`<details class="plgcode"><summary>Фрагмент развора�
 function problemsHTML(){const P=validate();
 return P.length?P.map(p=>`<div class="prob ${p.sev}" data-act="prob-goto" data-q="${p.q}" data-uid="${p.uid||""}"><span class="pd"></span><span class="pm">${esc(p.msg)}<small>${esc(p.file)}</small></span></div>`).join(""):`<div class="allok"> Ошибок нет — квесты готовы к экспорту</div>`}
 function xmlTabHTML(){const q=activeQuest();
-return q?`<div class="xmlbar"><button class="btn" data-act="copy-xml"> Копировать</button><button class="btn" data-act="export-xml">⇩ Скачать .xml</button></div><pre class="xml">${hlXML(questXML(q))}</pre>`:`<div class="rootdrop">Квест не выбран</div>`}
+return q?`<div class="xmlbar"><button class="btn" data-act="copy-xml"> Копировать</button><button class="btn" data-act="export-xml"> Скачать .xml</button></div><pre class="xml">${hlXML(questXML(q))}</pre>`:`<div class="rootdrop">Квест не выбран</div>`}
 function renderRight(){const t=ui.rtab;$$("#rtabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
 const body=$("#rightBody"),st=body.scrollTop,snap=captureTextFocus();
 body.innerHTML=t==="pal"?renderPalette():t==="ins"?inspectorHTML():t==="xml"?xmlTabHTML():problemsHTML();

@@ -170,7 +170,7 @@ function openRegistry(){const t=ui.regTag;
  const body=ui.regTab==="tags"?`<div class="reglist">${chips}</div><pre class="xml regjson">${hlXML(xmlOfTag(t))}</pre>`:GUIDE;
  openModal(`<h3>Реестр тегов <span class="devtag">XML · DEV</span></h3>
  <div class="seg" style="margin-bottom:12px"><button data-act="reg-tab" data-t="tags" class="${ui.regTab==="tags"?"on":""}">Теги</button><button data-act="reg-tab" data-t="guide" class="${ui.regTab==="guide"?"on":""}">Как добавлять</button></div>
- ${body}<div class="dfoot"><button class="btn" data-act="reg-dl">⇩ registry.yaml</button></div>`)}
+ ${body}<div class="dfoot"><button class="btn" data-act="reg-dl"> registry.yaml</button></div>`)}
 /* МУТАЦИИ */
 function newQuestNode(folderId){const used=new Set(allQuests(proj().tree).map(x=>x.q.file));let i=1,f="NewQuest.xml";while(used.has(f))f="NewQuest"+(++i)+".xml";
  const nq=Q(f,"Новый квест","Wizard",[B("step",{id:"#start"},[B("desc",{},[],"Привет, Наездник Дракона!"),B("option",{to:"#close",text:"Ок"})]),B("step",{id:"#end"},[B("desc",{},[],"Текст шага"),B("option",{to:"#close",text:"Ок"})]),B("step",{id:"#end_dark_side"},[B("desc",{},[],"Пока, Наездник Дракона. Был рад повидаться!"),B("option",{to:"#close",text:"Ок"})])]);
