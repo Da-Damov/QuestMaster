@@ -171,8 +171,8 @@ return`<div class="insp" style="--c:${tagColor(n.tag)}"><div class="insp-head"><
 ${fields}${textEd}
 ${pd?.expand?`<details class="plgcode"><summary>Фрагмент разворачивания</summary><pre class="xml">${esc(pd.expand)}</pre></details>`:""}
 <div class="ins-actions"><button class="btn" data-act="b-up" data-id="${n.id}">↑ Выше</button><button class="btn" data-act="b-down" data-id="${n.id}">↓ Ниже</button><button class="btn" data-act="b-dup" data-id="${n.id}" ${sys?"disabled":""}> Дубликат</button><button class="btn danger" data-act="b-del" data-id="${n.id}"> Удалить</button></div></div>`}
-function problemsHTML(){const P=validate();
-return P.length?P.map(p=>`<div class="prob ${p.sev}" data-act="prob-goto" data-q="${p.q}" data-uid="${p.uid||""}"><span class="pd"></span><span class="pm">${esc(p.msg)}<small>${esc(p.file)}</small></span></div>`).join(""):`<div class="allok"> Ошибок нет — квесты готовы к экспорту</div>`}
+function problemsHTML(){const P=validate();const qmap=new Map(allQuests(proj()?.tree||[]).map(x=>[x.q.id,x.q]));
+return P.length?P.map(p=>{const sid=p.uid?qfStepIdForBlock(qmap.get(p.q),p.uid):"";return`<div class="prob ${p.sev}" data-act="prob-goto" data-q="${p.q}" data-uid="${p.uid||""}"><span class="pd"></span><span class="pm">${esc(p.msg)}<small>${esc(p.file)}${sid?` · шаг ${esc(sid)}`:""}</small></span></div>`}).join(""):`<div class="allok"> Ошибок нет — квесты готовы к экспорту</div>`}
 function xmlTabHTML(){const q=activeQuest();
 return q?`<div class="xmlbar"><button class="btn" data-act="copy-xml"> Копировать</button><button class="btn" data-act="export-xml"> Скачать .xml</button></div><pre class="xml">${hlXML(questXML(q))}</pre>`:`<div class="rootdrop">Квест не выбран</div>`}
 function renderRight(){const t=ui.rtab;$$("#rtabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));

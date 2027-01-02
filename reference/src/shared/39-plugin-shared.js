@@ -594,6 +594,7 @@ function allQuests(tree,arr=[],path=[]){for(const n of tree){if(n.type==="folder
 function questPath(qid){const f=allQuests(proj().tree).find(x=>x.q.id===qid);return f?f.path:[]}
 function isDesc(a,b){const f=findBlk(activeQuest().steps,a);return f?!!findBlk(kidsOf(f.node),b):false}
 function walkBlk(arr,fn){for(const n of arr){fn(n);if(n.children)walkBlk(n.children,fn)}}
+function qfStepIdForBlock(q,uid){if(!q||!uid)return"";let cur=findBlk(q.steps||[],uid),g=0;while(cur&&g++<100){const n=cur.node;if(TAGS[n.tag]?.fam==="step"||STEP_TAGS.includes(n.tag))return String(n.attrs?.id||"");cur=cur.parent?findBlk(q.steps||[],cur.parent.id):null}return""}
 function renameQuestRefs(oldTitle,newTitle){if(!oldTitle||oldTitle===newTitle)return;const p=proj();if(!p)return;
 for(const{q}of allQuests(p.tree)){if(q.gate&&q.gate.quest===oldTitle)q.gate.quest=newTitle;
 walkBlk(q.steps,n=>{const d=TAGS[n.tag];if(!d)return;for(const a of d.attrs)if((a.t==="quest"||a.pt==="quest")&&n.attrs[a.k]===oldTitle)n.attrs[a.k]=newTitle})}}

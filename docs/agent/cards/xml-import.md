@@ -63,6 +63,10 @@ grep -n 'function validate\|_valCache' reference/src/shared/50-validate.js
   3. браузерный `<input type="file" webkitdirectory>` (`openImportInput`, target-специфичный).
 - `Q(file,title,npc,steps,{daily,gate})` → узел квеста; шаги — `B(tag, attrs, children, text)`.
 - `validate()` → `[{sev,msg,q,file,uid}]`; `sev` — `"error"` или `"warn"`.
+- `problemsHTML()` выводит имя XML-файла в `<small>` и в той же строке через
+  ` · шаг <id>` — id шага, к которому относится проблема (для вложенного блока
+  берётся ближайший шаг-родитель через `qfStepIdForBlock` из shared
+  `39-plugin-shared.js`; у проблем уровня квеста без `uid` — только файл).
 
 ## Связи
 
