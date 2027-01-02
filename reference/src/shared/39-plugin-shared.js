@@ -24,7 +24,7 @@ return`<div class="plgcard">
 ${blocks?`<div class="plgblocks">${blocks}</div>`:""}${qs}</div>`}).join("");
 const diag=PLUGIN_DIAG.length?`<div class="plgdiags"><h4>Диагностика</h4>${PLUGIN_DIAG.map(d=>`<div class="plgdiag ${d.level}"><span>${d.level==="error"?"":""}</span><div><b>${esc(d.plugin||"Плагины")}</b>${d.file?` <span class="mono">${esc(d.file)}</span>`:""}<div>${esc(d.msg)}</div></div></div>`).join("")}</div>`:"";
 return`<div class="plglist">${list||`<div class="rootdrop">Плагины не установлены.</div>`}</div>${diag}
-<div class="dfoot">${PLUGIN_DIR?`<button class="btn" data-act="plugin-reload" title="Перечитать папку ${escA(PLUGIN_DIR)}">↻ Обновить из папки</button>`:""}<button class="btn primary" data-act="plugin-import">⤓ Импорт плагина</button><button class="btn" data-act="modal-close">Закрыть</button></div>`;
+<div class="dfoot">${PLUGIN_DIR?`<button class="btn" data-act="plugin-reload" title="Перечитать папку ${escA(PLUGIN_DIR)}">↻ Обновить из папки</button>`:""}<button class="btn primary" data-act="plugin-import"> Импорт плагина</button><button class="btn" data-act="modal-close">Закрыть</button></div>`;
 }
 async function readPluginEntriesT(root){
 const T=window.__TAURI__;if(!T?.fs?.readDir||!T?.fs?.readTextFile||!root)return null;
@@ -263,7 +263,7 @@ function openNewProjectModal(){
   <div class="field" style="margin-top:4px"><label>Имя проекта</label><input id="modalInput" value="${escA(draft.name)}"></div>
   <div style="margin-top:16px"><b>Глобальные плагины</b>${globalRows}</div>
   <div style="margin-top:16px"><b>Локальные плагины</b>${localRows}
-    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="newproj-lplug-import">⤓ Добавить локальный плагин</button></div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="newproj-lplug-import"> Добавить локальный плагин</button></div>
     ${canConnect.length?`<div style="margin-top:10px">${canConnect.map(pl=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span></span><button class="btn small" data-act="newproj-lplug-add" data-name="${escA(pl.name)}">Подключить</button></div>`).join("")}</div>`:""}
   </div>
   <div class="dfoot"><button class="btn ghost" data-act="modal-close">Отмена</button><button class="btn primary" data-act="proj-create">Создать</button></div>`,true);
@@ -298,7 +298,7 @@ function openProjectSettings(pid){
   <div style="margin-top:8px"><button class="btn" data-act="proj-settings-rename" data-pid="${escA(p.id)}">Сохранить</button></div>
   <div style="margin-top:16px"><b>Глобальные плагины</b>${globalRows}</div>
   <div style="margin-top:16px"><b>Локальные плагины</b>${localRows}${missingHTML}
-    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="plugin-import-local" data-pid="${escA(p.id)}">⤓ Добавить локальный плагин</button></div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="plugin-import-local" data-pid="${escA(p.id)}"> Добавить локальный плагин</button></div>
     ${PLUGINS.filter(pl=>!pl.global && !projectPluginRef(p,pl.name)).length?`<div style="margin-top:10px">${PLUGINS.filter(pl=>!pl.global && !projectPluginRef(p,pl.name)).map(pl=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span><b>${esc(pl.name)}</b> <span class="mono">v${esc(pl.version)}</span></span><button class="btn small" data-act="proj-lplug-add" data-pid="${escA(p.id)}" data-name="${escA(pl.name)}">Подключить</button></div>`).join("")}</div>`:""}
   </div>
   <div style="margin-top:16px"><b>Инструменты</b><div style="margin-top:8px"><button class="btn" data-act="project-recognize-snippets" data-pid="${escA(p.id)}"> Распознать сниппеты</button></div></div>
@@ -388,7 +388,7 @@ function openSettings(){
   ${sec("Настройки")}
   <div class="frow" style="margin-top:10px;display:flex;gap:8px;flex-wrap:nowrap;align-items:center">
     <button class="btn" data-act="settings-export"> Экспорт</button>
-    <button class="btn" data-act="settings-import">⤓ Импорт</button>
+    <button class="btn" data-act="settings-import"> Импорт</button>
   </div>
 
   <div class="dfoot" style="margin-top:22px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
