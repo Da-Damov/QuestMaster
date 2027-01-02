@@ -190,10 +190,15 @@ function qfImportSettingsFromText(text){
   const hasPreset=Object.prototype.hasOwnProperty.call(patch,"uiPreset");
   const hasLook=Object.prototype.hasOwnProperty.call(patch,"uiDensity")||Object.prototype.hasOwnProperty.call(patch,"uiFontScale");
   const fontChanged=Object.prototype.hasOwnProperty.call(patch,"font")&&patch.font!==S.font;
+  const hasPct=Object.prototype.hasOwnProperty.call(patch,"uiFontPct");
+  const hasScale=Object.prototype.hasOwnProperty.call(patch,"uiFontScale");
   Object.assign(S,patch);
-  if(typeof S.uiFontPct==="number"&&isFinite(S.uiFontPct)) S.uiFontScale=Math.max(80,Math.min(140,Math.round(S.uiFontPct)));
-  else if(typeof S.uiFontScale==="number"&&isFinite(S.uiFontScale)) S.uiFontPct=Math.max(80,Math.min(140,Math.round(S.uiFontScale)));
+  if(hasPct&&typeof S.uiFontPct==="number"&&isFinite(S.uiFontPct)) S.uiFontPct=Math.max(80,Math.min(140,Math.round(S.uiFontPct)));
+  else if(hasScale&&typeof patch.uiFontScale==="string") S.uiFontPct=qfFontScalePct(patch.uiFontScale);
+  else if(hasScale&&typeof patch.uiFontScale==="number"&&isFinite(patch.uiFontScale)) S.uiFontPct=Math.max(80,Math.min(140,Math.round(patch.uiFontScale)));
+  else if(typeof S.uiFontPct==="number"&&isFinite(S.uiFontPct)) S.uiFontPct=Math.max(80,Math.min(140,Math.round(S.uiFontPct)));
   else S.uiFontPct=qfFontScalePct(S.uiFontScale);
+  S.uiFontScale=S.uiFontPct;
   if(!hasPreset&&hasLook){
     const pct=qfUiFontPct();
     if(S.uiDensity==="standard"&&pct===100)S.uiPreset="standard";
