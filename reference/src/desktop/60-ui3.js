@@ -37,11 +37,6 @@ function syncUiEditorControls(){
   set("uiedPadR",S.uiTilePad); set("uiedPadN",S.uiTilePad);
   set("uiedGapR",S.uiTileGap); set("uiedGapN",S.uiTileGap);
   set("uiedCanvasWR",S.uiCanvasW); set("uiedCanvasWN",S.uiCanvasW);
-  set("uiedSwipePxR",S.swipeTabsPx); set("uiedSwipePxN",S.swipeTabsPx);
-  set("uiedSwipeAnimMsR",S.swipeAnimMs); set("uiedSwipeAnimMsN",S.swipeAnimMs);
-  const sat=$("#uiedSwipeAnimType"); if(sat) sat.value=["slide","parallax","fade","zoom"].includes(S.swipeAnimType)?S.swipeAnimType:"slide";
-  set("uiedNavIndMsR",S.navIndMs); set("uiedNavIndMsN",S.navIndMs);
-  const nie=$("#uiedNavIndEase"); if(nie) nie.value=["smooth","ease","linear","spring"].includes(S.navIndEase)?S.navIndEase:"smooth";
   const preset=$("#uiedPreset"); if(preset){
     const v=["standard","compact","focus","custom"].includes(S.uiPreset)?S.uiPreset:"standard";
     if(v==="custom"&&![...preset.options].some(o=>o.value==="custom")){const o=document.createElement("option");o.value="custom";o.textContent="Пользовательский";o.disabled=true;preset.appendChild(o)}
@@ -50,9 +45,7 @@ function syncUiEditorControls(){
   const dens=$("#uiedDensity"); if(dens) dens.value=S.uiDensity==="compact"?"compact":"standard";
   const chk=(id,on)=>{const el=$("#"+id); if(el) el.checked=!!on;};
   chk("uiedChkXml",!!S.showXmlTab); chk("uiedChkSaveInd",S.showSaveInd!==false); chk("uiedChkZoomCtl",S.showZoomControls!==false);
-  chk("uiedChkSideBtns",S.showSideTreeButtons!==false); chk("uiedChkBottomBtns",!!S.showBottomTreeButtons); chk("uiedChkBlockMove",!!S.showBlockMoveButton);
-  chk("uiedChkSwipe",S.swipeTabs!==false); chk("uiedChkSwipeAnim",S.swipeAnim!==false); chk("uiedChkSwipeFollow",S.swipeFollow!==false);
-  chk("uiedChkNavIndAnim",S.navIndAnim!==false);
+  chk("uiedChkSideBtns",S.showSideTreeButtons!==false); chk("uiedChkBottomBtns",!!S.showBottomTreeButtons);
   chk("uiedChkSideRename",S.sideTreeRename!==false); chk("uiedChkSideAdd",S.sideTreeAdd!==false); chk("uiedChkSideMove",!!S.showMoveButtons); chk("uiedChkSideDelete",S.sideTreeDelete!==false);
   const sub=$("#uiedSideOpts"); if(sub) sub.style.display=S.showSideTreeButtons===false?"none":"flex";
   const top=$("#uiEdTop"); if(top) top.hidden = ui.uiedParamsOpen===false;
@@ -81,12 +74,6 @@ function closeUiEditor(){
   view=prev||"editor";
   placeAppForView();
   renderAll();
-}
-function uiedBindPair(rangeId,numId,cb){
-  const r=$("#"+rangeId), n=$("#"+numId); if(!r||!n) return;
-  const h=()=>{ const v=r.value; n.value=v; cb(v); };
-  const hn=()=>{ const v=n.value; r.value=v; cb(v); };
-  r.addEventListener("input",h); n.addEventListener("input",hn);
 }
 let _uiSplit=null;
 document.addEventListener("pointerdown",e=>{

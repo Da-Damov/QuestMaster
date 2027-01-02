@@ -8,7 +8,6 @@ document.addEventListener("click",e=>{
   case"settings-program":closeModal();openSettings();break;
   case"settings-project":{ const p=proj(); closeModal(); if(p) openProjectSettings(p.id); else toast("Нет открытого проекта"); break; }
 case"settings-theme":{S.theme=S.theme==="dark"?"light":"dark";S.themeAuto=false;save();renderAll();openSettings();break}
-case"settings-reset-view":{confirmResetView(()=>{resetUiEditorViewSettings();persistUiState();renderAll();openSettings();toast("Настройки вида сброшены")});break}
   case"uied-open":closeModal();openUiEditorMobile();break;
   case"uied-reset":{confirmResetView(()=>{resetUiEditorViewSettings();if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();openUiEditorMobile();toast("Настройки вида сброшены")});break}
 case"settings-reset-all":{if(!confirm("Сбросить все настройки программы к значениям по умолчанию?"))break;resetAllSettings();openSettings();toast("Настройки сброшены");break}
@@ -256,19 +255,11 @@ document.addEventListener("input",e=>{
   else {if(_t.checked)trashSel=new Set((S.projectTrash||[]).map(trashKey));else trashSel.clear()}
   syncTrashSelection();return;
  }
- if(_t&&(_t.dataset?.act==="settings-font-scale-range"||_t.dataset?.act==="settings-font-scale-num")){const v=Math.max(80,Math.min(140,parseInt(_t.value,10)||100));S.uiFontScale=v;const r=document.getElementById("setUiFontScaleRange"); if(r&&r!==_t) r.value=String(v); const n=document.getElementById("setUiFontScaleNum"); if(n&&n!==_t) n.value=String(v); qfMarkUiCustom(); qfApplyUiRootAttrs(); persistUiState(); save(); return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;persistSNow(); return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-toast-ms"){const v=Math.max(800,Math.min(10000,parseInt(_t.value,10)||2100));S.toastMs=v;const out=$("#setToastMsVal");if(out)out.textContent=v;persistSNow(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-trash-days"){const v=Math.max(1,Math.min(3650,parseInt(_t.value,10)||30));S.trashDays=v;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-theme-auto"){S.themeAuto=!!_t.checked;if(S.themeAuto&&typeof qfApplyThemeAuto==="function")qfApplyThemeAuto();persistSNow();renderAll();openSettings(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-auto-open-quest"){S.autoOpenQuest=!!_t.checked;persistSNow(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-move"){S.showMoveButtons=!!_t.checked;persistSNow(); renderAll(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-side-tree"){S.showSideTreeButtons=!!_t.checked;persistSNow(); renderAll(); openSettings(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-bottom-tree"){S.showBottomTreeButtons=!!_t.checked;persistSNow(); renderAll(); openSettings(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-side-rename"){S.sideTreeRename=!!_t.checked;persistSNow(); renderAll(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-side-add"){S.sideTreeAdd=!!_t.checked;persistSNow(); renderAll(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-side-delete"){S.sideTreeDelete=!!_t.checked;persistSNow(); renderAll(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-delete"){S.confirmDelete=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-duplicate"){S.confirmDuplicate=!!_t.checked;persistSNow(); return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-gohome"){S.confirmGoHome=!!_t.checked;persistSNow(); return;}
@@ -276,9 +267,6 @@ if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-rename-project"){S.confirm
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-rename-folder"){S.confirmRenameFolder=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-rename-quest"){S.confirmRenameQuest=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-reset-view"){S.confirmResetView=!!_t.checked;persistSNow(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-saveind"){S.showSaveInd=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-zoomctl"){S.showZoomControls=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
- if(_t&&_t.dataset&&_t.dataset.act==="settings-show-xml"){S.showXmlTab=!!_t.checked;qfMarkUiCustom();if(!S.showXmlTab&&ui.mtab==="xml")ui.mtab="canvas";persistUiState();renderAll(); return;}
 });
 document.addEventListener("change",e=>{
 const _t=e.target;
@@ -287,9 +275,6 @@ if(_t&&_t.dataset&&_t.dataset.act==="uied-preset"){const v=_t.value;if(qfSetUiPr
 if(_t&&_t.dataset&&_t.dataset.act==="uied-density"){S.uiDensity=_t.value==="compact"?"compact":"standard";qfMarkUiCustom();if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();openUiEditorMobile();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="uied-swipe-anim-type"){S.swipeAnimType=["slide","parallax","fade","zoom"].includes(_t.value)?_t.value:"slide";normalizeUiEditorSettings();if(typeof persistUiState==="function")persistUiState();else save();qfApplyUiRootAttrs();renderAll();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="uied-nav-ind-ease"){S.navIndEase=["smooth","ease","linear","spring"].includes(_t.value)?_t.value:"smooth";normalizeUiEditorSettings();if(typeof persistUiState==="function")persistUiState();else save();return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-ui-preset"){const v=_t.value;if(qfSetUiPreset(v)){if(v==="focus"&&ui.mtab==="check")ui.mtab="canvas";persistUiState();renderAll();openSettings()}return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-density"){S.uiDensity=_t.value==="compact"?"compact":"standard";qfMarkUiCustom();persistUiState();renderAll();openSettings();return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-font-scale"){const v=_t.value;S.uiFontScale=["small","normal","large"].includes(v)?v:"normal";qfMarkUiCustom();persistUiState();renderAll();openSettings();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-project-delete-mode"){const v=_t.value; S.projectDeleteMode=v==="delete"?"delete":"trash"; persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-trash-days"){const v=Math.max(1,Math.min(3650,parseInt(_t.value,10)||30));S.trashDays=v;_t.value=String(v);persistSNow();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-match"){const v=_t.value; S.snippetMatchMode=["off","manual","auto"].includes(v)?v:"manual"; if(S.snippetMatchMode==="auto" && !["ask","skip"].includes(S.snippetAutoAmbiguous)) S.snippetAutoAmbiguous="ask"; persistSNow(); toast("Настройка распознавания сниппетов сохранена"); openSettings(); return;}

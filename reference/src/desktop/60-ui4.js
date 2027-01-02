@@ -7,7 +7,6 @@ case"settings":{ if(view==="editor"||view==="uied") openEditorSettingsChoice(); 
 case"settings-program":closeModal();openSettings();break;
 case"settings-project":{ const p=proj(); closeModal(); if(p) openProjectSettings(p.id); else toast("Нет открытого проекта"); break; }
 case"settings-theme":{S.theme=S.theme==="dark"?"light":"dark";S.themeAuto=false;save();renderAll();openSettings();break}
-case"settings-reset-view":{confirmResetView(()=>{resetUiEditorViewSettings();applyUiEditorState(true);openSettings();toast("Настройки вида сброшены")});break}
 	case"uied-open":closeModal();openUiEditor();break;
 	case"uied-done":closeUiEditor();break;
 	case"uied-reset":{confirmResetView(()=>{resetUiEditorViewSettings();applyUiEditorState(true);toast("Настройки вида сброшены")});break}
@@ -222,19 +221,11 @@ document.addEventListener("input",e=>{
    case"uied-pad":{const v=num(S.uiTilePad,6,20);S.uiTilePad=v;pair("uiedPadR","uiedPadN",v);qfMarkUiCustom();break}
    case"uied-gap":{const v=num(S.uiTileGap,4,20);S.uiTileGap=v;pair("uiedGapR","uiedGapN",v);qfMarkUiCustom();break}
    case"uied-canvas-w":{let v=num(S.uiCanvasW,600,1000);v=Math.round(v/10)*10;S.uiCanvasW=v;pair("uiedCanvasWR","uiedCanvasWN",v);qfMarkUiCustom();break}
-   case"uied-swipe-px":{const v=num(S.swipeTabsPx,20,200);S.swipeTabsPx=v;pair("uiedSwipePxR","uiedSwipePxN",v);break}
-   case"uied-swipe-tabs":S.swipeTabs=!!_t.checked;break;
-   case"uied-swipe-anim":S.swipeAnim=!!_t.checked;break;
-   case"uied-swipe-anim-ms":{const v=Math.round(num(S.swipeAnimMs,80,800)/10)*10;S.swipeAnimMs=v;pair("uiedSwipeAnimMsR","uiedSwipeAnimMsN",v);break}
-   case"uied-swipe-follow":S.swipeFollow=!!_t.checked;break;
-   case"uied-nav-ind-anim":S.navIndAnim=!!_t.checked;break;
-   case"uied-nav-ind-ms":{const v=Math.round(num(S.navIndMs,80,800)/10)*10;S.navIndMs=v;pair("uiedNavIndMsR","uiedNavIndMsN",v);break}
    case"uied-show-xml":S.showXmlTab=!!_t.checked;if(!S.showXmlTab&&ui.rtab==="xml")ui.rtab="pal";break;
    case"uied-show-saveind":S.showSaveInd=!!_t.checked;break;
    case"uied-show-zoomctl":S.showZoomControls=!!_t.checked;break;
    case"uied-show-side":S.showSideTreeButtons=!!_t.checked;break;
    case"uied-show-bottom":S.showBottomTreeButtons=!!_t.checked;break;
-   case"uied-show-block-move":S.showBlockMoveButton=!!_t.checked;break;
    case"uied-side-rename":S.sideTreeRename=!!_t.checked;break;
    case"uied-side-add":S.sideTreeAdd=!!_t.checked;break;
    case"uied-side-move":S.showMoveButtons=!!_t.checked;break;
@@ -256,16 +247,9 @@ document.addEventListener("input",e=>{
  }
  if(_t&&_t.dataset&&_t.dataset.act==="settings-draghold"){const v=Math.max(150,Math.min(2000,parseInt(_t.value,10)||320));S.dragHoldMs=v;const out=$("#setDragHoldVal");if(out)out.textContent=v;persistSNow(); return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-toast-ms"){const v=Math.max(800,Math.min(10000,parseInt(_t.value,10)||2100));S.toastMs=v;const out=$("#setToastMsVal");if(out)out.textContent=v;persistSNow(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-trash-days"){const v=Math.max(1,Math.min(3650,parseInt(_t.value,10)||30));S.trashDays=v;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-theme-auto"){S.themeAuto=!!_t.checked;if(S.themeAuto&&typeof qfApplyThemeAuto==="function")qfApplyThemeAuto();persistSNow();renderAll();openSettings(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-auto-open-quest"){S.autoOpenQuest=!!_t.checked;persistSNow(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-move"){S.showMoveButtons=!!_t.checked;persistSNow(); renderAll(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-side-tree"){S.showSideTreeButtons=!!_t.checked;persistSNow(); renderAll(); openSettings(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-bottom-tree"){S.showBottomTreeButtons=!!_t.checked;persistSNow(); renderAll(); openSettings(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-side-rename"){S.sideTreeRename=!!_t.checked;persistSNow(); renderAll(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-side-add"){S.sideTreeAdd=!!_t.checked;persistSNow(); renderAll(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-side-delete"){S.sideTreeDelete=!!_t.checked;persistSNow(); renderAll(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-delete"){S.confirmDelete=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-duplicate"){S.confirmDuplicate=!!_t.checked;persistSNow(); return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-gohome"){S.confirmGoHome=!!_t.checked;persistSNow(); return;}
@@ -273,20 +257,12 @@ if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-rename-project"){S.confirm
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-rename-folder"){S.confirmRenameFolder=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-rename-quest"){S.confirmRenameQuest=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-reset-view"){S.confirmResetView=!!_t.checked;persistSNow(); return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-saveind"){S.showSaveInd=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-show-zoomctl"){S.showZoomControls=!!_t.checked;qfMarkUiCustom();persistUiState();renderAll();return;}
- if(_t&&_t.dataset&&_t.dataset.act==="settings-show-xml"){S.showXmlTab=!!_t.checked;qfMarkUiCustom();if(!S.showXmlTab&&ui.rtab==="xml")ui.rtab="pal";persistUiState();renderAll(); return;}
 });
 document.addEventListener("change",e=>{
 const _t=e.target;
 if(_t && _t.dataset && _t.dataset.act==="settings-font"){applyFont(_t.value,true);return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-ui-preset"){const v=_t.value;if(qfSetUiPreset(v)){persistUiState();renderAll();openSettings()}return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-density"){S.uiDensity=_t.value==="compact"?"compact":"standard";qfMarkUiCustom();persistUiState();renderAll();openSettings();return;}
-if(_t&&_t.dataset&&_t.dataset.act==="settings-font-scale"){const v=_t.value;S.uiFontScale=["small","normal","large"].includes(v)?v:"normal";qfMarkUiCustom();persistUiState();renderAll();openSettings();return;}
 	if(_t&&_t.dataset&&_t.dataset.act==="uied-preset"){const v=_t.value;if(qfSetUiPreset(v)){if(typeof persistUiState==="function")persistUiState(); else save();qfApplyUiRootAttrs();renderAll();}return;}
 	if(_t&&_t.dataset&&_t.dataset.act==="uied-density"){S.uiDensity=_t.value==="compact"?"compact":"standard";qfMarkUiCustom();if(typeof persistUiState==="function")persistUiState(); else save();qfApplyUiRootAttrs();renderAll();return;}
-	if(_t&&_t.dataset&&_t.dataset.act==="uied-swipe-anim-type"){S.swipeAnimType=["slide","parallax","fade","zoom"].includes(_t.value)?_t.value:"slide";normalizeUiEditorSettings();if(typeof persistUiState==="function")persistUiState(); else save();qfApplyUiRootAttrs();renderAll();return;}
-	if(_t&&_t.dataset&&_t.dataset.act==="uied-nav-ind-ease"){S.navIndEase=["smooth","ease","linear","spring"].includes(_t.value)?_t.value:"smooth";normalizeUiEditorSettings();if(typeof persistUiState==="function")persistUiState(); else save();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-project-delete-mode"){const v=_t.value; S.projectDeleteMode=v==="delete"?"delete":"trash"; persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-trash-days"){const v=Math.max(1,Math.min(3650,parseInt(_t.value,10)||30));S.trashDays=v;_t.value=String(v);persistSNow();return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-snippet-match"){const v=_t.value; S.snippetMatchMode=["off","manual","auto"].includes(v)?v:"manual"; if(S.snippetMatchMode==="auto" && !["ask","skip"].includes(S.snippetAutoAmbiguous)) S.snippetAutoAmbiguous="ask"; persistSNow(); toast("Настройка распознавания сниппетов сохранена"); openSettings(); return;}

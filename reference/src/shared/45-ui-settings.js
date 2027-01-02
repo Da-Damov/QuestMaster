@@ -57,8 +57,6 @@ function qfApplyUiRootAttrs(){
   r.dataset.uiSaveInd=S.showSaveInd===false?"0":"1";
   r.dataset.uiZoomCtl=S.showZoomControls===false?"0":"1";
   r.dataset.uiXml=S.showXmlTab?"1":"0";
-  r.dataset.uiSideBtns=S.showSideTreeButtons===false?"0":"1";
-  r.dataset.uiBottomBtns=S.showBottomTreeButtons?"1":"0";
   r.style.setProperty("--ui-panel-left",qfClampNum(S.uiPanelLeft,264,200,420)+"px");
   r.style.setProperty("--ui-panel-right",qfClampNum(S.uiPanelRight,352,260,520)+"px");
   r.style.setProperty("--canvas-scale",(qfClampNum(S.uiCanvasScale,100,70,140)/100).toString());
@@ -80,7 +78,7 @@ function qfMarkUiCustom(){
   if(S.uiPreset==="custom")return;
   S.uiPreset="custom";
   if(typeof document==="undefined") return;
-  const sels=[...document.querySelectorAll('[data-act="settings-ui-preset"],[data-act="uied-preset"],#uiedPreset')];
+  const sels=[...document.querySelectorAll('[data-act="uied-preset"],#uiedPreset')];
   for(const sel of sels){
     if(![...sel.options].some(o=>o.value==="custom")){
       const o=document.createElement("option");o.value="custom";o.textContent="Пользовательский";o.disabled=true;sel.appendChild(o);
