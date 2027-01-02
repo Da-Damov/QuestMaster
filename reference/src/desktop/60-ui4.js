@@ -52,6 +52,8 @@ if(!refreshBlock(d.id))renderCanvas();break}
 case"cp-toggle":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)lastTa=ta;ui.cpick=!ui.cpick;renderRight();break;}
 case"toggle-syms":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)lastTa=ta;ui.syms=!!el.checked;renderCanvas();renderRight();break;}
 case"cp-pre":setPick(d.hex);break;
+case"cdata-pick":{const q=activeQuest(),f=q&&findBlk(q.steps,d.id);if(!f)break;commit(()=>{f.node.attrs.data=String(d.v)},{block:f.node.id,right:true});break}
+case"cdata-clear":{const q=activeQuest(),f=q&&findBlk(q.steps,d.id);if(!f)break;commit(()=>{delete f.node.attrs.data},{block:f.node.id,right:true});break}
 case"zoom-in":ui.zoom=Math.min(1.4,+(ui.zoom+0.1).toFixed(2));persistUiState();renderCanvas();break;
 case"zoom-out":ui.zoom=Math.max(0.7,+(ui.zoom-0.1).toFixed(2));persistUiState();renderCanvas();break;
 case"node-add":openAddNode(d.id||(sel&&sel.type==="folder"?sel.id:""));break;
@@ -250,6 +252,8 @@ document.addEventListener("input",e=>{
 if(_t&&_t.dataset&&_t.dataset.act==="settings-theme-auto"){S.themeAuto=!!_t.checked;if(S.themeAuto&&typeof qfApplyThemeAuto==="function")qfApplyThemeAuto();persistSNow();renderAll();openSettings(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-auto-open-quest"){S.autoOpenQuest=!!_t.checked;persistSNow(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-manual-data"){S.manualData=!!_t.checked;persistSNow();renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-auto-info"){S.autoInfo=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-delete"){S.confirmDelete=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-duplicate"){S.confirmDuplicate=!!_t.checked;persistSNow(); return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-gohome"){S.confirmGoHome=!!_t.checked;persistSNow(); return;}
@@ -287,7 +291,7 @@ if(n.tag==="step"&&k==="id"){const old=n.attrs.id;
 if(!v.trim()||(SYS_STEPS.includes(v)&&!SYS_STEPS.includes(old))){toast("Недопустимый id");renderAll();return}
 if(q.steps.some(s=>s!==n&&s.attrs.id===v)){toast("Такой id уже есть в квесте");renderAll();return}
 commit(()=>{n.attrs.id=v;walkBlk(q.steps,x=>{if(x.tag==="option"){if(x.attrs.to===old)x.attrs.to=v;if(x.attrs.auto===old)x.attrs.auto=v}})},{canvas:true,right:true});toast("id обновлён, ссылки переписаны");return}
-const needInsp=(n.tag==="image"&&k==="atlas");
+const needInsp=(n.tag==="image"&&k==="atlas")||(k==="item"&&(TAGS[n.tag]?.attrs||[]).some(a=>a.k==="data"));
 commit(()=>{n.attrs[k]=v;if(n.tag==="image"&&k==="atlas")n.attrs.sprite=(SPRITES[v]||[""])[0]},{block:n.id,right:needInsp});return}
 });
 document.addEventListener("input",e=>{const t=e.target;
@@ -557,7 +561,7 @@ if(ctx.type==="pal"){const entry=PALETTE[ctx.i];
 if(entry.sys&&q.steps.some(s=>s.attrs.id===entry.preset.attrs.id)){toast(`Шаг ${entry.preset.attrs.id} уже есть в квесте`);return}
 if(!check(entry.tag)){toast(parentUid===null&&STEP_TAGS.includes(pluginBaseTag(entry.tag))?"Шаги живут на верхнем уровне квеста":`Нельзя вложить <${entry.tag}> сюда`);return}
 const node=makePresetNode(entry,q);
-commit(()=>{if(node.plugin){const _pl=PLUGINS.find(x=>x.name===node.plugin); if(_pl&&!_pl.global&&!pluginIsBuiltin(_pl)) setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");}arr.splice(Math.min(idx,arr.length),0,node);setSel(node.id);ui.rtab="ins"});toast("Добавлено: "+(entry.ru||TAGS[entry.tag].ru));return}
+commit(()=>{if(node.plugin){const _pl=PLUGINS.find(x=>x.name===node.plugin); if(_pl&&!_pl.global&&!pluginIsBuiltin(_pl)) setProjectPlugin(proj(),node.plugin,node.pver||"0.0.0");}arr.splice(Math.min(idx,arr.length),0,node);qfAutoAddInfoForCond(q,node,parentUid);setSel(node.id);ui.rtab="ins"});toast("Добавлено: "+(entry.ru||TAGS[entry.tag].ru));return}
 const uids=ctx.type==="multi"?ctx.uids:[ctx.uid];
 for(const id of uids){const f=findBlk(q.steps,id);if(!f)return;
 if(parentUid&&(parentUid===id||isDesc(id,parentUid))){toast("Нельзя вложить блок в самого себя");return}

@@ -71,6 +71,24 @@ return P;
 let PALETTE=buildPalette();
 const SYS_STEPS=["#close","#undef","#start","#end","#end_dark_side"];
 const PRESET_HEX=["#FFFFFF","#000000","#FF0000","#00FF00","#0000FF","#FFFF00","#FFAA00","#00FFFF","#FF00FF","#AA00FF","#FF66CC","#AAAAAA"];
+const QF_BLOCK_COLORS=["#FFFFFF","#AAAAFF","#5555FF","#0000FF","#FFFFAA","#B6C4B6","#4984B6","#0055AA","#FFFF55","#B6F249","#49C449","#00AA55","#FFFF00","#AAFF00","#55FF00","#00FF00","#FFAAAA","#C47BC4","#843BF2","#5500FF","#FFBD7B","#CF9F9F","#6060CF","#3B3BB6","#FFD43B","#CFE730","#309F30","#0D7B49","#FFD500","#B6D400","#49BD00","#00AA00","#FF5555","#F23B84","#C40DC4","#AA00FF","#FF663B","#FF4860","#9F009F","#7B0DB6","#FF860D","#CF6700","#604830","#3B3B49","#FFAA00","#B68600","#496600","#005500","#FF0000","#FF0055","#FF00AA","#FF00FF","#FF2A00","#F21E3B","#C4077B","#AA00AA","#FF5500","#C43E0D","#841E3B","#550055","#FF8000","#AA5500","#552B00","#000000"];
+function qfIsSpawnerItem(item){const s=String(item||"").trim(),low=s.toLowerCase();if(/spawner/i.test(low)||/спавнер/i.test(low))return true;return(typeof SPAWNERS!=="undefined"&&Array.isArray(SPAWNERS))?SPAWNERS.some(x=>String(x||"").trim().toLowerCase()===low):false}
+function qfDataAttrHTML(f,n){
+ if(f.k!=="data"||!n)return null;
+ const d=TAGS[n.tag]||{},itemAttr=(d.attrs||[]).find(a=>a.k==="item"||a.t==="item");
+ if(!itemAttr)return null;
+ const v=n.attrs.data??"",base=`data-fkey="data" data-fuid="${n.id}"`;
+ if(S.manualData)return{label:"data",inp:`<input type="number" step="1" ${base} value="${escA(v)}" placeholder="${escA(f.def||"")}">`};
+ if(qfIsSpawnerItem(n.attrs[itemAttr.k])){
+  const sv=String(v??""),rows=(typeof MOB_DATA!=="undefined"&&Array.isArray(MOB_DATA))?MOB_DATA:[];
+  let opts=rows.map(m=>`<option value="${escA(String(m[0]))}"${sv===String(m[0])?" selected":""}>${esc(String(m[0]))} — ${esc(m[2]||m[1])} (${esc(m[1])})</option>`).join("");
+  if(sv!==""&&!rows.some(m=>String(m[0])===sv))opts+=`<option value="${escA(sv)}" selected>${esc(sv)} — (нет в справочнике)</option>`;
+  return{label:"Моб (data)",inp:`<select ${base}><option value="">— не указано —</option>${opts}</select>`};
+ }
+ const raw=parseInt(v,10),picked=Number.isFinite(raw)?(raw&63):-1;
+ const sw=(typeof QF_BLOCK_COLORS!=="undefined"?QF_BLOCK_COLORS:[]).map((hex,i)=>`<button type="button" class="cdata-sw${i===picked?" on":""}" data-act="cdata-pick" data-id="${n.id}" data-v="${i}" style="background:${hex}" title="${i} · ${hex}"></button>`).join("");
+ return{label:"Цвет блока (data)",inp:`<div class="cdata-grid">${sw}</div><div class="cdata-row"><span class="cdata-val">${v===""?"—":esc(String(v))}</span><button type="button" class="btn small cdata-reset" data-act="cdata-clear" data-id="${n.id}"${v===""?" disabled":""}>Сбросить</button></div>`};
+}
 const npcRu=k=>{const f=NPC.find(x=>x[0]===k);return f?f[1]:k};
 const plural=(n,a,b,c)=>{const m=n%100;if(m>10&&m<20)return c;const k=n%10;return k===1?a:k>1&&k<5?b:c};
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));

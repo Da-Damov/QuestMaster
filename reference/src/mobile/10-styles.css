@@ -400,4 +400,10 @@ html[data-ui-font-scale="large"] .sheet-top b{font-size:16px}
 html[data-ui-font-scale="large"] .dialog h3{font-size:16px}
 html[data-ui-font-scale="large"] .dialog h4{font-size:14px}
 html[data-ui-font-scale="large"] .selbar .nm{font-size:13px}
+.cdata-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:4px}
+.cdata-sw{aspect-ratio:1;min-width:0;padding:0;border-radius:6px;border:1px solid var(--line)}
+.cdata-sw.on{outline:2px solid var(--acc);outline-offset:1px;border-color:var(--tx)}
+.cdata-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+.cdata-val{font-size:11px;color:var(--dim);font-family:ui-monospace,Consolas,monospace}
+.cdata-reset{margin-left:auto}
 

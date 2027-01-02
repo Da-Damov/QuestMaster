@@ -62,8 +62,14 @@ sed -n '1,90p' data/registry.yaml
   `PARAM_INNER`, `TPL_COND` (шаблон → имя условия).
 - Категории отображения: `step`, `tpl`, `option`, `cond`, `act`, `text`,
   `journal`, `reward`, `fx`; неизвестная категория получает цвет из `catInfo`.
-- Справочники загружаются в константы `ITEMS`, `MOBS`, `NPC` (пары), `PETS` (пары),
-  `RECIPES`, `COLORS`, `SPRITES` (объект атлас→массив), `UIIDS`.
+- Справочники загружаются в константы `ITEMS`, `MOBS`, `SPAWNERS` (список
+  имён из `spawners.yaml`), `MOB_DATA` (`[номер, системное имя, русское имя]`
+  из `mobs.yaml`), `NPC` (пары), `PETS` (пары), `RECIPES`, `COLORS`,
+  `SPRITES` (объект атлас→массив), `UIIDS`.
+- `QF_BLOCK_COLORS` (64 hex в порядке RGB32 из `colors.cs`) и
+  `qfDataAttrHTML`/`qfIsSpawnerItem` в `shared/31-registry-runtime.js`
+  обслуживают виджет `data` тегов с предметным атрибутом (`collect/remove/place`);
+  реестр при этом не меняется (подписи формируются UI).
 - При старте datalist'ы `dl-mob`, `dl-item`, `dl-recipe`, `dl-color`, `dl-ui`,
   `dl-npc`, `dl-quest` заполняются из этих констант.
 

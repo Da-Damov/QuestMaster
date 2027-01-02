@@ -55,7 +55,14 @@ grep -n 'dragstart\|dragover\|drop' reference/src/desktop/60-ui4.js | head -10
   квест, папку в себя; drop-проверка: `parentUid` должен существовать,
   `TAGS[parent.tag].allow.includes(tag)`.
 - `commit(fn, opts?)` — единственный путь мутаций с undo/redo; после вставки
-  палитры выделяется новый блок. Горячие правки (`data-fkey`/`__text`, сворачивание,
+  палитры выделяется новый блок. Внутри того же `commit` после вставки
+  условия (`kill/collect/remove/place/breakblock/craft/mount/consume/pet`)
+  вызывается `qfAutoAddInfoForCond(q,node,parentUid)` (shared
+  `39-plugin-shared.js`): при `S.autoInfo!==false` находит шаг-предок, проверяет
+  `allow: info` (шаблоны без `info` пропускаются), создаёт/дополняет `info`
+  в конце шага копией условия с новыми id; вложенность в существующий `info`
+  и дубли по тегу+атрибутам пропускаются. Вызов есть в `insertPal` обоих
+  таргетов и desktop drop палитры. Горячие правки (`data-fkey`/`__text`, сворачивание,
   режимы option/reward, цвет) передают регионы и не пересобирают весь проект:
   `{block:uid}` → `refreshBlock(uid)` (целевая `.blk` заменяется через outerHTML,
   фолбэк — полный `renderCanvas`), `{right}`/`{sheet}` — когда нужно перестроить

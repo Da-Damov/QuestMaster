@@ -38,6 +38,14 @@ grep -n 'function inspectorHTML\|function fieldHTML' reference/src/mobile/60-ui.
   (`step="1"`), `decimal` (`inputmode="decimal"`), остальные — `input` с
   `list`/placeholder. Поля помечены `data-fkey` и `data-fuid`.
   Для полей плагинов `select` строится из `options` манифеста.
+- `data` у тега с предметным атрибутом (`collect/remove/place`) рендерит
+  `qfDataAttrHTML` (shared `31-registry-runtime.js`):
+  при `S.manualData` — числовой input с меткой «data»; для предмета-спавнера
+  (`qfIsSpawnerItem`: `spawner`/`спавнер` или `SPAWNERS`) — select мобов из
+  `MOB_DATA` («Моб (data)»); иначе — сетка 64 цветов `QF_BLOCK_COLORS` по
+  индексу `parseInt(data,10)&63` («Цвет блока (data)»), кнопки `cdata-pick`
+  (пишет индекс в `data`) и `cdata-clear` (удаляет `data`). Смена `item` на
+  теге с `data` включает `right`/`sheet` в change-коммите для перерисовки поля.
 - Инспектор показывает: нет квеста → заглушку; несколько выбранных (desktop)
   → групповые действия `sel-dup`/`sel-del`/`sel-clear`; выбран квест → поля
   `data-qkey="title|file|npc|daily|gate.quest|gate.step"`; иначе — поля

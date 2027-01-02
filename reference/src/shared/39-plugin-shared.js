@@ -362,7 +362,10 @@ function openSettings(){
     </div>
   </div>
 
-  ${holdSec}${sec("Предупреждения")}
+  ${holdSec}${sec("Редактор")}
+  ${chk("settings-manual-data",!!S.manualData,"Ручной ввод data")}
+  ${chk("settings-auto-info",S.autoInfo!==false,"Автодобавлять блок Журнала (info) при добавлении условий")}
+  ${sec("Предупреждения")}
   ${chk("settings-confirm-delete",!!S.confirmDelete,"Спрашивать подтверждение перед удалением")}
   ${chk("settings-confirm-duplicate",!!S.confirmDuplicate,"Спрашивать подтверждение перед дублированием")}
   ${chk("settings-confirm-gohome",S.confirmGoHome!==false,"Спрашивать подтверждение перед выходом в главное меню")}
@@ -481,6 +484,32 @@ function qfFlushSave(skipFolder){
 function commit(fn,opts){_aqHas=false;_valCache=null;undoStack.push(snap());if(undoStack.length>60)undoStack.shift();redoStack=[];fn();pruneSel();const p=proj();if(p)p.modified=Date.now();save();qfSyncUndoBtns();
 if(opts&&typeof renderCommitRegions==="function"){try{renderCommitRegions(opts)}catch(e){console.error("renderCommitRegions error",e);renderAll()}qfScheduleIdle()}
 else renderAll()}
+const QF_AUTO_INFO_TAGS=new Set(["kill","collect","remove","place","breakblock","craft","mount","consume","pet"]);
+function qfAutoAddInfoForCond(q,node,parentUid){
+if(!q||!node||!parentUid)return false;
+if(typeof S!=="undefined"&&S&&S.autoInfo===false)return false;
+if(!QF_AUTO_INFO_TAGS.has(node.tag))return false;
+let cur=findBlk(q.steps,parentUid),stepF=null;
+while(cur){
+if(cur.node.tag==="info")return false;
+if(TAGS[cur.node.tag]?.fam==="step"||STEP_TAGS.includes(cur.node.tag)){stepF=cur;break}
+cur=cur.parent?findBlk(q.steps,cur.parent.id):null;
+}
+if(!stepF)return false;
+if(!tagAllowedIn(TAGS[stepF.node.tag]?.allow,"info"))return false;
+if(!Array.isArray(stepF.node.children))stepF.node.children=[];
+const kids=stepF.node.children;
+let info=kids.find(x=>x&&x.tag==="info");
+if(!info){info=B("info",{},[],"");kids.push(info)}
+const norm=a=>JSON.stringify(Object.keys(a||{}).sort().map(k=>[k,a[k]]));
+const key=norm(node.attrs||{});
+if((info.children||[]).some(c=>c&&c.tag===node.tag&&norm(c.attrs||{})===key))return false;
+const copy=B(node.tag,clone(node.attrs||{}),clone(node.children||[]),node.text||"");
+walkBlk([copy],x=>x.id=uid());
+if(!Array.isArray(info.children))info.children=[];
+info.children.push(copy);
+return true;
+}
 function undo(){if(!undoStack.length)return;redoStack.push(snap());restore(undoStack.pop());save();renderAll();toast("Отменено")}
 function redo(){if(!redoStack.length)return;undoStack.push(snap());restore(redoStack.pop());save();renderAll();toast("Повторено")}
 function save(skipFolder){

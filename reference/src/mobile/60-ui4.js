@@ -50,6 +50,8 @@ case"fold":{const now=Date.now(); if(ui._lastFolderTapId===d.id&&(now-(ui._folde
   case"cp-toggle":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)lastTa=ta;ui.cpick=!ui.cpick;renderAll();if(document.activeElement&&document.activeElement.matches("input,textarea")&&!document.activeElement.closest(".cpanel"))document.activeElement.blur();break;}
  case"toggle-syms":{const ta=el.closest(".insp")?.querySelector(".tafront");if(ta)lastTa=ta;ui.syms=!!el.checked;renderAll();break;}
   case"cp-pre":setPick(d.hex);break;
+  case"cdata-pick":{const q=activeQuest(),f=q&&findBlk(q.steps,d.id);if(!f)break;commit(()=>{f.node.attrs.data=String(d.v)},{block:f.node.id,sheet:true});break}
+  case"cdata-clear":{const q=activeQuest(),f=q&&findBlk(q.steps,d.id);if(!f)break;commit(()=>{delete f.node.attrs.data},{block:f.node.id,sheet:true});break}
   case"blk-move":openMoveBlk(d.id);break;
   case"blk-move-pick":{const q=activeQuest();const f=findBlk(q.steps,d.node);if(!f)break;const n=f.node;
    commit(()=>{f.arr.splice(f.idx,1);
@@ -260,6 +262,8 @@ document.addEventListener("input",e=>{
 if(_t&&_t.dataset&&_t.dataset.act==="settings-theme-auto"){S.themeAuto=!!_t.checked;if(S.themeAuto&&typeof qfApplyThemeAuto==="function")qfApplyThemeAuto();persistSNow();renderAll();openSettings(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-open-create"){S.openQuestOnCreate=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-auto-open-quest"){S.autoOpenQuest=!!_t.checked;persistSNow(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-manual-data"){S.manualData=!!_t.checked;persistSNow();renderAll(); return;}
+if(_t&&_t.dataset&&_t.dataset.act==="settings-auto-info"){S.autoInfo=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-delete"){S.confirmDelete=!!_t.checked;persistSNow(); return;}
 if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-duplicate"){S.confirmDuplicate=!!_t.checked;persistSNow(); return;}
  if(_t&&_t.dataset&&_t.dataset.act==="settings-confirm-gohome"){S.confirmGoHome=!!_t.checked;persistSNow(); return;}
@@ -301,7 +305,7 @@ if(_t&&_t.dataset&&_t.dataset.act==="export-include-plugins"){ui.exportIncludePl
    if(!v.trim()||(SYS_STEPS.includes(v)&&!SYS_STEPS.includes(old))){toast("Недопустимый id");renderAll();return}
    if(q.steps.some(s=>s!==n&&s.attrs.id===v)){toast("Такой id уже есть в квесте");renderAll();return}
    commit(()=>{n.attrs.id=v;walkBlk(q.steps,x=>{if(x.tag==="option"){if(x.attrs.to===old)x.attrs.to=v;if(x.attrs.auto===old)x.attrs.auto=v}})},{canvas:true,sheet:true});toast("id обновлён, ссылки переписаны");return}
-  const needSheet=(n.tag==="image"&&k==="atlas");
+  const needSheet=(n.tag==="image"&&k==="atlas")||(k==="item"&&(TAGS[n.tag]?.attrs||[]).some(a=>a.k==="data"));
    commit(()=>{n.attrs[k]=v;if(n.tag==="image"&&k==="atlas")n.attrs.sprite=(SPRITES[v]||[""])[0]},{block:n.id,sheet:needSheet});return}
 });
 document.addEventListener("input",e=>{const t=e.target;

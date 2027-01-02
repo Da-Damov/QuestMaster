@@ -54,6 +54,8 @@ function resetAllSettings(){
   S.toastMs=2100;
   S.openQuestOnCreate=true;
   S.autoOpenQuest=true;
+  S.manualData=false;
+  S.autoInfo=true;
   S.showMoveButtons=false;
   S.showSideTreeButtons=true;
   S.showBottomTreeButtons=true;
@@ -110,6 +112,8 @@ function normalizeSettings(){
   if(typeof S.toastMs!=="number"||S.toastMs<800||S.toastMs>10000) S.toastMs=2100;
   if(typeof S.openQuestOnCreate!=="boolean") S.openQuestOnCreate=true;
   if(typeof S.autoOpenQuest!=="boolean") S.autoOpenQuest=true;
+  if(typeof S.manualData!=="boolean") S.manualData=false;
+  if(typeof S.autoInfo!=="boolean") S.autoInfo=true;
   if(typeof S.showMoveButtons!=="boolean") S.showMoveButtons=false;
   if(typeof S.showSideTreeButtons!=="boolean") S.showSideTreeButtons=true;
   if(typeof S.showBottomTreeButtons!=="boolean") S.showBottomTreeButtons=true;

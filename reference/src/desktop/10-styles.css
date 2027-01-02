@@ -422,3 +422,10 @@ body.uied-dragging,body.uied-dragging *{cursor:col-resize!important;user-select:
 #uiEdPage[hidden]{display:none!important}
 html[data-ui-xml="0"] #rtabs [data-tab="xml"]{display:none!important}
 @media (max-width:980px){.uiEdCtrls{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}}
+.cdata-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:4px}
+.cdata-sw{aspect-ratio:1;min-width:0;padding:0;border-radius:5px;border:1px solid var(--line);cursor:pointer;transition:transform .1s}
+.cdata-sw:hover{transform:scale(1.12)}
+.cdata-sw.on{outline:2px solid var(--acc);outline-offset:1px;border-color:var(--tx)}
+.cdata-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+.cdata-val{font-size:11px;color:var(--dim);font-family:ui-monospace,Consolas,monospace}
+.cdata-reset{margin-left:auto}

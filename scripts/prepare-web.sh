@@ -55,6 +55,16 @@ def rows(name):
 
 def names(rs): return [r['Системное имя'] for r in rs if r.get('Системное имя')]
 def pairs(rs): return [[r['Системное имя'], r.get('Русский перевод', r['Системное имя'])] for r in rs if r.get('Системное имя')]
+def mobdata(rs):
+    out = []
+    for i, r in enumerate(rs):
+        nm = r.get('Системное имя')
+        if not nm: continue
+        num = r.get('Номер', i)
+        try: num = int(str(num).strip())
+        except Exception: num = i
+        out.append([num, nm, r.get('Русский перевод', nm)])
+    return out
 J = lambda v: json.dumps(v, ensure_ascii=False)
 
 # ── реестр ──
@@ -75,6 +85,7 @@ consts = {}
 for file, const, fn in [
     ('items.yaml',       'ITEMS',   names),
     ('mobs.yaml',        'MOBS',    names),
+    ('spawners.yaml',    'SPAWNERS',names),
     ('npcs.yaml',        'NPC',     pairs),
     ('pets.yaml',        'PETS',    pairs),
     ('colors_text.yaml', 'COLORS',  names),
@@ -83,6 +94,9 @@ for file, const, fn in [
 ]:
     rs = rows(file)
     if rs is not None: consts[const] = J(fn(rs))
+
+rs = rows('mobs.yaml')
+if rs is not None: consts['MOB_DATA'] = J(mobdata(rs))
 
 allr = []
 recipe_seen = False

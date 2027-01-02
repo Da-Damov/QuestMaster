@@ -5,6 +5,8 @@ const REGISTRY_YAML=``;
 /*QF-DATA-BEGIN*/
 const NPC=[];
 const MOBS=[];
+const SPAWNERS=[];
+const MOB_DATA=[];
 const ITEMS=[];
 const RECIPES=[];
 const COLORS=[];
