@@ -10,6 +10,7 @@ const PLUGINS=[];
 const PLUGIN_BLOCK_INDEX=new Map();
 const PLUGIN_DIAG=[];
 let PLUGIN_DIR="";
+const QF_TARGET_CAPS={swipeNav:true,holdDrag:true,blockMoveButton:true};
 function defaultUiState(){return {mtab:"canvas",zoom:1,folded:[]};}
 function normalizeUiState(){
   if(!S.uiState||typeof S.uiState!=="object"||Array.isArray(S.uiState)) S.uiState={};
@@ -34,6 +35,17 @@ function syncUiState(){
   S.uiState.zoom=ui.zoom;
   S.uiState.folded=Array.isArray(ui.folded)?ui.folded.slice():[];
 }
+function resetUiEditorViewSettings(){
+  S.uiPanelLeft=264; S.uiPanelRight=352; S.uiCanvasScale=100;
+  S.uiTileBd=1; S.uiTilePad=10; S.uiTileGap=10; S.uiCanvasW=740;
+  S.uiDensity="standard"; S.uiPreset="standard"; qfSyncUiFontFromPct(100);
+  S.showXmlTab=false; S.showSaveInd=true; S.showZoomControls=true;
+  S.showSideTreeButtons=true; S.sideTreeRename=true; S.sideTreeAdd=true; S.sideTreeDelete=true;
+  S.showMoveButtons=false; S.showBottomTreeButtons=true; S.showBlockMoveButton=false;
+  S.swipeTabs=true; S.swipeTabsPx=60; S.swipeAnim=true; S.swipeAnimType="slide"; S.swipeAnimMs=280; S.swipeFollow=true;
+  S.navIndAnim=true; S.navIndMs=240; S.navIndEase="smooth";
+  ui.mtab="canvas"; ui.zoom=1; ui.folded=[];
+}
 function resetAllSettings(){
   S.font="JetBrainsMono NF";
   S.theme="dark";
@@ -44,7 +56,7 @@ function resetAllSettings(){
   S.autoOpenQuest=true;
   S.showMoveButtons=false;
   S.showSideTreeButtons=true;
-  S.showBottomTreeButtons=false;
+  S.showBottomTreeButtons=true;
   S.sideTreeRename=true;
   S.sideTreeAdd=true;
   S.sideTreeDelete=true;
@@ -190,7 +202,7 @@ function openUiEditorMobile(){
   ${chk("uied-show-saveind",S.showSaveInd!==false,"Показывать индикатор сохранения")}
   ${chk("uied-show-zoomctl",S.showZoomControls!==false,"Показывать кнопки масштаба")}
   ${chk("uied-show-side",S.showSideTreeButtons!==false,"Боковые кнопки у объектов")}
-  <div class="frow" style="margin:8px 0 0 28px;display:${S.showSideTreeButtons===false?"none":"block"}">
+  <div id="uiedSideOpts" class="frow" style="margin:8px 0 0 28px;display:${S.showSideTreeButtons===false?"none":"block"}">
     ${chk("uied-side-rename",S.sideTreeRename!==false,"Показывать «Переименовать»")}
     ${chk("uied-side-add",S.sideTreeAdd!==false,"Показывать «Добавить» (у папок)")}
     ${chk("uied-side-move",!!S.showMoveButtons,"Показывать «Переместить»")}

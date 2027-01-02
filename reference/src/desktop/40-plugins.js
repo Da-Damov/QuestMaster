@@ -10,6 +10,7 @@ const PLUGINS=[];
 const PLUGIN_BLOCK_INDEX=new Map();
 const PLUGIN_DIAG=[];
 let PLUGIN_DIR="";
+const QF_TARGET_CAPS={swipeNav:false,holdDrag:false,blockMoveButton:false};
 function defaultUiState(){return {rtab:"pal",zoom:1,folded:[]};}
 function normalizeUiState(){
   if(!S.uiState||typeof S.uiState!=="object"||Array.isArray(S.uiState)) S.uiState={};
@@ -38,6 +39,8 @@ function resetUiEditorViewSettings(){
   S.uiTileBd=1; S.uiTilePad=10; S.uiTileGap=10; S.uiCanvasW=740;
   S.uiDensity="standard"; S.uiPreset="standard"; S.uiFontPct=100; S.uiFontScale=100;
   S.showXmlTab=false; S.showSaveInd=true; S.showZoomControls=true;
+  S.showSideTreeButtons=true; S.sideTreeRename=true; S.sideTreeAdd=true; S.sideTreeDelete=true;
+  S.showMoveButtons=false; S.showBottomTreeButtons=false; S.showBlockMoveButton=false;
   S.swipeTabs=true; S.swipeTabsPx=60; S.swipeAnim=true; S.swipeAnimType="slide"; S.swipeAnimMs=280; S.swipeFollow=true;
   S.navIndAnim=true; S.navIndMs=240; S.navIndEase="smooth";
   ui.rtab="pal"; ui.zoom=1; ui.folded=[]; ui.uiedParamsOpen=true;

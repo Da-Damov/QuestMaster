@@ -1,6 +1,6 @@
 # Карточка: UI-ядро, делегация и модалки
 
-Актуально на 2027-01-01 (ветка `slop`, этап 1 оптимизации). Назад: [INDEX](../INDEX.md).
+Актуально на 2027-01-02 (ветка `slop`, аудит настроек программы). Назад: [INDEX](../INDEX.md).
 
 ## Назначение
 
@@ -103,6 +103,7 @@ grep -n 'document.addEventListener("click"\|document.addEventListener("change"\|
 - Desktop: три панели, `rtab`, клавиатурные шорткаты, hover/marquee, DnD мышью.
 - Mobile: `#mnav` с `mtab`, `#selbar`, шторка `#sheet`; тапы/долгое удержание; модалки и шторка взаимоисключаются.
 - Набор действий различается: desktop-only `rtab/sel-clear/sel-del/sel-dup`; mobile-only `mtab/sheet-open/sheet-close/blk-move/blk-move-pick`.
+- Capabilities таргета: `QF_TARGET_CAPS` (`desktop|mobile/40-plugins.js`). Mobile-only контролы (удержание drag, свайпы/анимации `#mnavInd`, кнопка «Переместить» у блоков) не показываются в desktop `openSettings`/виз. редакторе; `resetUiEditorViewSettings` есть в обоих таргетах и сбрасывает также боковые/нижние кнопки и `showBlockMoveButton`.
 
 ## Локальный смоук-чек
 

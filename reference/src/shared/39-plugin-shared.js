@@ -310,8 +310,16 @@ function openSettings(){
   const cur=S.font||'JetBrainsMono NF';
   const opts=fonts.map(f=>`<option value="${esc(f.id)}"${f.id===cur?' selected':''}>${esc(f.name)}</option>`).join('');
   const isLight=S.theme==='light';
+  const caps=(typeof QF_TARGET_CAPS!=="undefined")?QF_TARGET_CAPS:{swipeNav:false,holdDrag:false,blockMoveButton:false};
   const sec=(t)=>`<div class="frow" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)"><b style="font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">${t}</b></div>`;
   const chk=(act,checked,label)=>`<div class="frow" style="margin-top:10px"><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer"><input type="checkbox" data-act="${act}" ${checked?"checked":""} style="width:auto;margin-top:2px"><span>${label}</span></label></div>`;
+  const holdSec=caps.holdDrag?`${sec("Управление")}
+  <div class="frow" style="margin-top:10px"><label>Удержание для перетаскивания (мс)</label>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+      <input id="setDragHold" type="range" min="150" max="2000" step="10" value="${S.dragHoldMs||320}" data-act="settings-draghold" style="flex:1">
+      <span id="setDragHoldVal" class="mono" style="min-width:52px;text-align:right;color:var(--dim)">${S.dragHoldMs||320}</span>
+    </div>
+  </div>\n`:``;
   openModal(`<h3>Настройки</h3>
   ${sec("Внешний вид")}
   <div class="frow" style="margin-top:10px"><label>Шрифт</label>
@@ -354,15 +362,7 @@ function openSettings(){
     </div>
   </div>
 
-  ${sec("Управление")}
-  <div class="frow" style="margin-top:10px"><label>Удержание для перетаскивания (мс)</label>
-    <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
-      <input id="setDragHold" type="range" min="150" max="2000" step="10" value="${S.dragHoldMs||320}" data-act="settings-draghold" style="flex:1">
-      <span id="setDragHoldVal" class="mono" style="min-width:52px;text-align:right;color:var(--dim)">${S.dragHoldMs||320}</span>
-    </div>
-  </div>
-
-  ${sec("Предупреждения")}
+  ${holdSec}${sec("Предупреждения")}
   ${chk("settings-confirm-delete",!!S.confirmDelete,"Спрашивать подтверждение перед удалением")}
   ${chk("settings-confirm-duplicate",!!S.confirmDuplicate,"Спрашивать подтверждение перед дублированием")}
   ${chk("settings-confirm-gohome",S.confirmGoHome!==false,"Спрашивать подтверждение перед выходом в главное меню")}
@@ -396,7 +396,7 @@ function openSettings(){
     <span style="flex:1"></span>
     <button class="btn primary" data-act="modal-close">Готово</button>
   </div>`, 560);
-  S.settingsSeen=true; try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  S.settingsSeen=true; if(typeof persistSNow==="function")persistSNow(); else try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
 }
 function pickCustomFont(){
   const inp=document.createElement('input');
